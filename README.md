@@ -12,25 +12,25 @@
 <br/>
 </div>
 
-**Project Title:**
+**Project Title: Peer-to-Peer Academic File Sharing App**
 >
-> Build a software system that facilitate the management, measurement, and visualization of the outcomes-based assessment and continuous program improvement for the Canadian Engineering Universities.
+> Develop a lightweight, end-to-end encrypted P2P app that lets students, TAs, and instructors share and edit course materials with fine-grained, role-based permissions and fast search/tagging—without relying on a single central repository.
+>
+>**Faculty Advisor:**  Dr. Abdelkader Ouda, aouda@uwo.ca <br/>
+>**Industry Sponsor:**  
 
-
-<br/>
-<br/>
 <div align="center">
   
-<h2 align="center"> <strong> Team Name here</strong> </h2>
-
-<img src="/env/CourseLogo.png" height="200">
+<h2 align="center"> <strong> Compile & Conquer</strong> </h2>
+<img src="/env/CompileAndConquerLogo.png" height="200">
 
 | Name| Email|
-| :------- | :---: |
-|Name 1	|email1@uwo.ca|
-|Name 2	|email2@uwo.ca|
-|Name 3	|email3@uwo.ca|
-|Name 4	|email4@uwo.ca|
-|Name 5	|email5@uwo.ca|
+| :------- | :--- |
+|David Gibb 	|dgibb3@uwo.ca|
+|Clayton McCormack 	|cmccor25@uwo.ca|
+|Aiden Paleczny	|apalecz2@uwo.ca|
+|Blake Weigel-Dumas	|bweigeld@uwo.ca|
+|Nicholas Woo	|nwoo5@uwo.ca|
 
 </div>
+
