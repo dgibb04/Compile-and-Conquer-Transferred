@@ -1,0 +1,1 @@
+This is a test text file to test file uploading and sending in the file_transfer.html prototype

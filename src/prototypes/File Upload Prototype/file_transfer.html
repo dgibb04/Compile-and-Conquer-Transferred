@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P2P File Share Prototype</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f8fafc;
+            margin: 0;
+            padding: 2rem;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        input[type="file"] {
+            display: block;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .status {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background: #f1f5f9;
+            font-size: 0.9rem;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .progress {
+            height: 8px;
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #2563eb;
+            border-radius: 4px;
+            transition: width 0.2s;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" role="main">
+        <h1>Peer-to-Peer File Share (Prototype)</h1>
+
+        <label for="fileInput">Select a file to share:</label>
+        <input type="file" id="fileInput" aria-label="Select file to share" />
+
+        <button id="shareBtn" disabled>Share File</button>
+
+        <div id="statusBox" class="status" aria-live="polite">
+            No file selected.
+        </div>
+
+        <div class="progress">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+
+        <div>
+            <h2>Notes on prototype:</h2>
+            <p>
+
+                - Peer discovery simulation (60% chance of success) <br />
+                - Fallback to server if no peers found <br />
+                - Error state for failed upload to server (15% chance) <br />
+
+
+            </p>
+
+
+
+        </div>
+
+
+
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const shareBtn = document.getElementById('shareBtn');
+        const statusBox = document.getElementById('statusBox');
+        const progressBar = document.getElementById('progressBar');
+
+        let fileSelected = null;
+
+        fileInput.addEventListener('change', (e) => {
+            fileSelected = e.target.files[0];
+            if (fileSelected) {
+                shareBtn.disabled = false;
+                statusBox.textContent = `Ready to share "${fileSelected.name}" (${Math.round(fileSelected.size / 1024)} KB)`;
+                statusBox.className = "status";
+            } else {
+                shareBtn.disabled = true;
+                statusBox.textContent = "No file selected.";
+            }
+        });
+
+        shareBtn.addEventListener('click', async () => {
+            if (!fileSelected) return;
+            shareBtn.disabled = true;
+
+            // Simulate peer discovery
+            statusBox.textContent = "Discovering online peers...";
+            progressBar.style.width = "20%";
+            await delay(1000);
+
+            const peersOnline = Math.random() > 0.4; // 60% chance peers are online
+
+            if (peersOnline) {
+                statusBox.textContent = "Peer found! Sending file via P2P...";
+                progressBar.style.width = "40%";
+                await delay(1000);
+
+                // Simulate transfer progress
+                for (let i = 40; i <= 100; i += 10) {
+                    progressBar.style.width = i + "%";
+                    await delay(200);
+                }
+
+                statusBox.textContent = "File successfully shared with peer!";
+                statusBox.className = "status success";
+            } else {
+                // Fallback to server
+                statusBox.textContent = "No peers online. Uploading to server fallback...";
+                progressBar.style.width = "50%";
+                await delay(1000);
+
+                // Simulate network error 15% of time
+                if (Math.random() < 0.15) {
+                    statusBox.textContent = "Error: Server upload failed. Try again later.";
+                    statusBox.className = "status error";
+                    progressBar.style.width = "0%";
+                } else {
+                    for (let i = 50; i <= 100; i += 10) {
+                        progressBar.style.width = i + "%";
+                        await delay(200);
+                    }
+                    statusBox.textContent = "File uploaded to server successfully (fallback).";
+                    statusBox.className = "status success";
+                }
+            }
+
+            shareBtn.disabled = false;
+        });
+
+        function delay(ms) {
+            return new Promise((res) => setTimeout(res, ms));
+        }
+    </script>
+</body>
+
+</html>
