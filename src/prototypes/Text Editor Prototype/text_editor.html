@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Collaborative Editing Prototype</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f8fafc;
+            padding: 2rem;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .editors {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .editor {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .status {
+            background: #f1f5f9;
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .log {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            background: #f9fafb;
+            border-left: 4px solid #2563eb;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .offline {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" role="main">
+        <h1>Collaborative Editing (Prototype)</h1>
+
+        <div class="editors">
+            <div class="editor">
+                <label for="editor1"><strong>Peer A (You)</strong></label>
+                <textarea id="editor1" placeholder="Start typing..."></textarea>
+                <button id="goOfflineBtn">Go Offline</button>
+            </div>
+
+            <div class="editor">
+                <label for="editor2"><strong>Peer B</strong></label>
+                <textarea id="editor2" disabled placeholder="Waiting for updates..."></textarea>
+            </div>
+        </div>
+
+        <div id="status" class="status" aria-live="polite">
+            Connected to collaboration session.
+        </div>
+
+        <div class="log" id="log"></div>
+        <div>
+            
+            <h1>Prototype notes:</h1>
+            <p>
+                - Peer sync (mocked WebRTC) <br />
+                - Offline mode -> Edits made while offline are buffered and merged on reconnect <br />
+                - Conflict resolution -> Edits merge on reconnect <br />                
+                - Peer B edits are simulated periodically <br />                
+            </p>
+            
+            
+        </div>
+    </div>
+
+    <script>
+        const editor1 = document.getElementById('editor1');
+        const editor2 = document.getElementById('editor2');
+        const statusBox = document.getElementById('status');
+        const logBox = document.getElementById('log');
+        const goOfflineBtn = document.getElementById('goOfflineBtn');
+
+        let isOffline = false;
+        let lastSyncedText = "";
+
+        // Simulate peer typing delay
+        const NETWORK_DELAY = 500;
+
+        // Log helper
+        function log(message) {
+            const time = new Date().toLocaleTimeString();
+            logBox.innerHTML += `<div>[${time}] ${message}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // Simulate CRDT-style merge (simplified)
+        function mergeChanges(local, remote) {
+            // Simple last-writer-wins mock
+            return local.length >= remote.length ? local : remote;
+        }
+
+        // Handle local edits
+        editor1.addEventListener('input', async (e) => {
+            const text = e.target.value;
+            if (isOffline) {
+                log("Offline edit buffered locally.");
+                return;
+            }
+
+            statusBox.textContent = "Syncing changes to peers...";
+            await delay(NETWORK_DELAY);
+
+            editor2.value = mergeChanges(text, editor2.value);
+            lastSyncedText = text;
+            statusBox.textContent = "All peers synchronized.";
+            statusBox.className = "status success";
+            log("Sent update to Peer B.");
+        });
+
+        // Go offline / online toggle
+        goOfflineBtn.addEventListener('click', () => {
+            isOffline = !isOffline;
+            if (isOffline) {
+                goOfflineBtn.textContent = "Go Online";
+                statusBox.textContent = "You are offline. Changes will sync later.";
+                statusBox.className = "status error";
+                editor1.classList.add("offline");
+                log("Disconnected from peers.");
+            } else {
+                goOfflineBtn.textContent = "Go Offline";
+                statusBox.textContent = "Reconnected. Syncing buffered edits...";
+                statusBox.className = "status";
+                editor1.classList.remove("offline");
+                simulateSync();
+            }
+        });
+
+        // Simulate delayed re-sync on reconnect
+        async function simulateSync() {
+            await delay(1000);
+            const merged = mergeChanges(editor1.value, editor2.value);
+            editor2.value = merged;
+            lastSyncedText = merged;
+            statusBox.textContent = "Session re-synced successfully.";
+            statusBox.className = "status success";
+            log("Merged local buffer with Peer B.");
+        }
+
+        // Simulate peer B editing occasionally (for realism)
+        setInterval(async () => {
+            if (isOffline) return;
+            if (Math.random() < 0.2) {
+                const remoteChange = " [B edit]";
+                log("Peer B made an edit.");
+                await delay(NETWORK_DELAY);
+                const merged = mergeChanges(editor1.value, editor2.value + remoteChange);
+                editor1.value = merged;
+                editor2.value = merged;
+                statusBox.textContent = "Changes from Peer B received.";
+                statusBox.className = "status success";
+            }
+        }, 4000);
+
+        function delay(ms) {
+            return new Promise((res) => setTimeout(res, ms));
+        }
+    </script>
+</body>
+
+</html>

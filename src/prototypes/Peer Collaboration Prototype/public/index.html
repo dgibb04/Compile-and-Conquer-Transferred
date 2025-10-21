@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC Collaboration App</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>WebRTC Collaboration</h1>
+            <div class="connection-status">
+                <span id="connection-status">Disconnected</span>
+                <div class="status-indicator" id="status-indicator"></div>
+            </div>
+        </header>
+
+        <!-- Login Modal -->
+        <div id="login-modal" class="modal">
+            <div class="modal-content">
+                <h2>Join Collaboration Room</h2>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="username">Username:</label>
+                        <input type="text" id="username" required placeholder="Enter your username">
+                    </div>
+                    <div class="form-group">
+                        <label for="room-id">Room ID:</label>
+                        <input type="text" id="room-id" required placeholder="Enter room ID or create new">
+                    </div>
+                    <button type="submit">Join Room</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div id="app" class="app" style="display: none;">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="room-info">
+                    <h3>Room: <span id="current-room"></span></h3>
+                    <p>Connected as: <span id="current-user"></span></p>
+                </div>
+                
+                <div class="users-section">
+                    <h4>Connected Users</h4>
+                    <ul id="users-list"></ul>
+                </div>
+
+                <div class="file-transfer-section">
+                    <h4>File Transfer</h4>
+                    <input type="file" id="file-input" multiple>
+                    <button id="send-file-btn" disabled>Send File</button>
+                    <div id="file-transfer-status"></div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Document Editor -->
+                <div class="editor-container">
+                    <div class="editor-header">
+                        <h3>Collaborative Document</h3>
+                        <div class="editor-actions">
+                            <button id="clear-doc">Clear Document</button>
+                            <button id="download-doc">Download</button>
+                        </div>
+                    </div>
+                    <div class="editor-wrapper">
+                        <textarea 
+                            id="document-editor" 
+                            placeholder="Start typing to collaborate in real-time..."
+                            spellcheck="false"
+                        ></textarea>
+                        <div id="cursors-overlay"></div>
+                    </div>
+                </div>
+
+                <!-- Chat Section -->
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <h4>Chat</h4>
+                    </div>
+                    <div id="chat-messages" class="chat-messages"></div>
+                    <div class="chat-input">
+                        <input type="text" id="chat-input" placeholder="Type a message...">
+                        <button id="send-chat">Send</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- File Transfer Modal -->
+        <div id="file-transfer-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h3>Incoming File Transfer</h3>
+                <div id="file-transfer-info"></div>
+                <div class="modal-actions">
+                    <button id="accept-file">Accept</button>
+                    <button id="reject-file">Reject</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
