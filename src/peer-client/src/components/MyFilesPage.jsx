@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import HeaderFiles from './HeaderFiles';
+import Header from './Header';
 
 const files = [
     { name: 'Research Paper 1.pdf', type: 'PDF', size: '2.5 MB', lastModified: '2023-11-15' },
@@ -14,7 +14,7 @@ const files = [
     { name: 'Final Report.pdf', type: 'PDF', size: '4.5 MB', lastModified: '2023-09-09' },
 ];
 
-export default function MyFilesPage() {
+export default function MyFilesPage({ onNavClick, currentPage, isLoggedIn }) {
     const [fileSearch, setFileSearch] = useState('');
     const [sortBy, setSortBy] = useState('Date');
     const [typeFilter, setTypeFilter] = useState('All');
@@ -34,7 +34,7 @@ export default function MyFilesPage() {
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex h-full grow flex-col">
-                <HeaderFiles />
+                <Header onNavClick={onNavClick} currentPage={currentPage} isLoggedIn={isLoggedIn} />
                 <div className="px-40 flex flex-1 justify-center py-5">
                     <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
                         <div className="flex flex-wrap justify-between gap-3 p-4">

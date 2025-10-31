@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import HeaderShared from './HeaderShared';
+import Header from './Header';
 
 const sharedFiles = [
     {
@@ -34,7 +34,7 @@ const sharedFiles = [
     },
 ];
 
-export default function SharedFilesPage() {
+export default function SharedFilesPage({ onNavClick, currentPage, isLoggedIn }) {
     const [sharedByFilter, setSharedByFilter] = useState('Shared by');
     const [dateFilter, setDateFilter] = useState('Date');
 
@@ -48,7 +48,7 @@ export default function SharedFilesPage() {
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex h-full grow flex-col">
-                <HeaderShared />
+                <Header onNavClick={onNavClick} currentPage={currentPage} isLoggedIn={isLoggedIn} />
                 <div className="px-40 flex flex-1 justify-center py-5">
                     <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
                         <div className="flex flex-wrap justify-between gap-3 p-4">

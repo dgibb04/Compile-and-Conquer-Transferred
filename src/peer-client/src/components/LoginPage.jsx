@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Header from './Header';
 
-export default function LoginPage() {
+export default function LoginPage({ onNavClick, currentPage, isLoggedIn }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
@@ -27,7 +27,7 @@ export default function LoginPage() {
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex h-full grow flex-col">
-                <Header />
+                <Header onNavClick={onNavClick} currentPage={currentPage} isLoggedIn={isLoggedIn} />
                 <div className="px-40 flex flex-1 justify-center py-5">
                     <div className="layout-content-container flex flex-col w-[512px] max-w-[512px] py-5 flex-1">
                         <h2 className="text-[var(--color-text)] tracking-light text-[28px] font-bold leading-tight px-4 text-center pb-3 pt-5">

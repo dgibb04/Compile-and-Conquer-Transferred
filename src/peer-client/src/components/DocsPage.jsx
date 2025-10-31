@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import HeaderDocs from './HeaderDocs';
 import Header from './Header';
 
-export default function DocsPage() {
+export default function DocsPage({ onNavClick, currentPage, isLoggedIn }) {
     const [troubleshootingSearch, setTroubleshootingSearch] = useState('');
 
     return (
@@ -11,7 +10,7 @@ export default function DocsPage() {
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex h-full grow flex-col">
-                <Header />
+                <Header onNavClick={onNavClick} currentPage={currentPage} isLoggedIn={isLoggedIn} />
                 <div className="px-40 flex flex-1 justify-center py-5">
                     <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
                         <div className="flex flex-wrap justify-between gap-3 p-4">

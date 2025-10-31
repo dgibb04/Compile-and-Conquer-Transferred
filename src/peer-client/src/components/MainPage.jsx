@@ -1,6 +1,6 @@
-import HeaderMain from './HeaderMain';
+import Header from './Header';
 
-export default function MainPage() {
+export default function MainPage({ onNavClick, currentPage, isLoggedIn }) {
     const handleDownload = () => {
         // Handle desktop app download
         console.log('Download desktop app');
@@ -17,7 +17,7 @@ export default function MainPage() {
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex h-full grow flex-col">
-                <HeaderMain />
+                <Header onNavClick={onNavClick} currentPage={currentPage} isLoggedIn={isLoggedIn} />
                 <div className="px-40 flex flex-1 justify-center py-5">
                     <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
                         {/* Hero Section */}
