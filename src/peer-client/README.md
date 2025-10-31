@@ -30,6 +30,9 @@ What it does:
 
 ## Build (production)
 
+- On windows you might have to enable developer mode to avoid signing errors while building (settings->search "developer"->then turn on the developer mode option)
+- Might also need to use powershell / admin enabled terminal
+
 ```bash
 npm run build
 ```
