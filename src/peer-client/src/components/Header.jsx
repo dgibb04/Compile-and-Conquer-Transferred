@@ -35,16 +35,16 @@ export default function Header({ onNavClick, currentPage, isLoggedIn }) {
     const DarkIcon = () => {
         return (
             <svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="24px" fill="currentColor">
-                <path d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-128 72-232t193-146q22-8 41 5.5t18 36.5q-3 85 27 162t90 137q60 60 137 90t162 27q26-1 38.5 17.5T863-345q-44 120-147.5 192.5T484-80Zm0-80q88 0 163-44t118-121q-86-8-163-43.5T464-465q-61-61-97-138t-43-163q-77 43-120.5 118.5T160-484q0 135 94.5 229.5T484-160Zm-20-305Z"/>
+                <path d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-128 72-232t193-146q22-8 41 5.5t18 36.5q-3 85 27 162t90 137q60 60 137 90t162 27q26-1 38.5 17.5T863-345q-44 120-147.5 192.5T484-80Zm0-80q88 0 163-44t118-121q-86-8-163-43.5T464-465q-61-61-97-138t-43-163q-77 43-120.5 118.5T160-484q0 135 94.5 229.5T484-160Zm-20-305Z" />
             </svg>
         );
     };
 
     return (
-        <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-[var(--color-border-muted)] px-10 py-3">
+        <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-(--color-border-muted) px-10 py-3">
             <button
                 onClick={() => onNavClick && onNavClick("main")}
-                className="flex items-center gap-4 text-[var(--color-text)] hover:opacity-80 transition-opacity"
+                className="flex items-center gap-4 text-(--color-text) hover:opacity-80 transition-opacity"
             >
                 <div className="size-4">
                     <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -56,8 +56,8 @@ export default function Header({ onNavClick, currentPage, isLoggedIn }) {
                         />
                     </svg>
                 </div>
-                <h2 className="text-[var(--color-text)] text-lg font-bold leading-tight tracking-[-0.015em]">
-                    StudySphere
+                <h2 className="text-(--color-text) text-lg font-bold leading-tight tracking-[-0.015em]">
+                    StudyShare
                 </h2>
             </button>
             <div className="flex flex-1 justify-end gap-8">
@@ -66,17 +66,15 @@ export default function Header({ onNavClick, currentPage, isLoggedIn }) {
                     <div className="flex items-center gap-9">
                         <button
                             onClick={() => onNavClick && onNavClick("myfiles")}
-                            className={`text-[var(--color-text)] text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${
-                                currentPage === "myfiles" ? "font-bold" : ""
-                            }`}
+                            className={`text-(--color-text) text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${currentPage === "myfiles" ? "font-bold" : ""
+                                }`}
                         >
                             My Files
                         </button>
                         <button
                             onClick={() => onNavClick && onNavClick("sharedfiles")}
-                            className={`text-[var(--color-text)] text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${
-                                currentPage === "sharedfiles" ? "font-bold" : ""
-                            }`}
+                            className={`text-(--color-text) text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${currentPage === "sharedfiles" ? "font-bold" : ""
+                                }`}
                         >
                             Shared Files
                         </button>
@@ -85,20 +83,18 @@ export default function Header({ onNavClick, currentPage, isLoggedIn }) {
                     // Not logged in navigation
                     <div className="flex items-center gap-9">
                         <button
-                            onClick={() => onNavClick && onNavClick("main")}
-                            className={`text-[var(--color-text)] text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${
-                                currentPage === "main" ? "font-bold" : ""
-                            }`}
+                            onClick={() => onNavClick && onNavClick("features")}
+                            className={`text-(--color-text) text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${currentPage === "help" ? "font-bold" : ""
+                                }`}
                         >
-                            Home
+                            Features
                         </button>
                         <button
-                            onClick={() => onNavClick && onNavClick("docs")}
-                            className={`text-[var(--color-text)] text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${
-                                currentPage === "docs" ? "font-bold" : ""
-                            }`}
+                            onClick={() => onNavClick && onNavClick("help")}
+                            className={`text-(--color-text) text-sm font-medium leading-normal hover:opacity-80 transition-opacity ${currentPage === "help" ? "font-bold" : ""
+                                }`}
                         >
-                            Docs
+                            Support
                         </button>
                     </div>
                 )}
@@ -106,7 +102,7 @@ export default function Header({ onNavClick, currentPage, isLoggedIn }) {
                     {/* Dark Mode Toggle */}
                     <button
                         onClick={toggleDark}
-                        className="p-2 h-10 rounded-md hover:bg-[var(--color-bg-button)] transition-colors"
+                        className="p-2 h-10 rounded-md hover:bg-(--color-bg-button) transition-colors"
                         aria-label="Toggle dark mode"
                     >
                         {isDark ? (
@@ -116,12 +112,19 @@ export default function Header({ onNavClick, currentPage, isLoggedIn }) {
                         )}
                     </button>
                     {!isLoggedIn && (
-                        <button
-                            onClick={() => onNavClick && onNavClick("login")}
-                            className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-[var(--color-bg-button)] text-[var(--color-text)] text-sm font-bold leading-normal tracking-[0.015em]"
-                        >
-                            <span className="truncate">Log In</span>
-                        </button>
+
+                        <div className="flex gap-2">
+                            <button className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold leading-normal tracking-[0.015em]">
+                                <span className="truncate">Download</span>
+                            </button>
+                            <button
+                                className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold leading-normal tracking-[0.015em]"
+                                onClick={() => onNavClick && onNavClick("login")}
+                            >
+                                <span className="truncate">Login</span>
+                            </button>
+                        </div>
+
                     )}
                 </div>
             </div>

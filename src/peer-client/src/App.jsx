@@ -3,7 +3,7 @@ import './App.css'
 import Header from './components/Header';
 import MainPage from './components/MainPage';
 import LoginPage from './components/LoginPage';
-import DocsPage from './components/DocsPage';
+import SupportPage from './components/SupportPage';
 import MyFilesPage from './components/MyFilesPage';
 import SharedFilesPage from './components/SharedFilesPage';
 
@@ -35,15 +35,16 @@ const App = () => {
     // Init for page based on path
     useEffect(() => {
         const path = window.location.pathname.slice(1);
-        const validPages = ["main", "login", "docs", "myfiles", "sharedfiles"];
+        const validPages = ["main", "login", "help", "myfiles", "sharedfiles"];
         setCurrentPage(validPages.includes(path) ? path : "main");
     }, []);
 
     return (
         <>
+            <Header onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />
             {currentPage === "main" && <MainPage onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />}
             {currentPage === "login" && <LoginPage onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />}
-            {currentPage === "docs" && <DocsPage onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />}
+            {currentPage === "help" && <SupportPage onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />}
             {currentPage === "myfiles" && <MyFilesPage onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />}
             {currentPage === "sharedfiles" && <SharedFilesPage onNavClick={navigateTo} currentPage={currentPage} isLoggedIn={isLoggedIn} />}
         </>
