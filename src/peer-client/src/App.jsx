@@ -9,6 +9,7 @@ import RegisterPage from "./components/RegisterPage";
 import DownloadPage from "./components/DownloadPage";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
+import Footer from "./components/Footer";
 
 const PageRouter = () => {
     const { currentPage, isLoggedIn, userRole } = useNavigation();

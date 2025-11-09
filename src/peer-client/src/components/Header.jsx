@@ -70,12 +70,14 @@ export default function Header() {
                 </>
             ) : (
                 <>
+                    {/*
                     <button
                         onClick={() => handleNavClick("features")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "features" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Features
                     </button>
+                    */}
                     <button
                         onClick={() => handleNavClick("help")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "help" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
@@ -98,7 +100,7 @@ export default function Header() {
                     hover:scale-105 
                     hover:text-(--color-accent)
                     group
-                    pl-2
+                    pl-2 md:pl-0
                 "
             >
                 <div className="size-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110">
@@ -135,7 +137,7 @@ export default function Header() {
                     {/* Public user buttons */}
                     {!isLoggedIn && (
                         <div className="flex gap-2">
-                            <button 
+                            <button
                                 onClick={() => navigateTo("download")}
                                 className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
                             >
