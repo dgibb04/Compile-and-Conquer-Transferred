@@ -135,7 +135,10 @@ export default function Header() {
                     {/* Public user buttons */}
                     {!isLoggedIn && (
                         <div className="flex gap-2">
-                            <button className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors">
+                            <button 
+                                onClick={() => navigateTo("download")}
+                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                            >
                                 Download
                             </button>
                             <button
@@ -211,7 +214,10 @@ export default function Header() {
                     {!isLoggedIn && (
                         <button
                             className="flex items-center justify-center rounded-lg h-10 px-4 mt-2 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
-                            onClick={() => setMenuOpen(false)}
+                            onClick={() => {
+                                setMenuOpen(false);
+                                navigateTo("download")
+                            }}
                         >
                             Download
                         </button>

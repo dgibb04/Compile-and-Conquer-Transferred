@@ -6,6 +6,7 @@ import SupportPage from "./components/SupportPage";
 import MyFilesPage from "./components/MyFilesPage";
 import SharedFilesPage from "./components/SharedFilesPage";
 import RegisterPage from "./components/RegisterPage";
+import DownloadPage from "./components/DownloadPage";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 
@@ -32,6 +33,11 @@ const PageRouter = () => {
             path: "help",
             auth: "public",
             component: <SupportPage />,
+        },
+        download: {
+            path: "download",
+            auth: "public",
+            component: <DownloadPage />,
         },
         myfiles: {
             path: "myfiles",
