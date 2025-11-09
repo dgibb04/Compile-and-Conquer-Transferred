@@ -23,6 +23,10 @@ body {
   --color-text-on-primary: #f8fafc; /* white/light for text on primary buttons */
   --color-accent: #1172d4; /* blue accent */
   --font-main: "Inter", "Noto Sans", sans-serif;
+  --color-bg-button-hover: #d0d8e0; /* light secondary hover */
+  --color-bg-button-primary-hover: #0e5bb8; /* light primary hover */
+  --color-accent-hover: #0e5bb8; /* link hover light mode */
+  --color-bg-card-hover: #f1f5f9; /* light card hover */
 }
 
 @layer theme {
@@ -39,6 +43,10 @@ body {
       --color-text-muted: #94a3b8; /* slate-400 */
       --color-text-on-primary: #ffffff;
       --color-accent: #3b82f6; /* blue-500 */
+      --color-bg-button-hover: #475569; /* dark secondary hover */
+      --color-bg-button-primary-hover: #60a5fa; /* dark primary hover */
+      --color-accent-hover: #60a5fa; /* link hover dark mode */
+      --color-bg-card-hover: #273449; /* dark card hover */
     }
   }
 }
