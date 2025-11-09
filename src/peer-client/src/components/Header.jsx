@@ -98,6 +98,7 @@ export default function Header() {
                     hover:scale-105 
                     hover:text-(--color-accent)
                     group
+                    pl-2
                 "
             >
                 <div className="size-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110">

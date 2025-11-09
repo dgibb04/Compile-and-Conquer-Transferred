@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { useNavigation } from '../context/NavigationContext';
 
 export default function RegisterPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    
+    const { navigateTo } = useNavigation();
 
     const handleRegister = (e) => {
         e.preventDefault();
@@ -14,120 +17,148 @@ export default function RegisterPage() {
             return;
         }
 
-        // Handle registration logic here
         console.log('Register attempt:', { name, email, password });
     };
 
-    const handleSSORegister = () => {
-        console.log('University SSO signup');
-    };
-
-    const handleGitHubRegister = () => {
-        console.log('GitHub signup');
-    };
+    const handleSSORegister = () => console.log('University SSO signup');
+    const handleGitHubRegister = () => console.log('GitHub signup');
 
     return (
         <div
-            className="relative flex h-auto min-h-screen w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
+            className="relative flex md:min-h-screen w-full flex-col bg-(--color-bg) overflow-x-hidden"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
-            <div className="layout-container flex h-full grow flex-col">
-                <div className="px-40 flex flex-1 justify-center py-5">
-                    <div className="layout-content-container flex flex-col w-lg max-w-lg py-5 flex-1">
-                        <h2 className="text-(--color-text) tracking-light text-[28px] font-bold leading-tight px-4 text-center pb-3 pt-5">
-                            Create your account
-                        </h2>
-                        <form onSubmit={handleRegister} className="flex flex-col">
-                            <div className="flex flex-wrap items-end gap-4 px-4 py-3">
-                                <label className="flex flex-col min-w-40 flex-1">
-                                    <p className="text-(--color-text) text-base font-medium leading-normal pb-2">
-                                        Full Name
-                                    </p>
-                                    <input
-                                        type="text"
-                                        placeholder="John Doe"
-                                        className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-(--color-text) focus:outline-0 focus:ring-0 border border-(--color-border) bg-(--color-bg) focus:border-(--color-border) h-14 placeholder:text-(--color-text-muted) p-[15px] text-base font-normal leading-normal"
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                    />
-                                </label>
-                            </div>
-                            <div className="flex flex-wrap items-end gap-4 px-4 py-3">
-                                <label className="flex flex-col min-w-40 flex-1">
-                                    <p className="text-(--color-text) text-base font-medium leading-normal pb-2">
-                                        Email
-                                    </p>
-                                    <input
-                                        type="email"
-                                        placeholder="your.email@university.edu"
-                                        className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-(--color-text) focus:outline-0 focus:ring-0 border border-(--color-border) bg-(--color-bg) focus:border-(--color-border) h-14 placeholder:text-(--color-text-muted) p-[15px] text-base font-normal leading-normal"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                    />
-                                </label>
-                            </div>
-                            <div className="flex flex-wrap items-end gap-4 px-4 py-3">
-                                <label className="flex flex-col min-w-40 flex-1">
-                                    <p className="text-(--color-text) text-base font-medium leading-normal pb-2">
-                                        Password
-                                    </p>
-                                    <input
-                                        type="password"
-                                        placeholder="Enter a secure password"
-                                        className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-(--color-text) focus:outline-0 focus:ring-0 border border-(--color-border) bg-(--color-bg) focus:border-(--color-border) h-14 placeholder:text-(--color-text-muted) p-[15px] text-base font-normal leading-normal"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                    />
-                                </label>
-                            </div>
-                            <div className="flex flex-wrap items-end gap-4 px-4 py-3">
-                                <label className="flex flex-col min-w-40 flex-1">
-                                    <p className="text-(--color-text) text-base font-medium leading-normal pb-2">
-                                        Confirm Password
-                                    </p>
-                                    <input
-                                        type="password"
-                                        placeholder="Re-enter your password"
-                                        className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-(--color-text) focus:outline-0 focus:ring-0 border border-(--color-border) bg-(--color-bg) focus:border-(--color-border) h-14 placeholder:text-(--color-text-muted) p-[15px] text-base font-normal leading-normal"
-                                        value={confirmPassword}
-                                        onChange={(e) => setConfirmPassword(e.target.value)}
-                                    />
-                                </label>
-                            </div>
-                            <div className="flex px-4 py-3">
-                                <button
-                                    type="submit"
-                                    className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 flex-1 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold leading-normal tracking-[0.015em]"
-                                >
-                                    <span className="truncate">Sign Up</span>
-                                </button>
-                            </div>
-                        </form>
+            <div className="flex flex-col items-center justify-start md:justify-center flex-1 px-4 sm:px-10 md:px-20 lg:px-40 pt-8 md:pt-16 pb-10">
+                <div className="w-full max-w-md bg-transparent flex flex-col py-4 sm:py-6">
+                    <h2 className="text-(--color-text) text-2xl sm:text-[28px] font-bold leading-tight text-center pb-3">
+                        Create your account
+                    </h2>
 
-                        <p className="text-(--color-text-muted) text-sm font-normal leading-normal pb-3 pt-1 px-4 text-center">
-                            Or sign up with
-                        </p>
-                        <div className="flex justify-center">
-                            <div className="flex flex-1 gap-3 flex-wrap px-4 py-3 max-w-[480px] justify-center">
-                                <button
-                                    onClick={handleSSORegister}
-                                    className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold leading-normal tracking-[0.015em] grow"
-                                >
-                                    <span className="truncate">University SSO</span>
-                                </button>
-                                <button
-                                    onClick={handleGitHubRegister}
-                                    className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold leading-normal tracking-[0.015em] grow"
-                                >
-                                    <span className="truncate">GitHub</span>
-                                </button>
-                            </div>
+                    <form onSubmit={handleRegister} className="flex flex-col">
+                        {/* Name */}
+                        <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
+                            <label className="flex flex-col w-full">
+                                <p className="text-(--color-text) text-base font-medium pb-2">
+                                    Full Name
+                                </p>
+                                <input
+                                    type="text"
+                                    placeholder="John Doe"
+                                    className="form-input w-full rounded-lg border border-(--color-border)
+                             bg-(--color-bg) text-(--color-text)
+                             placeholder:text-(--color-text-muted)
+                             focus:outline-none focus:border-(--color-border)
+                             h-12 sm:h-14 p-3 text-base"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                />
+                            </label>
                         </div>
 
-                        <p className="text-(--color-text-muted) text-sm font-normal leading-normal pb-3 pt-1 px-4 text-center underline cursor-pointer">
-                            Already have an account? Log in
-                        </p>
+                        {/* Email */}
+                        <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
+                            <label className="flex flex-col w-full">
+                                <p className="text-(--color-text) text-base font-medium pb-2">
+                                    Email
+                                </p>
+                                <input
+                                    type="email"
+                                    placeholder="your.email@university.edu"
+                                    className="form-input w-full rounded-lg border border-(--color-border)
+                             bg-(--color-bg) text-(--color-text)
+                             placeholder:text-(--color-text-muted)
+                             focus:outline-none focus:border-(--color-border)
+                             h-12 sm:h-14 p-3 text-base"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                />
+                            </label>
+                        </div>
+
+                        {/* Password */}
+                        <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
+                            <label className="flex flex-col w-full">
+                                <p className="text-(--color-text) text-base font-medium pb-2">
+                                    Password
+                                </p>
+                                <input
+                                    type="password"
+                                    placeholder="Enter a secure password"
+                                    className="form-input w-full rounded-lg border border-(--color-border)
+                             bg-(--color-bg) text-(--color-text)
+                             placeholder:text-(--color-text-muted)
+                             focus:outline-none focus:border-(--color-border)
+                             h-12 sm:h-14 p-3 text-base"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                />
+                            </label>
+                        </div>
+
+                        {/* Confirm Password */}
+                        <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
+                            <label className="flex flex-col w-full">
+                                <p className="text-(--color-text) text-base font-medium pb-2">
+                                    Confirm Password
+                                </p>
+                                <input
+                                    type="password"
+                                    placeholder="Re-enter your password"
+                                    className="form-input w-full rounded-lg border border-(--color-border)
+                             bg-(--color-bg) text-(--color-text)
+                             placeholder:text-(--color-text-muted)
+                             focus:outline-none focus:border-(--color-border)
+                             h-12 sm:h-14 p-3 text-base"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                />
+                            </label>
+                        </div>
+
+                        {/* Submit */}
+                        <div className="flex px-2 sm:px-4 py-4">
+                            <button
+                                type="submit"
+                                className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
+                           bg-(--color-bg-button-primary) text-(--color-text-on-primary)
+                           text-sm font-bold tracking-wide hover:opacity-90 transition"
+                            >
+                                Sign Up
+                            </button>
+                        </div>
+                    </form>
+
+                    {/* Alternative signups */}
+                    <p className="text-(--color-text-muted) text-sm text-center pb-2 pt-1">
+                        Or sign up with
+                    </p>
+
+                    <div className="flex flex-wrap justify-center gap-3 px-4 py-3">
+                        <button
+                            onClick={handleSSORegister}
+                            className="flex-1 min-w-[140px] sm:min-w-40 rounded-lg h-12 sm:h-14
+                         bg-(--color-bg-button) text-(--color-text)
+                         text-sm font-bold tracking-wide hover:opacity-90 transition"
+                        >
+                            University SSO
+                        </button>
+                        <button
+                            onClick={handleGitHubRegister}
+                            className="flex-1 min-w-[140px] sm:min-w-40 rounded-lg h-12 sm:h-14
+                         bg-(--color-bg-button) text-(--color-text)
+                         text-sm font-bold tracking-wide hover:opacity-90 transition"
+                        >
+                            GitHub
+                        </button>
                     </div>
+
+                    {/* Link to login */}
+                    <button
+                        onClick={() => navigateTo('login')}
+                        className="text-(--color-text-muted) text-sm text-center underline pt-4 cursor-pointer"
+                    >
+                        Already have an account? Log in
+                    </button>
                 </div>
             </div>
         </div>
