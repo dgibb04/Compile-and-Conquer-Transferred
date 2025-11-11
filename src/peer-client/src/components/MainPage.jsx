@@ -32,13 +32,13 @@ export default function MainPage() {
                                 <div className="flex flex-wrap gap-3">
                                     <button
                                         onClick={() => navigateTo("download")}
-                                        className="flex items-center justify-center rounded-lg h-10 sm:h-12 px-4 sm:px-5 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm sm:text-base font-bold"
+                                        className="flex items-center justify-center rounded-lg h-10 sm:h-12 px-4 sm:px-5 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm sm:text-base font-bold hover:bg-(--color-bg-button-primary-hover)"
                                     >
                                         Download Desktop App
                                     </button>
                                     <button
                                         onClick={() => navigateTo("login")}
-                                        className="flex items-center justify-center rounded-lg h-10 sm:h-12 px-4 sm:px-5 bg-(--color-bg-button) text-(--color-text) text-sm sm:text-base font-bold"
+                                        className="flex items-center justify-center rounded-lg h-10 sm:h-12 px-4 sm:px-5 bg-(--color-bg-button) text-(--color-text) text-sm sm:text-base font-bold hover:bg-(--color-bg-button-hover)"
                                     >
                                         Login to Browser Version
                                     </button>

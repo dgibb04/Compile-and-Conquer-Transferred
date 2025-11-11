@@ -1,4 +1,3 @@
-import "./App.css";
 import Header from "./components/Header";
 import MainPage from "./components/MainPage";
 import LoginPage from "./components/LoginPage";
@@ -9,7 +8,6 @@ import RegisterPage from "./components/RegisterPage";
 import DownloadPage from "./components/DownloadPage";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
-import Footer from "./components/Footer";
 
 const PageRouter = () => {
     const { currentPage, isLoggedIn, userRole } = useNavigation();
@@ -40,13 +38,13 @@ const PageRouter = () => {
             auth: "public",
             component: <DownloadPage />,
         },
-        myfiles: {
-            path: "myfiles",
+        files: {
+            path: "files",
             auth: "user",
             component: <MyFilesPage />,
         },
-        sharedfiles: {
-            path: "sharedfiles",
+        shared: {
+            path: "shared",
             auth: "user",
             component: <SharedFilesPage />,
         },

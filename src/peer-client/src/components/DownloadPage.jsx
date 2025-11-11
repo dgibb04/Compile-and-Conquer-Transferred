@@ -44,7 +44,7 @@ export default function DownloadPage() {
                         <button
                             onClick={handleDownload}
                             className="flex items-center justify-center gap-2 bg-(--color-accent)
-                       hover:opacity-90 transition-opacity px-8 py-4 text-lg font-medium
+                       hover:bg-(--color-bg-button-primary-hover) transition-opacity px-8 py-4 text-lg font-medium
                        text-white rounded-2xl shadow-md focus:outline-none"
                         >
                             <svg
