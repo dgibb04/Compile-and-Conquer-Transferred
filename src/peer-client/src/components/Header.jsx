@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigation } from "../context/NavigationContext";
 
 export default function Header() {
@@ -12,6 +12,7 @@ export default function Header() {
 
     const [isDark, setIsDark] = useState(getInitialTheme);
     const [menuOpen, setMenuOpen] = useState(false);
+    const menuRef = useRef(null);
     const { navigateTo, currentPage, isLoggedIn, setIsLoggedIn } = useNavigation();
 
     useEffect(() => {
@@ -19,6 +20,31 @@ export default function Header() {
         const isDarkMode = savedTheme === "new-dark";
         document.documentElement.classList.toggle("new-dark", isDarkMode);
         setIsDark(isDarkMode);
+    }, []);
+
+    // For mobile / small devices: if menu is open and click is outside menu, close it
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (menuOpen && menuRef.current && !menuRef.current.contains(event.target)) {
+                setMenuOpen(false);
+            }
+        };
+        // Listen for all clicks on the document
+        document.addEventListener("mousedown", handleClickOutside);
+
+        // Cleanup when component unmounts or menu state changes
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [menuOpen]);
+
+    // Close dropdown on resize
+    useEffect(() => {
+        const handleResize = () => {
+            if (window.innerWidth >= 768) setMenuOpen(false);
+        };
+        window.addEventListener("resize", handleResize);
+        return () => window.removeEventListener("resize", handleResize);
     }, []);
 
     const toggleDark = () => {
@@ -211,7 +237,7 @@ export default function Header() {
 
             {/* Mobile dropdown */}
             {menuOpen && (
-                <div className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
+                <div ref={menuRef} className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
                     <NavLinks isMobile />
                     {!isLoggedIn && (
                         <button
@@ -222,6 +248,14 @@ export default function Header() {
                             }}
                         >
                             Download
+                        </button>
+                    )}
+                    {isLoggedIn && (
+                        <button
+                            className="flex items-center justify-center rounded-lg h-10 px-4 mt-2 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                            onClick={handleLogout}
+                        >
+                            Logout
                         </button>
                     )}
                 </div>

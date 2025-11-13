@@ -6,7 +6,7 @@
 /* Applied light and dark mode bg colours to entire page */
 html,
 body {
-    @apply bg-(--color-bg) text-(--color-text) min-h-screen;
+    @apply bg-(--color-bg) text-text min-h-screen;
     font-family: var(--font-main);
 }
 
