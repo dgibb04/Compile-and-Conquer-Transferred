@@ -206,6 +206,7 @@ export function SimpleEditor() {
                         openOnClick: false,
                         enableClickSelection: true,
                     },
+                    undoRedo: false,
                 }),
                 HorizontalRule,
                 TextAlign.configure({ types: ["heading", "paragraph"] }),

@@ -15,13 +15,22 @@ export default function Header() {
     const [menuOpen, setMenuOpen] = useState(false);
     const menuRef = useRef(null);
     const { navigateTo, currentPage, isLoggedIn, setIsLoggedIn } = useNavigation();
+    const toggleRef = useRef(null);
 
     // For mobile / small devices: if menu is open and click is outside menu, close it
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (menuOpen && menuRef.current && !menuRef.current.contains(event.target)) {
-                setMenuOpen(false);
+            if (!menuOpen) return;
+
+            // If clicked menu or toggle button → ignore
+            if (
+                menuRef.current?.contains(event.target) ||
+                toggleRef.current?.contains(event.target)
+            ) {
+                return;
             }
+            // Otherwise close
+            setMenuOpen(false);
         };
         // Listen for all clicks on the document
         document.addEventListener("mousedown", handleClickOutside);
@@ -209,6 +218,7 @@ export default function Header() {
 
                 {/* Hamburger */}
                 <button
+                    ref={toggleRef}
                     onClick={() => setMenuOpen(!menuOpen)}
                     className="p-2 rounded-md hover:bg-(--color-bg-button-hover) transition-colors"
                     aria-label="Toggle menu"
