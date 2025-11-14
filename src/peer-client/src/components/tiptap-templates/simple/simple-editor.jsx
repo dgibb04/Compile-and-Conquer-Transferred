@@ -4,6 +4,8 @@ import { WebrtcProvider } from "y-webrtc"
 import Collaboration from '@tiptap/extension-collaboration'
 import { getYDoc } from "../../../lib/ydoc"
 
+import CollaborationCaret from '@tiptap/extension-collaboration-caret'
+
 
 import { useEffect, useRef, useState } from "react"
 import { EditorContent, EditorContext, useEditor } from "@tiptap/react"
@@ -225,7 +227,14 @@ export function SimpleEditor() {
                 Collaboration.configure({
                     document: ydoc,
                     field: "content",
-                })
+                }),
+                CollaborationCaret.configure({
+                    provider,
+                    user: {
+                        name: 'Aiden',
+                        color: '#f783ac',
+                    },
+                }),
             ],
         })
 
