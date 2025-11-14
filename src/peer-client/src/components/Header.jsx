@@ -7,6 +7,7 @@ export default function Header() {
         const savedTheme = localStorage.getItem("theme");
         const isDarkMode = savedTheme === "new-dark";
         document.documentElement.classList.toggle("new-dark", isDarkMode);
+        document.documentElement.classList.toggle("dark", isDarkMode);
         return isDarkMode;
     };
 
@@ -14,13 +15,6 @@ export default function Header() {
     const [menuOpen, setMenuOpen] = useState(false);
     const menuRef = useRef(null);
     const { navigateTo, currentPage, isLoggedIn, setIsLoggedIn } = useNavigation();
-
-    useEffect(() => {
-        const savedTheme = localStorage.theme;
-        const isDarkMode = savedTheme === "new-dark";
-        document.documentElement.classList.toggle("new-dark", isDarkMode);
-        setIsDark(isDarkMode);
-    }, []);
 
     // For mobile / small devices: if menu is open and click is outside menu, close it
     useEffect(() => {
@@ -51,6 +45,7 @@ export default function Header() {
         const nowDark = !isDark;
         setIsDark(nowDark);
         document.documentElement.classList.toggle("new-dark", nowDark);
+        document.documentElement.classList.toggle("dark", nowDark);
         localStorage.theme = nowDark ? "new-dark" : "light";
     };
 
