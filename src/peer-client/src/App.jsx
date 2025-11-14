@@ -6,6 +6,7 @@ import MyFilesPage from "./components/MyFilesPage";
 import SharedFilesPage from "./components/SharedFilesPage";
 import RegisterPage from "./components/RegisterPage";
 import DownloadPage from "./components/DownloadPage";
+import EditorPage from "./components/EditorPage";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 
@@ -47,6 +48,11 @@ const PageRouter = () => {
             path: "shared",
             auth: "user",
             component: <SharedFilesPage />,
+        },
+        editor: {
+            path: "editor",
+            auth: "user",
+            component: <EditorPage />,
         },
     };
 
