@@ -9,6 +9,7 @@ import DownloadPage from "./components/DownloadPage";
 import EditorPage from "./components/EditorPage";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
+import CollaborativeEditor from "./components/CollaborativeEditor";
 
 const PageRouter = () => {
     const { currentPage, isLoggedIn, userRole } = useNavigation();
@@ -17,7 +18,7 @@ const PageRouter = () => {
         home: {
             path: "",
             auth: "public",
-            component: <MainPage />,
+            component: <CollaborativeEditor />,
         },
         login: {
             path: "login",
