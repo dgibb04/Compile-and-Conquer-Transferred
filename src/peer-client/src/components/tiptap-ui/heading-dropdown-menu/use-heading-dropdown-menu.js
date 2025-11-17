@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 
 // --- Icons ---
-import { HeadingIcon } from "@/components/tiptap-icons/heading-icon"
+import { HeadingIcon } from "@/components/icons/heading-icon"
 
 // --- Tiptap UI ---
 import { headingIcons, isHeadingActive, canToggle, shouldShowButton } from "@/components/tiptap-ui/heading-button";

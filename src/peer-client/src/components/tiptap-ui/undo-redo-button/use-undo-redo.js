@@ -7,8 +7,8 @@ import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 import { isNodeTypeSelected } from "@/lib/tiptap-utils"
 
 // --- Icons ---
-import { Redo2Icon } from "@/components/tiptap-icons/redo2-icon"
-import { Undo2Icon } from "@/components/tiptap-icons/undo2-icon";
+import { Redo2Icon } from "@/components/icons/redo2-icon"
+import { Undo2Icon } from "@/components/icons/undo2-icon";
 
 export const UNDO_REDO_SHORTCUT_KEYS = {
   undo: "mod+z",

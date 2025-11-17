@@ -6,10 +6,10 @@ import { useIsBreakpoint } from "@/hooks/use-is-breakpoint"
 import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 
 // --- Icons ---
-import { CornerDownLeftIcon } from "@/components/tiptap-icons/corner-down-left-icon"
-import { ExternalLinkIcon } from "@/components/tiptap-icons/external-link-icon"
-import { LinkIcon } from "@/components/tiptap-icons/link-icon"
-import { TrashIcon } from "@/components/tiptap-icons/trash-icon"
+import { CornerDownLeftIcon } from "@/components/icons/corner-down-left-icon"
+import { ExternalLinkIcon } from "@/components/icons/external-link-icon"
+import { LinkIcon } from "@/components/icons/link-icon"
+import { TrashIcon } from "@/components/icons/trash-icon"
 
 import { useLinkPopover } from "@/components/tiptap-ui/link-popover"
 

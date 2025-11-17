@@ -4,7 +4,7 @@ import { useCallback, useState } from "react"
 import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 
 // --- Icons ---
-import { ChevronDownIcon } from "@/components/tiptap-icons/chevron-down-icon"
+import { ChevronDownIcon } from "@/components/icons/chevron-down-icon"
 
 // --- Tiptap UI ---
 import { ListButton } from "@/components/tiptap-ui/list-button";
