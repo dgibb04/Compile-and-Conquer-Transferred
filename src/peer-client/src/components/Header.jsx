@@ -100,14 +100,12 @@ export default function Header() {
                 </>
             ) : (
                 <>
-                    {/*
                     <button
-                        onClick={() => handleNavClick("features")}
+                        onClick={() => handleNavClick("editor")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "features" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
-                        Features
+                        Public Editor
                     </button>
-                    */}
                     <button
                         onClick={() => handleNavClick("help")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "help" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}

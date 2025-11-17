@@ -1,21 +1,21 @@
-"use client"
-
 import { useState } from "react"
 import RoomSelector from "./RoomSelector"
 import { SimpleEditor } from "./tiptap-templates/simple/simple-editor"
 
 export default function CollaborativeEditor() {
-    const [room, setRoom] = useState(null)
+    const [session, setSession] = useState(null)
 
-    if (!room) {
-        return <RoomSelector onJoin={setRoom} />
+    if (!session) {
+        return <RoomSelector onJoin={setSession} />
     }
 
     return (
-        <div className="mt-6">
+        <div className="">
             <SimpleEditor
-                roomName={room}
-                onLeave={() => setRoom(null)}
+                roomName={session.room}
+                userName={session.name}
+                userColor={session.color}
+                onLeave={() => setSession(null)}
             />
         </div>
     )

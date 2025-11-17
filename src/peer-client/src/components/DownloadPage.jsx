@@ -18,7 +18,7 @@ export default function DownloadPage() {
 
     return (
         <div
-            className="relative flex w-full flex-col items-center justify-center bg-(--color-bg) text-center px-6 py-10"
+            className="relative flex md:min-h-screen w-full flex-col items-center justify-start bg-(--color-bg) text-center pt-20 px-6 py-10"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="max-w-lg w-full">
