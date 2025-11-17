@@ -1,12 +1,12 @@
-import Footer from "./Footer";
-import { useNavigation } from "../context/NavigationContext";
+import Footer from "../Footer";
+import { useNavigation } from "../../context/NavigationContext";
 
 export default function MainPage() {
     const { navigateTo } = useNavigation();
 
     return (
         <div
-            className="relative flex min-h-screen w-full flex-col bg-(--color-bg) overflow-x-hidden"
+            className="relative flex min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) overflow-x-hidden"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex flex-col flex-1">

@@ -6,7 +6,7 @@ import {
 } from "@/components/tiptap-ui-primitive/dropdown-menu";
 import { Button, ButtonGroup } from "@/components/tiptap-ui-primitive/button";
 import { Card, CardBody } from "@/components/tiptap-ui-primitive/card";
-import { UserIcon } from "./tiptap-icons/user-icon";
+import { UserIcon } from "./icons/user-icon";
 
 export function ActiveUsersDropdown({ peers }) {
     return (

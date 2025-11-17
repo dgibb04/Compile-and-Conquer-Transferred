@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigation } from '../context/NavigationContext';
+import { useNavigation } from '../../context/NavigationContext';
 
 export default function RegisterPage() {
     const [name, setName] = useState('');
@@ -25,7 +25,7 @@ export default function RegisterPage() {
 
     return (
         <div
-            className="relative flex md:min-h-screen w-full flex-col bg-(--color-bg) overflow-x-hidden"
+            className="relative flex min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) overflow-x-hidden"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="flex flex-col items-center justify-start md:justify-center flex-1 px-4 sm:px-10 md:px-20 lg:px-40 pt-8 md:pt-16 pb-10">

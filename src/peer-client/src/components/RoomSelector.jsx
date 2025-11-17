@@ -25,7 +25,7 @@ export default function RoomSelector({ onJoin }) {
 
     return (
         <div
-            className="relative flex md:min-h-screen w-full flex-col bg-(--color-bg)"
+            className="relative flex min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg)"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="flex flex-col items-center justify-start flex-1 px-4 sm:px-10 md:px-20 lg:px-40 py-6 md:py-10">

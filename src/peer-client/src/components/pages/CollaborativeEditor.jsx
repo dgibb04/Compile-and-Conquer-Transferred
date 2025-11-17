@@ -1,6 +1,6 @@
 import { useState } from "react"
-import RoomSelector from "./RoomSelector"
-import { SimpleEditor } from "./tiptap-templates/simple/simple-editor"
+import RoomSelector from "../RoomSelector"
+import { SimpleEditor } from "../tiptap-templates/simple/simple-editor"
 
 export default function CollaborativeEditor() {
     const [session, setSession] = useState(null)

@@ -1,7 +1,7 @@
 export default function SupportPage() {
     return (
         <div
-            className="relative flex min-h-screen w-full flex-col bg-(--color-bg) overflow-x-hidden"
+            className="relative flex min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) overflow-x-hidden"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="flex h-full grow flex-col">

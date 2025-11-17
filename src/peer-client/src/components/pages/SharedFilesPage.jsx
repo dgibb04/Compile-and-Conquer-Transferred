@@ -43,7 +43,7 @@ export default function SharedFilesPage() {
 
     return (
         <div
-            className="relative flex h-auto min-h-screen w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
+            className="relative flex h-auto min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
             style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
         >
             <div className="layout-container flex h-full grow flex-col">

@@ -1,5 +1,3 @@
-"use client"
-
 import { WebrtcProvider } from "y-webrtc"
 import Collaboration from '@tiptap/extension-collaboration'
 import { getYDoc } from "../../../lib/ydoc"
@@ -67,7 +65,6 @@ import { LinkIcon } from "@/components/tiptap-icons/link-icon"
 
 // --- Hooks ---
 import { useIsBreakpoint } from "@/hooks/use-is-breakpoint"
-import { useWindowSize } from "@/hooks/use-window-size"
 import { useCursorVisibility } from "@/hooks/use-cursor-visibility"
 
 // --- Lib ---
@@ -76,8 +73,9 @@ import { handleImageUpload, MAX_FILE_SIZE } from "@/lib/tiptap-utils"
 // --- Styles ---
 import "@/components/tiptap-templates/simple/simple-editor.scss"
 
-//import content from "@/components/tiptap-templates/simple/data/content.json"
 import { ActiveUsersDropdown } from "../../ActiveUsersDropdown"
+
+const signalingUrl = import.meta.env.VITE_SIGNALING_URL || "ws://localhost:4444"
 
 const MainToolbarContent = ({
     onHighlighterClick,
@@ -94,7 +92,6 @@ const MainToolbarContent = ({
                     providerRef.current?.destroy()
                     onLeave()
                 }}
-                className="px-3 py-1 bg-red-500 hover:bg-red-600 text-white rounded"
             >
                 Back
             </Button>
@@ -176,7 +173,6 @@ const MobileToolbarContent = ({
 
 export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
     const isMobile = useIsBreakpoint()
-    const { height } = useWindowSize()
     const [mobileView, setMobileView] = useState("main")
     const toolbarRef = useRef(null)
 
@@ -193,7 +189,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
         ydocRef.current = ydoc
 
         const provider = new WebrtcProvider(roomName, ydoc, {
-            signaling: ["ws://localhost:4444"],
+            signaling: [signalingUrl],
         })
         providerRef.current = provider;
 
@@ -270,13 +266,6 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
         };
     }, [roomName]);
 
-
-
-    const rect = useCursorVisibility({
-        editor,
-        overlayHeight: toolbarRef.current?.getBoundingClientRect().height ?? 0,
-    })
-
     useEffect(() => {
         if (!isMobile && mobileView !== "main") {
             setMobileView("main")
@@ -288,13 +277,8 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
             <EditorContext.Provider value={{ editor }}>
                 <Toolbar
                     ref={toolbarRef}
-                    style={{
-                        ...(isMobile
-                            ? {
-                                bottom: `calc(100% - ${height - rect.y}px)`,
-                            }
-                            : {}),
-                    }}>
+                    className={`z-50 shadow bg-white ${isMobile ? "fixed bottom-0 left-0 right-0" : "sticky top-0"}`}
+                >
                     {mobileView === "main" ? (
                         <MainToolbarContent
                             onHighlighterClick={() => setMobileView("highlighter")}
