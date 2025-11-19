@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@import './styles/_variables.scss';                                        
+@import './styles/_keyframe-animations.scss'; 
+
+/* To use toggle instead of system*/
+@custom-variant dark (&:where(.new-dark, .new-dark *));
+
+/* Applied light and dark mode bg colours to entire page */
+html,
+body {
+    @apply bg-(--color-bg) text-text min-h-screen;
+    font-family: var(--font-main);
+}
+
+@theme {
+    /* Light mode (default) */
+    --color-bg: #f8fafc;
+    /* slate-50 */
+    --color-bg-card: #ffffff;
+    --color-bg-button: #e7edf3;
+    /* light gray-blue for secondary buttons */
+    --color-bg-button-primary: #1172d4;
+    /* blue for primary buttons */
+    --color-border: #cfdbe7;
+    /* light blue-gray */
+    --color-border-muted: #e7edf3;
+    /* light gray-blue */
+    --color-text: #0d141b;
+    /* dark blue-black */
+    --color-text-muted: #4c739a;
+    /* blue-gray for secondary text */
+    --color-text-on-primary: #f8fafc;
+    /* white/light for text on primary buttons */
+    --color-accent: #1172d4;
+    /* blue accent */
+    --font-main: "Inter", "Noto Sans", sans-serif;
+    --color-bg-button-hover: #d0d8e0;
+    /* light secondary hover */
+    --color-bg-button-primary-hover: #0e5bb8;
+    /* light primary hover */
+    --color-accent-hover: #0e5bb8;
+    /* link hover light mode */
+    --color-bg-card-hover: #f1f5f9;
+    /* light card hover */
+}
+
+@layer theme {
+
+    :root,
+    :host {
+        @variant dark {
+            --color-bg: #0f172a;
+            /* slate-900 */
+            --color-bg-card: #1e293b;
+            /* slate-800 */
+            --color-bg-button: #334155;
+            /* slate-700 */
+            --color-bg-button-primary: #3b82f6;
+            /* blue-500 */
+            --color-border: #334155;
+            /* slate-700 */
+            --color-border-muted: #475569;
+            /* slate-600 */
+            --color-text: #f1f5f9;
+            /* slate-100 */
+            --color-text-muted: #94a3b8;
+            /* slate-400 */
+            --color-text-on-primary: #ffffff;
+            --color-accent: #3b82f6;
+            /* blue-500 */
+            --color-bg-button-hover: #475569;
+            /* dark secondary hover */
+            --color-bg-button-primary-hover: #60a5fa;
+            /* dark primary hover */
+            --color-accent-hover: #60a5fa;
+            /* link hover dark mode */
+            --color-bg-card-hover: #273449;
+            /* dark card hover */
+        }
+    }
+}
