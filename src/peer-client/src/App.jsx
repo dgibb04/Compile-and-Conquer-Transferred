@@ -1,13 +1,14 @@
 import Header from "./components/Header";
-import MainPage from "./components/MainPage";
-import LoginPage from "./components/LoginPage";
-import SupportPage from "./components/SupportPage";
-import MyFilesPage from "./components/MyFilesPage";
-import SharedFilesPage from "./components/SharedFilesPage";
-import RegisterPage from "./components/RegisterPage";
-import DownloadPage from "./components/DownloadPage";
+import MainPage from "./components/pages/MainPage";
+import LoginPage from "./components/pages/LoginPage";
+import SupportPage from "./components/pages/SupportPage";
+import MyFilesPage from "./components/pages/MyFilesPage";
+import SharedFilesPage from "./components/pages/SharedFilesPage";
+import RegisterPage from "./components/pages/RegisterPage";
+import DownloadPage from "./components/pages/DownloadPage";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
+import CollaborativeEditor from "./components/pages/CollaborativeEditor";
 
 const PageRouter = () => {
     const { currentPage, isLoggedIn, userRole } = useNavigation();
@@ -47,6 +48,11 @@ const PageRouter = () => {
             path: "shared",
             auth: "user",
             component: <SharedFilesPage />,
+        },
+        editor: {
+            path: "editor",
+            auth: "public",
+            component: <CollaborativeEditor />,
         },
     };
 

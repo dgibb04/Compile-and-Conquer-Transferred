@@ -10,6 +10,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 )
 
 // Use contextBridge
-window.ipcRenderer.on('main-process-message', (_event, message) => {
-    console.log(message)
-})
+if (window.ipcRenderer?.on) {
+    window.ipcRenderer.on('main-process-message', (_event, message) => {
+        console.log('Message from main process:', message)
+    })
+}

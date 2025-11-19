@@ -4,7 +4,7 @@ const NavigationContext = createContext();
 
 export const NavigationProvider = ({ children }) => {
     const [currentPage, setCurrentPage] = useState("home");
-    const [isLoggedIn, setIsLoggedIn] = useState(true);
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [userRole, setUserRole] = useState("public");
 
     const navigateTo = (page) => {
