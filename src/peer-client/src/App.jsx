@@ -6,6 +6,7 @@ import MyFilesPage from "./components/pages/MyFilesPage";
 import SharedFilesPage from "./components/pages/SharedFilesPage";
 import RegisterPage from "./components/pages/RegisterPage";
 import DownloadPage from "./components/pages/DownloadPage";
+import { useBackendAuth } from "./api/useBackendAuth";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 import CollaborativeEditor from "./components/pages/CollaborativeEditor";
@@ -66,12 +67,21 @@ const PageRouter = () => {
     const page = pages[currentPage] || pages.home;
     return canAccess(page.auth) ? page.component : <LoginPage />;
 };
+function AppInner() {
+    useBackendAuth();
+
+    return (
+        <>
+            <Header />
+            <PageRouter />
+        </>
+    );
+}
 
 export default function App() {
     return (
         <NavigationProvider>
-            <Header />
-            <PageRouter />
+            <AppInner />
         </NavigationProvider>
     );
 }

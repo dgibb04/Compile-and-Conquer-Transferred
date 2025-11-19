@@ -1,24 +1,39 @@
 import { useState } from 'react';
 import { useNavigation } from '../../context/NavigationContext';
-
+import { api } from "../../api/client";
+import { API_BASE_URL } from "../../api/config";
 export default function RegisterPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    
+    const [error, setError] = useState(null);
+
     const { navigateTo } = useNavigation();
 
-    const handleRegister = (e) => {
-        e.preventDefault();
+   
 
-        if (password !== confirmPassword) {
-            alert('Passwords do not match!');
-            return;
-        }
+const handleRegister = async (e) => {
+  e.preventDefault();
+  setError(null);
 
-        console.log('Register attempt:', { name, email, password });
-    };
+  if (password !== confirmPassword) {
+    setError("Passwords don't match");
+    return;
+  }
+
+  try {
+    await api("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    });
+
+    navigateTo("login");  // Move to login page
+  } catch (err) {
+    setError(err.message);
+  }
+};
+
 
     const handleSSORegister = () => console.log('University SSO signup');
     const handleGitHubRegister = () => console.log('GitHub signup');

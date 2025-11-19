@@ -1,0 +1,197 @@
+
+````md
+# Compile & Conquer – Backend
+
+This backend provides user authentication, session management, MFA (email-based), and a PostgreSQL database layer.
+
+It uses:
+
+- Node.js (Express)
+- PostgreSQL (Postgres.app)
+- express-session + connect-pg-simple
+- bcrypt
+- nodemailer
+
+---
+
+## 1. Install Dependencies
+
+```sh
+cd src/backend
+npm install
+```
+
+---
+
+## 2. Environment Variables (.env)
+
+Create the file:
+
+```
+src/backend/.env
+```
+
+Add:
+
+```ini
+# DATABASE (Postgres.app local DB)
+DATABASE_URL=postgres://YOUR_MAC_USERNAME@localhost:5432/compileconquer
+
+# SESSION / AUTH
+SESSION_SECRET=supersecretkeyhere
+MFA_TOKEN_SECRET=anothersecretkey
+
+# EMAIL (Gmail App Password required)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=yourgmail@gmail.com
+SMTP_PASS=your-16-character-app-password
+SMTP_FROM="Compile & Conquer <no-reply@compile.app>"
+
+NODE_ENV=development
+PORT=4000
+```
+
+Replace `YOUR_MAC_USERNAME` with your macOS username.
+
+---
+
+## 3. Install PostgreSQL (Postgres.app)
+
+Download from:
+
+https://postgresapp.com/
+
+Open the app. PostgreSQL runs automatically on port 5432.
+
+---
+
+## 4. Create the Database
+
+```sh
+/Applications/Postgres.app/Contents/Versions/latest/bin/psql postgres
+```
+
+Inside psql:
+
+```sql
+CREATE DATABASE compileconquer;
+\q
+```
+
+---
+
+## 5. Run Database Migrations
+
+```sh
+cd src/backend
+/Applications/Postgres.app/Contents/Versions/latest/bin/psql compileconquer < src/database/migrations/schema.sql
+```
+
+Expected output:
+
+```
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+```
+
+Tables created:
+
+- users  
+- mfa_codes  
+- session  
+
+---
+
+## 6. Launch the Backend
+
+```sh
+npm run dev
+```
+
+Expected output:
+
+```
+[dotenv] injecting env from .env
+Backend server running on port 4000
+```
+
+Backend URL:
+
+```
+http://localhost:4000
+```
+
+---
+
+## 7. Test Registration & Login
+
+### Registration
+
+```sh
+POST /api/auth/register
+{
+  "name": "Test User",
+  "email": "test@example.com",
+  "password": "StrongPassword123"
+}
+```
+
+### Login
+
+```sh
+POST /api/auth/login
+```
+
+Response:
+
+```json
+{ "status": "MFA_REQUIRED", "mfaToken": "..." }
+```
+
+### MFA verification
+
+```sh
+POST /api/auth/mfa/verify
+```
+
+---
+
+## 8. Inspect the Database
+
+Open psql:
+
+```sh
+/Applications/Postgres.app/Contents/Versions/latest/bin/psql compileconquer
+```
+
+Useful commands:
+
+```sql
+\dt
+SELECT * FROM users;
+SELECT * FROM mfa_codes;
+SELECT * FROM session;
+\q
+```
+
+---
+
+## Troubleshooting
+
+### Error: "secret option required for sessions"
+
+Your `.env` is not loading.  
+Fix:
+
+- Ensure `.env` is in `src/backend/`
+- Ensure `import "./config/env.js";` is at the top of `server.js`
+
+### MFA Email Not Sending?
+
+- Use a **Gmail App Password**, not your normal password
+- SMTP_USER must match your Gmail address
+- App Passwords must be enabled in your Google account
+
+---
