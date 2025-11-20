@@ -1,0 +1,52 @@
+# Node dependencies
+node_modules/
+
+# Logs
+logs
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage
+coverage/
+
+# Build outputs
+build/
+dist/
+.out/
+.next/
+
+# Caches
+.cache/
+.parcel-cache/
+.eslintcache
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+
+# Editors/IDEs
+.vscode/
+.idea/
+
+# Tooling
+.vercel/
+.netlify/
+
+# Temp files
+.tmp/
+tmp/
+.temp/
