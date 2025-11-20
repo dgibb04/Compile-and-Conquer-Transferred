@@ -6,6 +6,7 @@ import MyFilesPage from "./components/pages/MyFilesPage";
 import SharedFilesPage from "./components/pages/SharedFilesPage";
 import RegisterPage from "./components/pages/RegisterPage";
 import DownloadPage from "./components/pages/DownloadPage";
+import UploadPage from "./components/pages/UploadPage";
 import { useBackendAuth } from "./api/useBackendAuth";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
@@ -54,6 +55,11 @@ const PageRouter = () => {
             path: "editor",
             auth: "public",
             component: <CollaborativeEditor />,
+        },
+        upload: {
+            path: "upload",
+            auth: "public",
+            component: <UploadPage />,
         },
     };
 

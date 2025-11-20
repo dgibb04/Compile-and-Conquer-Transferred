@@ -19,6 +19,14 @@ CREATE TABLE IF NOT EXISTS mfa_codes (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE files (
+  id INTEGER PRIMARY KEY,
+  filename TEXT,
+  stored_name TEXT,
+  mime_type TEXT,
+  data BLOB
+);
+
 -- express-session store
 CREATE TABLE IF NOT EXISTS session (
     sid TEXT PRIMARY KEY,
