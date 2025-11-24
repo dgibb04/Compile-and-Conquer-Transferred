@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigation } from "../../context/NavigationContext";
 import { api } from "../../api/client";
+import SmartButton from "../../components/SmartButton";
 
 export default function LoginPage() {
     const { navigateTo, setIsLoggedIn, setUserRole} = useNavigation();
@@ -32,7 +33,7 @@ export default function LoginPage() {
 
             if (res.status === "MFA_REQUIRED") {
                 setMfaToken(res.mfaToken);
-                setStep("mfa");   // 🔥 Switch to MFA screen
+                setStep("mfa");   // Switch to MFA screen
                 return;
             }
         } catch (err) {
@@ -61,6 +62,18 @@ export default function LoginPage() {
             setError(err.message);
         }
     };
+
+    async function handleResend() {
+        try {
+            await api("/api/auth/mfa/resend", {
+            method: "POST",
+            body: JSON.stringify({ mfaToken }),
+            });
+        } catch (err) {
+            setError(err.message);
+        }
+        }
+
 
     // ----------------------
     // OPTIONAL: SSO placeholders
@@ -127,14 +140,14 @@ export default function LoginPage() {
                                 </div>
 
                                 <div className="flex px-2 sm:px-4 py-4">
-                                    <button
+                                    <SmartButton
                                         type="submit"
                                         className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
                                     bg-(--color-bg-button-primary) text-(--color-text-on-primary)
                                     text-sm font-bold tracking-wide hover:opacity-90 transition"
                                     >
                                         Log In
-                                    </button>
+                                    </SmartButton>
                                 </div>
                             </form>
 
@@ -143,31 +156,31 @@ export default function LoginPage() {
                             </p>
 
                             <div className="flex flex-wrap justify-center gap-3 px-4 py-3">
-                                <button
+                                <SmartButton
                                     onClick={handleSSOLogin}
                                     className="flex-1 min-w-[140px] rounded-lg h-12 sm:h-14
                                 bg-(--color-bg-button) text-(--color-text)
                                 text-sm font-bold tracking-wide hover:opacity-90 transition"
                                 >
                                     University SSO
-                                </button>
+                                </SmartButton>
 
-                                <button
+                                <SmartButton
                                     onClick={handleGitHubLogin}
                                     className="flex-1 min-w-[140px] rounded-lg h-12 sm:h-14
                                 bg-(--color-bg-button) text-(--color-text)
                                 text-sm font-bold tracking-wide hover:opacity-90 transition"
                                 >
                                     GitHub
-                                </button>
+                                </SmartButton>
                             </div>
 
-                            <button
+                            <SmartButton
                                 onClick={() => navigateTo("register")}
                                 className="text-(--color-text-muted) text-sm text-center underline pt-4 cursor-pointer"
                             >
                                 Don’t have an account? Sign up
-                            </button>
+                            </SmartButton>
                         </>
                     )}
 
@@ -206,23 +219,34 @@ export default function LoginPage() {
                                 </div>
 
                                 <div className="flex px-2 sm:px-4 py-4">
-                                    <button
+                                    <SmartButton
                                         type="submit"
                                         className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
                                     bg-(--color-bg-button-primary) text-(--color-text-on-primary)
                                     text-sm font-bold tracking-wide hover:opacity-90 transition"
                                     >
                                         Verify & Continue
-                                    </button>
+                                    </SmartButton>
                                 </div>
                             </form>
+                            <div className="flex px-2 sm:px-4 pb-2">
+                                <SmartButton
+                                    onClick={handleResend}
+                                    cooldownSeconds={10}
+                                    className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
+                                    bg-(--color-bg-button) text-(--color-text)
+                                    text-sm font-bold tracking-wide hover:opacity-90 transition"
+                                >
+                                    Resend Code
+                                </SmartButton>
+                            </div>
 
-                            <button
+                            <SmartButton
                                 className="text-(--color-text-muted) text-sm text-center underline pt-2"
                                 onClick={() => setStep("login")}
                             >
                                 Back to login
-                            </button>
+                            </SmartButton>
                         </>
                     )}
                 </div>
