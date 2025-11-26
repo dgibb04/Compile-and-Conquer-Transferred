@@ -6,6 +6,7 @@ export const NavigationProvider = ({ children }) => {
     const [currentPage, setCurrentPage] = useState("home");
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [userRole, setUserRole] = useState("public");
+    const [editorSession, setEditorSession] = useState(null);
 
     const navigateTo = (page) => {
         if (page === currentPage) return;
@@ -30,7 +31,16 @@ export const NavigationProvider = ({ children }) => {
 
     return (
         <NavigationContext.Provider
-            value={{ navigateTo, currentPage, isLoggedIn, setIsLoggedIn, userRole, setUserRole }}
+            value={{
+                navigateTo,
+                currentPage,
+                isLoggedIn,
+                setIsLoggedIn,
+                userRole,
+                setUserRole,
+                editorSession,
+                setEditorSession,
+            }}
         >
             {children}
         </NavigationContext.Provider>

@@ -6,6 +6,9 @@ import MyFilesPage from "./components/pages/MyFilesPage";
 import SharedFilesPage from "./components/pages/SharedFilesPage";
 import RegisterPage from "./components/pages/RegisterPage";
 import DownloadPage from "./components/pages/DownloadPage";
+import GroupsPage from "./components/pages/GroupsPage";
+import TestPage from "./components/pages/TestPage";
+import { GROUP_ROUTES } from "./constants/routes";
 import { useBackendAuth } from "./api/useBackendAuth";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
@@ -50,10 +53,35 @@ const PageRouter = () => {
             auth: "user",
             component: <SharedFilesPage />,
         },
+        myfiles: {
+            path: "myfiles",
+            auth: "user",
+            component: <MyFilesPage />,
+        },
+        sharedfiles: {
+            path: "sharedfiles",
+            auth: "user",
+            component: <SharedFilesPage />,
+        },
         editor: {
             path: "editor",
             auth: "public",
             component: <CollaborativeEditor />,
+        },
+        groups: {
+            path: GROUP_ROUTES.list,
+            auth: "public",
+            component: <GroupsPage />,
+        },
+        creategroup: {
+            path: GROUP_ROUTES.create,
+            auth: "public",
+            component: <GroupsPage initialView="create" />,
+        },
+        testpage: {
+            path: "testpage",
+            auth: "public",
+            component: <TestPage />,
         },
     };
 
