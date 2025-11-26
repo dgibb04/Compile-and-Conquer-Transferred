@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigation } from '../../context/NavigationContext';
 import { api } from "../../api/client";
 import { API_BASE_URL } from "../../api/config";
+import SmartButton from "../../components/SmartButton";
 export default function RegisterPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -10,8 +11,10 @@ export default function RegisterPage() {
     const [error, setError] = useState(null);
 
     const { navigateTo } = useNavigation();
-
-   
+    const [step, setStep] = useState("register");
+     // MFA registration fields
+    const [registerToken, setRegisterToken] = useState(null);
+    const [registerCode, setRegisterCode] = useState("");
 
 const handleRegister = async (e) => {
   e.preventDefault();
@@ -23,17 +26,48 @@ const handleRegister = async (e) => {
   }
 
   try {
-    await api("/api/auth/register", {
+    const res = await api("/api/auth/register", {
       method: "POST",
       body: JSON.stringify({ name, email, password }),
     });
 
-    navigateTo("login");  // Move to login page
-  } catch (err) {
-    setError(err.message);
-  }
-};
+    if (res.status === "VERIFY_EMAIL") {
+        setRegisterToken(res.registerToken);
+        setStep("verify");
+        return;
+      }
 
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+const handleVerifyCode = async () => {
+    setError(null);
+    try {
+      const res = await api("/api/auth/register/verify", {
+        method: "POST",
+        body: JSON.stringify({ registerToken, code: registerCode }),
+      });
+
+      if (res.success) {
+        navigateTo("login");
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+const handleResendCode = async () => {
+    setError(null);
+    try {
+      await api("/api/auth/register/resend", {
+        method: "POST",
+        body: JSON.stringify({ registerToken }),
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
     const handleSSORegister = () => console.log('University SSO signup');
     const handleGitHubRegister = () => console.log('GitHub signup');
@@ -45,10 +79,14 @@ const handleRegister = async (e) => {
         >
             <div className="flex flex-col items-center justify-start md:justify-center flex-1 px-4 sm:px-10 md:px-20 lg:px-40 pt-8 md:pt-16 pb-10">
                 <div className="w-full max-w-md bg-transparent flex flex-col py-4 sm:py-6">
+                    {/* STEP 1 — REGISTER FORM */}
+                        {step === "register" && (
+                    <>
                     <h2 className="text-(--color-text) text-2xl sm:text-[28px] font-bold leading-tight text-center pb-3">
                         Create your account
                     </h2>
-
+                    {/* Error message */}
+                    {error && <p className="text-red-500 text-center">{error}</p>}
                     <form onSubmit={handleRegister} className="flex flex-col">
                         {/* Name */}
                         <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
@@ -132,14 +170,14 @@ const handleRegister = async (e) => {
 
                         {/* Submit */}
                         <div className="flex px-2 sm:px-4 py-4">
-                            <button
+                            <SmartButton
                                 type="submit"
                                 className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
                            bg-(--color-bg-button-primary) text-(--color-text-on-primary)
                            text-sm font-bold tracking-wide hover:opacity-90 transition"
                             >
                                 Sign Up
-                            </button>
+                            </SmartButton>
                         </div>
                     </form>
 
@@ -149,33 +187,110 @@ const handleRegister = async (e) => {
                     </p>
 
                     <div className="flex flex-wrap justify-center gap-3 px-4 py-3">
-                        <button
+                        <SmartButton
                             onClick={handleSSORegister}
                             className="flex-1 min-w-[140px] sm:min-w-40 rounded-lg h-12 sm:h-14
                          bg-(--color-bg-button) text-(--color-text)
                          text-sm font-bold tracking-wide hover:opacity-90 transition"
                         >
                             University SSO
-                        </button>
-                        <button
+                        </SmartButton>
+                        <SmartButton
                             onClick={handleGitHubRegister}
                             className="flex-1 min-w-[140px] sm:min-w-40 rounded-lg h-12 sm:h-14
                          bg-(--color-bg-button) text-(--color-text)
                          text-sm font-bold tracking-wide hover:opacity-90 transition"
                         >
                             GitHub
-                        </button>
+                        </SmartButton>
                     </div>
 
                     {/* Link to login */}
-                    <button
+                    <SmartButton
                         onClick={() => navigateTo('login')}
                         className="text-(--color-text-muted) text-sm text-center underline pt-4 cursor-pointer"
                     >
                         Already have an account? Log in
-                    </button>
+                    </SmartButton>
+                    </>
+                    )} 
+                    {/* END STEP 1 — REGISTER FORM */}
+                    
+                    {/* STEP 2 — VERIFY EMAIL FORM */}
+                    {step === "verify" && (
+                        <>
+                            <h2 className="text-(--color-text) text-2xl sm:text-[28px] font-bold leading-tight text-center pb-3 pt-2">
+                            Enter Verification Code
+                            </h2>
+
+                            <p className="text-(--color-text-muted) text-center pb-2">
+                            We sent a 6-digit code to <strong>{email}</strong>
+                            </p>
+
+                            {error && (
+                            <p className="text-red-500 text-center pb-2">{error}</p>
+                            )}
+
+                            <form onSubmit={(e) => { e.preventDefault(); handleVerifyCode(); }} className="flex flex-col w-full">
+                            <div className="flex flex-col gap-2 px-2 sm:px-4 py-3">
+                                <label className="flex flex-col w-full">
+                                <p className="text-(--color-text) text-base font-medium pb-2">
+                                    Verification Code
+                                </p>
+                                <input
+                                    type="text"
+                                    maxLength="6"
+                                    placeholder="123456"
+                                    className="form-input w-full rounded-lg border border-(--color-border) bg-(--color-bg)
+                                    text-(--color-text) placeholder:text-(--color-text-muted)
+                                    h-12 sm:h-14 p-3 text-base"
+                                    value={registerCode}
+                                    onChange={(e) => setRegisterCode(e.target.value)}
+                                />
+                                </label>
+                            </div>
+
+                            <div className="flex px-2 sm:px-4 py-4">
+                                <SmartButton
+                                type="submit"
+                                className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
+                                bg-(--color-bg-button-primary) text-(--color-text-on-primary)
+                                text-sm font-bold tracking-wide hover:opacity-90 transition"
+                                >
+                                Verify & Create Account
+                                </SmartButton>
+                            </div>
+                            </form>
+
+                            <div className="flex px-2 sm:px-4 pb-2">
+                            <SmartButton
+                                onClick={handleResendCode}
+                                cooldownSeconds={10}
+                                className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full bg-(--color-bg-button)
+                                text-(--color-text) text-sm font-bold tracking-wide hover:opacity-90 transition"
+                            >
+                                Resend Code
+                            </SmartButton>
+                            </div>
+
+                            <SmartButton
+                            className="text-(--color-text-muted) text-sm text-center underline pt-2"
+                            onClick={() => setStep("register")}
+                            disableCooldown
+                            >
+                            Back to sign up
+                            </SmartButton>
+                        </>
+                        )}
+                        {/* END STEP 2 — VERIFY EMAIL FORM */}
                 </div>
             </div>
         </div>
     );
 }
+
+/*** 
+
+          
+
+***/
