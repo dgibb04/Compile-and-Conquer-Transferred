@@ -65,3 +65,43 @@ export async function resendLoginMfa(req, res) {
 
   return res.json({ success: true });
 }
+
+// How to make the group table?
+// fields: groupid, name, created_at, owner_id, members (separate table?), invitations (separate table?)
+
+// GROUP MANAGEMENT CONTROLLERS
+export async function createGroup(req, res) {
+  return service.createGroup(req, res);
+}
+
+export async function joinGroup(req, res) {
+  return service.joinGroup(req, res);
+}
+
+export async function listGroups(req, res) {
+  return service.listGroups(req, res);
+}
+
+export async function getGroupDetails(req, res) {
+  return service.getGroupDetails(req, res);
+}
+
+export async function listGroupMembers(req, res) {
+  return service.listGroupMembers(req, res);
+}
+
+export async function leaveGroup(req, res) {
+  return service.leaveGroup(req, res);
+}
+
+export async function inviteToGroup(req, res) {
+  return service.inviteToGroup(req, res);
+}
+
+export async function discoverGroups(req, res) {
+  return service.discoverGroups(req, res);
+}
+
+export async function pingGroupService(req, res) {
+  return service.pingGroupService(req, res);
+}
