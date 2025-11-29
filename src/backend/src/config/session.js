@@ -9,7 +9,7 @@ export const sessionConfig = {
     pool,
     tableName: 'session'
   }),
-  secret: process.env.SESSION_SECRET,
+  secret: process.env.SESSION_SECRET || 'lkj23490sdjf23j4f09sdjf0934j',
   resave: false,
   saveUninitialized: false,
   cookie: {

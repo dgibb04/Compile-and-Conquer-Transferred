@@ -23,7 +23,7 @@ router.get('/groups/:groupId', controller.getGroupDetails);
 router.get('/groups/:groupId/members', controller.listGroupMembers);
 router.post('/groups/:groupId/leave', controller.leaveGroup);
 router.post('/groups/:groupId/invite', controller.inviteToGroup);
-router.get('/groups/discover?query=:query', controller.discoverGroups);
+router.get('/groups/discover', controller.discoverGroups);
 router.get('/groups/ping', controller.pingGroupService);
 
 
