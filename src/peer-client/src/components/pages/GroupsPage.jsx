@@ -211,7 +211,8 @@ export default function GroupsPage({ initialView = "list" }) {
         setStatusMessage((prev) => prev || "Connected to backend group service.");
       } catch (err) {
         const message = err?.message || "";
-        const hint = message.toLowerCase().includes("unauthorized")
+        const isAuth = message.toLowerCase().includes("unauthorized");
+        const hint = isAuth
           ? "Log in to load your groups from the backend."
           : "Backend not reachable. Using local demo groups for now.";
         setStatusMessage((prev) => prev || `${hint} ${message}`);

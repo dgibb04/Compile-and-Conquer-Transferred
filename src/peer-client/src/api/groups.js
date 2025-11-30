@@ -1,12 +1,13 @@
 import { api } from "./client";
 
+// Allow these reads to run in parallel with auth checks by disabling the global lock
 export async function fetchMyGroups() {
-    return api("/api/groups");
+    return api("/api/groups", {}, { useLock: false });
 }
 
 export async function discoverGroups(search = "") {
     const query = search ? `?search=${encodeURIComponent(search)}` : "";
-    return api(`/api/groups/discover${query}`);
+    return api(`/api/groups/discover${query}`, {}, { useLock: false });
 }
 
 export async function createGroupApi(payload) {
