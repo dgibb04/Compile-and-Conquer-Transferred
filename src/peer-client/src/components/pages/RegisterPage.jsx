@@ -9,6 +9,7 @@ export default function RegisterPage() {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState(null);
+    const [notice, setNotice] = useState("");
 
     const { navigateTo } = useNavigation();
     const [step, setStep] = useState("register");
@@ -19,6 +20,7 @@ export default function RegisterPage() {
 const handleRegister = async (e) => {
   e.preventDefault();
   setError(null);
+  setNotice("");
 
   if (password !== confirmPassword) {
     setError("Passwords don't match");
@@ -31,14 +33,23 @@ const handleRegister = async (e) => {
       body: JSON.stringify({ name, email, password }),
     });
 
+    console.log("Register response:", res);
+
     if (res.status === "VERIFY_EMAIL") {
         setRegisterToken(res.registerToken);
+        if (res.code) {
+          setNotice(`Email not sent (dev mode). Use this code to verify: ${res.code}`);
+        } else {
+          setNotice("Check your email for the verification code.");
+        }
         setStep("verify");
         return;
       }
 
+      setError(res?.error || "Unexpected response from server.");
+
     } catch (err) {
-        print(err)
+        console.error(err);
       setError(err.message);
     }
   };
@@ -88,6 +99,7 @@ const handleResendCode = async () => {
                     </h2>
                     {/* Error message */}
                     {error && <p className="text-red-500 text-center">{error}</p>}
+                    {notice && <p className="text-green-500 text-center text-sm">{notice}</p>}
                     <form onSubmit={handleRegister} className="flex flex-col">
                         {/* Name */}
                         <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
