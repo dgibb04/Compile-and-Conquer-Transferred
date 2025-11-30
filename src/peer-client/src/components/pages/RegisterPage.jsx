@@ -159,6 +159,9 @@ const handleResendCode = async () => {
                                     onChange={(e) => setPassword(e.target.value)}
                                 />
                             </label>
+                            <p className="text-(--color-text-muted) text-xs px-1">
+                                Must be 12+ chars with uppercase, lowercase, number, and special character.
+                            </p>
                         </div>
 
                         {/* Confirm Password */}
