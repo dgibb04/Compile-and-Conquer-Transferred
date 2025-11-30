@@ -1,17 +1,23 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigation } from "../../context/NavigationContext";
+import { api } from "../../api/client";
+import { API_BASE_URL } from "../../api/config.js";
 
 export default function UploadPage() {
   const [files, setFiles] = useState([]);
   const [dragging, setDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [error, setError] = useState(null);
 
   const { navigateTo } = useNavigation();
 
   const loadFiles = async () => {
-    const res = await axios.get("http://localhost:4000/files");
-    setFiles(res.data);
+    try {
+      const res = await api("/api/files", { method: "GET" });
+      setFiles(res || []);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   useEffect(() => {
@@ -19,17 +25,33 @@ export default function UploadPage() {
   }, []);
 
   const handleUpload = async () => {
-  console.log("Hello");
+    setError(null);
     if (!selectedFile) return;
-  console.log("Hello");
-  const formData = new FormData();
-  formData.append("file", selectedFile);
 
-  await axios.post("http://localhost:4000/upload", formData);
+    const formData = new FormData();
+    formData.append("file", selectedFile);
 
-  setSelectedFile(null);
-  loadFiles();
-};
+    try {
+      // Custom FormData upload using API_BASE_URL
+      const response = await fetch(`${API_BASE_URL}/api/files/upload`, {
+        method: "POST",
+        body: formData,
+        credentials: "include",   // VERY IMPORTANT
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setError(data?.error || "Upload failed");
+        return;
+      }
+
+      setSelectedFile(null);
+      loadFiles();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const onDrop = (e) => {
     e.preventDefault();

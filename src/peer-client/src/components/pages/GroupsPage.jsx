@@ -1,0 +1,649 @@
+import { useMemo, useState } from "react";
+import { useNavigation } from "../../context/NavigationContext";
+import { GROUP_ROUTES } from "../../constants/routes";
+import {
+  MOCK_DISCOVERABLE_GROUPS,
+  MOCK_LOCAL_PEER_GROUPS,
+  MOCK_MEMBER_GROUPS,
+} from "../../constants/groupSeeds";
+import { PasswordModal } from "../groups/PasswordModal";
+
+const randomColor = () => {
+  const hue = Math.floor(Math.random() * 360);
+  return `hsl(${hue}, 80%, 70%)`;
+};
+
+const normalizeGroup = (group) => ({
+  invites: [],
+  members: ["You"],
+  role: "member",
+  source: "cloud",
+  ...group,
+});
+
+function TabButton({ label, active, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center justify-center rounded-lg h-10 px-4 text-sm font-semibold transition-colors border ${
+        active
+          ? "bg-(--color-bg-button-primary) text-(--color-text-on-primary) border-transparent"
+          : "bg-(--color-bg-button) text-(--color-text) border-(--color-border)"
+      } hover:bg-(--color-bg-button-hover)`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function GroupCard({ group, onOpen, onOpenEditor }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-(--color-text) text-lg font-bold leading-tight tracking-tight">
+            {group.name}
+          </p>
+          <p className="text-(--color-text-muted) text-sm leading-normal">
+            {group.description}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+            {group.role === "leader" ? "Leader" : "Member"}
+          </span>
+          {group.password && (
+            <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg-button) px-2 py-1 rounded-full">
+              Password
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-(--color-text-muted) text-sm">
+        <span className="rounded-lg bg-(--color-bg-button) px-3 py-1">
+          Members: {group.members.length}
+        </span>
+        <span className="rounded-lg bg-(--color-bg-button) px-3 py-1">
+          Invites: {group.invites.length}
+        </span>
+      </div>
+      <div className="flex justify-end gap-3">
+        {onOpenEditor && (
+          <button
+            type="button"
+            onClick={onOpenEditor}
+            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+          >
+            Open Editor
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+        >
+          Open
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function JoinResultRow({ group, onJoin }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-(--color-bg-button) px-3 py-2 text-(--color-text)">
+      <div className="flex flex-col">
+        <span className="font-semibold">{group.name}</span>
+        <span className="text-(--color-text-muted) text-xs">ID: {group.id}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        {group.password && (
+          <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg) px-2 py-1 rounded-full">
+            Password
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={onJoin}
+          className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+        >
+          Join
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LocalGroupCard({ group, onJoin }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) px-4 py-3 shadow-sm">
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span className="text-(--color-text) font-semibold">{group.name}</span>
+          <span className="text-(--color-text-muted) text-xs bg-(--color-bg-button) px-2 py-1 rounded-full">
+            Local peer
+          </span>
+          {group.password && (
+            <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg-button) px-2 py-1 rounded-full">
+              Password
+            </span>
+          )}
+        </div>
+        <p className="text-(--color-text-muted) text-sm">{group.description}</p>
+        {group.latencyMs != null && (
+          <p className="text-(--color-text-muted) text-xs">
+            Estimated latency: {group.latencyMs} ms
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onJoin}
+        className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+      >
+        Join from peer
+      </button>
+    </div>
+  );
+}
+
+export default function GroupsPage({ initialView = "list" }) {
+  const { navigateTo, setEditorSession } = useNavigation();
+
+  const initialMyGroups = useMemo(() => MOCK_MEMBER_GROUPS.map(normalizeGroup), []);
+  const [groups, setGroups] = useState(initialMyGroups);
+  const [discoverableGroups] = useState(() =>
+    MOCK_DISCOVERABLE_GROUPS.map(normalizeGroup)
+  );
+  const [localGroups] = useState(() =>
+    MOCK_LOCAL_PEER_GROUPS.map((g) => normalizeGroup({ ...g, source: "local" }))
+  );
+
+  const [selectedGroupId, setSelectedGroupId] = useState(initialMyGroups[0]?.id || null);
+  const [view, setView] = useState(initialView);
+  const [tab, setTab] = useState("mine"); // mine | discover | local
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupPassword, setNewGroupPassword] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [joinQuery, setJoinQuery] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [passwordPrompt, setPasswordPrompt] = useState({
+    open: false,
+    group: null,
+    source: null,
+  });
+  const [passwordInput, setPasswordInput] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+
+  const myGroups = useMemo(
+    () => groups.filter((g) => g.members.some((m) => m.toLowerCase().includes("you"))),
+    [groups]
+  );
+
+  const selectedGroup = useMemo(
+    () => groups.find((group) => group.id === selectedGroupId),
+    [groups, selectedGroupId]
+  );
+
+  const matchingGroups = useMemo(() => {
+    const q = joinQuery.trim().toLowerCase();
+    if (!q) return [];
+    return [...discoverableGroups, ...localGroups].filter(
+      (g) => g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
+    );
+  }, [discoverableGroups, joinQuery, localGroups]);
+
+  const startCreateFlow = () => {
+    setNewGroupName("");
+    setNewGroupPassword("");
+    setView("create");
+    navigateTo("creategroup");
+  };
+
+  const cancelCreate = () => {
+    setNewGroupName("");
+    setNewGroupPassword("");
+    setView("list");
+    navigateTo(GROUP_ROUTES.list);
+  };
+
+  const openGroup = (groupId) => {
+    setSelectedGroupId(groupId);
+    setInviteEmail("");
+    setView("detail");
+  };
+
+  const startGroupEditor = (group) => {
+    setEditorSession({
+      room: group.id,
+      name: "Group Member",
+      color: randomColor(),
+    });
+    navigateTo("editor");
+  };
+
+  const createGroup = () => {
+    const name = newGroupName.trim();
+    if (!name) return;
+
+    const newGroup = normalizeGroup({
+      id: `group-${Date.now()}`,
+      name,
+      description: "New group created locally. Connect to backend to persist.",
+      members: ["You (Leader)"],
+      invites: [],
+      role: "leader",
+      password: newGroupPassword.trim() || null,
+    });
+
+    // TODO: replace with POST /api/groups (body: { name, password? })
+    setGroups((prev) => [...prev, newGroup]);
+    setSelectedGroupId(newGroup.id);
+    setStatusMessage("Group created locally. Hook createGroup() to backend to persist.");
+    setNewGroupPassword("");
+    setView("detail");
+  };
+
+  const finalizeJoin = (group, password, source) => {
+    // TODO: replace with POST /api/groups/join (body: { groupId, password?, source })
+    void password;
+    const joinedGroup = normalizeGroup({
+      ...group,
+      role: group.role === "leader" ? "leader" : "member",
+      joinedVia: source,
+    });
+
+    setGroups((prev) => {
+      if (prev.some((g) => g.id === joinedGroup.id)) return prev;
+      return [...prev, joinedGroup];
+    });
+
+    setStatusMessage(
+      `Joined ${group.name}${source === "local" ? " from a local peer" : ""}.`
+    );
+    setSelectedGroupId(joinedGroup.id);
+    setView("detail");
+    setJoinQuery("");
+  };
+
+  const handleJoinRequest = (group, source = "discover") => {
+    if (!group) return;
+
+    if (groups.some((g) => g.id === group.id)) {
+      setStatusMessage(`Already in ${group.name}.`);
+      setSelectedGroupId(group.id);
+      setView("detail");
+      return;
+    }
+
+    if (group.password) {
+      setPasswordPrompt({ open: true, group, source });
+      setPasswordInput("");
+      setPasswordError("");
+      return;
+    }
+
+    finalizeJoin(group, "", source);
+  };
+
+  const confirmPasswordJoin = () => {
+    if (!passwordPrompt.group) return;
+    if (!passwordInput.trim()) {
+      setPasswordError("Password is required.");
+      return;
+    }
+    setPasswordError("");
+    finalizeJoin(passwordPrompt.group, passwordInput.trim(), passwordPrompt.source);
+    setPasswordPrompt({ open: false, group: null, source: null });
+    setPasswordInput("");
+  };
+
+  const inviteMember = () => {
+    const email = inviteEmail.trim();
+    if (!email || !selectedGroup) return;
+
+    // TODO: replace with POST /api/groups/:id/invite (body: { email })
+    const updated = groups.map((group) =>
+      group.id === selectedGroup.id
+        ? { ...group, invites: [...group.invites, email] }
+        : group
+    );
+    setGroups(updated);
+    setInviteEmail("");
+  };
+
+  const renderListView = () => (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-(--color-text) text-3xl font-bold leading-tight tracking-tight">
+            Groups
+          </p>
+          <p className="text-(--color-text-muted) text-base leading-normal max-w-2xl">
+            Organize collaborators into focused groups. Create a group, invite teammates,
+            and keep everything organized in one place.
+          </p>
+          <p className="text-(--color-text-muted) text-xs leading-normal max-w-2xl">
+            Backend integration pending: current groups and joins are local-only.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startCreateFlow}
+          className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+        >
+          Create Group
+        </button>
+      </div>
+
+      {statusMessage && (
+        <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) px-4 py-3 text-(--color-text)">
+          {statusMessage}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+        <div className="flex flex-wrap gap-2">
+          <TabButton label="My groups" active={tab === "mine"} onClick={() => setTab("mine")} />
+          <TabButton
+            label="Discover"
+            active={tab === "discover"}
+            onClick={() => setTab("discover")}
+          />
+          <TabButton
+            label="Local peers"
+            active={tab === "local"}
+            onClick={() => setTab("local")}
+          />
+        </div>
+
+        {tab === "mine" && (
+          <div className="flex flex-col gap-3">
+            {myGroups.length === 0 && (
+              <p className="text-(--color-text-muted) text-sm">
+                You are not in any groups yet.
+              </p>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myGroups.map((group) => (
+                <GroupCard
+                  key={group.id}
+                  group={group}
+                  onOpen={() => openGroup(group.id)}
+                  onOpenEditor={() => startGroupEditor(group)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "discover" && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <p className="text-(--color-text) text-lg font-bold leading-tight">
+                Join an existing group
+              </p>
+              <p className="text-(--color-text-muted) text-sm leading-normal">
+                Type a group name to search. If a group is protected, a password prompt will appear.
+              </p>
+            </div>
+            <input
+              type="text"
+              value={joinQuery}
+              onChange={(e) => setJoinQuery(e.target.value)}
+              placeholder="Search by group name or ID"
+              className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+            />
+            <div className="flex flex-col gap-2">
+              {joinQuery.trim() === "" && (
+                <p className="text-(--color-text-muted) text-sm">
+                  Start typing to find a group.
+                </p>
+              )}
+              {joinQuery.trim() !== "" && matchingGroups.length === 0 && (
+                <p className="text-(--color-text-muted) text-sm">No groups match that name.</p>
+              )}
+              {matchingGroups.map((group) => (
+                <JoinResultRow
+                  key={group.id}
+                  group={group}
+                  onJoin={() => handleJoinRequest(group, group.source === "local" ? "local" : "discover")}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "local" && (
+          <div className="flex flex-col gap-3">
+            <p className="text-(--color-text) text-lg font-bold leading-tight">
+              Peers on your network
+            </p>
+            <p className="text-(--color-text-muted) text-sm">
+              Local peers broadcast nearby groups. Joining will prompt for a password if needed.
+            </p>
+            <div className="flex flex-col gap-2">
+              {localGroups.map((group) => (
+                <LocalGroupCard
+                  key={group.id}
+                  group={group}
+                  onJoin={() => handleJoinRequest(group, "local")}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderCreateView = () => (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <p className="text-(--color-text) text-3xl font-bold leading-tight tracking-tight">
+          Create a Group
+        </p>
+        <p className="text-(--color-text-muted) text-base leading-normal max-w-2xl">
+          Name your group to get started. You can invite members after creating it.
+        </p>
+        <p className="text-(--color-text-muted) text-sm leading-normal max-w-2xl">
+          This flow uses placeholder data; swap in backend calls when ready.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-6 shadow-sm">
+        <label className="flex flex-col gap-2">
+          <span className="text-(--color-text) text-sm font-semibold">Group Name</span>
+          <input
+            type="text"
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="e.g., Algorithms Study Crew"
+            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+          />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className="text-(--color-text) text-sm font-semibold">Group Password</span>
+          <input
+            type="password"
+            value={newGroupPassword}
+            onChange={(e) => setNewGroupPassword(e.target.value)}
+            placeholder="Set a password (required to join)"
+            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+          />
+          <p className="text-(--color-text-muted) text-xs">
+            Share this password with members who need to join.
+          </p>
+        </label>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={cancelCreate}
+            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={createGroup}
+            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+          >
+            Create Group
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderDetailView = () => {
+    if (!selectedGroup) return null;
+
+    const isLeader = selectedGroup.role === "leader";
+
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <p className="text-(--color-text) text-3xl font-bold leading-tight tracking-tight">
+              {selectedGroup.name}
+            </p>
+            <p className="text-(--color-text-muted) text-base leading-normal max-w-2xl">
+              {selectedGroup.description}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+              {isLeader ? "You are the leader" : "Member access"}
+            </span>
+            {selectedGroup.password && (
+              <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+                Password protected
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+            >
+              Back to Groups
+            </button>
+            <button
+              type="button"
+              onClick={() => startGroupEditor(selectedGroup)}
+              className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+            >
+              Open Group Editor
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-(--color-text) text-lg font-bold leading-tight">Members</p>
+              <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+                {selectedGroup.members.length} total
+              </span>
+            </div>
+            <ul className="flex flex-col gap-2">
+              {selectedGroup.members.map((member, index) => (
+                <li
+                  key={member + index}
+                  className="flex items-center justify-between rounded-lg bg-(--color-bg-button) px-3 py-2 text-(--color-text)"
+                >
+                  <span>{member}</span>
+                  {member.toLowerCase().includes("leader") && (
+                    <span className="text-(--color-text-muted) text-xs font-semibold">Leader</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-(--color-text) text-lg font-bold leading-tight">Invitations</p>
+              <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+                {selectedGroup.invites.length} pending
+              </span>
+            </div>
+            {isLeader ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2">
+                  <label className="text-(--color-text) text-sm font-semibold">Invite by email</label>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="student@university.edu"
+                      className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+                    />
+                    <button
+                      type="button"
+                      onClick={inviteMember}
+                      className="flex items-center justify-center rounded-lg h-12 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                    >
+                      Send Invite
+                    </button>
+                  </div>
+                  <p className="text-(--color-text-muted) text-xs">
+                    Invites are local only for now; hook inviteMember() to backend to send emails.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {selectedGroup.invites.length === 0 && (
+                    <p className="text-(--color-text-muted) text-sm">No pending invites yet.</p>
+                  )}
+                  {selectedGroup.invites.map((invite, index) => (
+                    <div
+                      key={invite + index}
+                      className="flex items-center justify-between rounded-lg bg-(--color-bg-button) px-3 py-2 text-(--color-text)"
+                    >
+                      <span>{invite}</span>
+                      <span className="text-(--color-text-muted) text-xs font-semibold">Pending</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-(--color-text-muted) text-sm">Only group leaders can send invites.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className="relative flex h-auto min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
+      style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
+    >
+      <div className="layout-container flex h-full grow flex-col">
+        <div className="px-4 sm:px-10 lg:px-40 flex flex-1 justify-center py-8">
+          <div className="layout-content-container flex flex-col max-w-[960px] flex-1 gap-6">
+            {view === "list" && renderListView()}
+            {view === "create" && renderCreateView()}
+            {view === "detail" && renderDetailView()}
+          </div>
+        </div>
+      </div>
+
+      <PasswordModal
+        open={passwordPrompt.open}
+        groupName={passwordPrompt.group?.name || ""}
+        passwordValue={passwordInput}
+        onPasswordChange={setPasswordInput}
+        onSubmit={confirmPasswordJoin}
+        onClose={() => {
+          setPasswordPrompt({ open: false, group: null, source: null });
+          setPasswordInput("");
+          setPasswordError("");
+        }}
+        error={passwordError}
+      />
+    </div>
+  );
+}

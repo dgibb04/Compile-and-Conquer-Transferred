@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigation } from "../context/NavigationContext";
+import { GROUP_ROUTES } from "../constants/routes";
 
 export default function Header() {
     const getInitialTheme = () => {
@@ -97,6 +98,18 @@ export default function Header() {
                     >
                         Shared Files
                     </button>
+                    <button
+                        onClick={() => handleNavClick(GROUP_ROUTES.list)}
+                        className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === GROUP_ROUTES.list ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
+                    >
+                        Groups
+                    </button>
+                    <button
+                        className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                        onClick={() => navigateTo("upload")}
+                     >
+                        Upload
+                    </button>
                 </>
             ) : (
                 <>
@@ -105,6 +118,12 @@ export default function Header() {
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "features" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Public Editor
+                    </button>
+                    <button
+                        onClick={() => handleNavClick("groups")}
+                        className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "groups" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
+                    >
+                        Groups
                     </button>
                     <button
                         onClick={() => handleNavClick("help")}
@@ -176,12 +195,6 @@ export default function Header() {
                                 onClick={() => navigateTo("login")}
                             >
                                 Login
-                            </button>
-                            <button
-                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
-                                onClick={() => navigateTo("upload")}
-                            >
-                                Upload
                             </button>
                         </div>
                     )}

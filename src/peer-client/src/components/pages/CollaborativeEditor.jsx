@@ -1,21 +1,35 @@
 import { useState } from "react"
 import RoomSelector from "../RoomSelector"
 import { SimpleEditor } from "../tiptap-templates/simple/simple-editor"
+import { useNavigation } from "../../context/NavigationContext"
 
 export default function CollaborativeEditor() {
-    const [session, setSession] = useState(null)
+    const { editorSession, setEditorSession } = useNavigation()
+    const [localSession, setLocalSession] = useState(null)
 
-    if (!session) {
-        return <RoomSelector onJoin={setSession} />
+    const activeSession = editorSession || localSession
+
+    const handleJoin = (payload) => {
+        setLocalSession(payload)
+        setEditorSession(payload)
+    }
+
+    const handleLeave = () => {
+        setLocalSession(null)
+        setEditorSession(null)
+    }
+
+    if (!activeSession) {
+        return <RoomSelector onJoin={handleJoin} />
     }
 
     return (
         <div className="">
             <SimpleEditor
-                roomName={session.room}
-                userName={session.name}
-                userColor={session.color}
-                onLeave={() => setSession(null)}
+                roomName={activeSession.room}
+                userName={activeSession.name}
+                userColor={activeSession.color}
+                onLeave={handleLeave}
             />
         </div>
     )

@@ -1,5 +1,4 @@
 import * as service from './auth.service.js';
-import { tempRegistrations } from "./auth.service.js";
 import { startRegistrationService, verifyRegistrationService, resendRegisterCodeService} from "./auth.service.js";
 
 export const register = async (req, res) => {

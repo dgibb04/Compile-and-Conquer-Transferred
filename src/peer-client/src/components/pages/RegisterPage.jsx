@@ -38,6 +38,7 @@ const handleRegister = async (e) => {
       }
 
     } catch (err) {
+        print(err)
       setError(err.message);
     }
   };
