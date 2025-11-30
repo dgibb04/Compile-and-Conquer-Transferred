@@ -3,11 +3,17 @@ import { useNavigation } from "../../context/NavigationContext";
 import { GROUP_ROUTES } from "../../constants/routes";
 import {
   MOCK_DISCOVERABLE_GROUPS,
-  MOCK_LOCAL_PEER_GROUPS,
   MOCK_MEMBER_GROUPS,
 } from "../../constants/groupSeeds";
 import { PasswordModal } from "../groups/PasswordModal";
-import { createGroupApi, discoverGroups, fetchMyGroups, joinGroupApi } from "../../api/groups";
+import {
+  createGroupApi,
+  discoverGroups,
+  fetchMyGroups,
+  joinGroupApi,
+  getGroupDetails,
+  getGroupMembers,
+} from "../../api/groups";
 
 const randomColor = () => {
   const hue = Math.floor(Math.random() * 360);
@@ -169,9 +175,7 @@ export default function GroupsPage({ initialView = "list" }) {
   const [discoverableGroups, setDiscoverableGroups] = useState(() =>
     MOCK_DISCOVERABLE_GROUPS.map(normalizeGroup)
   );
-  const [localGroups] = useState(() =>
-    MOCK_LOCAL_PEER_GROUPS.map((g) => normalizeGroup({ ...g, source: "local" }))
-  );
+  const [localGroups] = useState(() => []); // rely on real peer joins via manual entry
 
   const [backendAvailable, setBackendAvailable] = useState(false);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -190,6 +194,9 @@ export default function GroupsPage({ initialView = "list" }) {
   });
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [localRoomName, setLocalRoomName] = useState("");
+  const [localDisplayName, setLocalDisplayName] = useState("");
+  const [membersByGroup, setMembersByGroup] = useState({});
 
   useEffect(() => {
     async function loadFromBackend() {
@@ -234,13 +241,14 @@ export default function GroupsPage({ initialView = "list" }) {
     [groups, selectedGroupId]
   );
 
+
   const matchingGroups = useMemo(() => {
     const q = joinQuery.trim().toLowerCase();
     if (!q) return [];
-    return [...discoverableGroups, ...localGroups].filter(
+    return [...discoverableGroups].filter(
       (g) => g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
     );
-  }, [discoverableGroups, joinQuery, localGroups]);
+  }, [discoverableGroups, joinQuery]);
 
   const manualJoinCandidate = useMemo(() => {
     const value = joinQuery.trim();
@@ -278,6 +286,20 @@ export default function GroupsPage({ initialView = "list" }) {
     setSelectedGroupId(groupId);
     setInviteEmail("");
     setView("detail");
+    void loadMembers(groupId);
+  };
+
+  const refreshGroups = async () => {
+    try {
+      const mine = await fetchMyGroups();
+      const mapped = mine.map(mapBackendGroup);
+      setGroups(mapped);
+      if (mapped.length && !mapped.some((g) => g.id === selectedGroupId)) {
+        setSelectedGroupId(mapped[0].id);
+      }
+    } catch (err) {
+      console.error("Failed to refresh groups:", err);
+    }
   };
 
   const startGroupEditor = (group) => {
@@ -311,6 +333,7 @@ export default function GroupsPage({ initialView = "list" }) {
       setNewGroupPassword("");
       setNewGroupName("");
       startGroupEditor(newGroup);
+      void refreshGroups();
       setView("detail");
       return;
     } catch (err) {
@@ -334,6 +357,7 @@ export default function GroupsPage({ initialView = "list" }) {
     setNewGroupPassword("");
     setNewGroupName("");
     startGroupEditor(fallbackGroup);
+    void refreshGroups();
     setView("detail");
   };
 
@@ -392,6 +416,7 @@ export default function GroupsPage({ initialView = "list" }) {
         setView("detail");
         setJoinQuery("");
         startGroupEditor(joinedGroup);
+        void refreshGroups();
         return;
       } catch (err) {
         const msg = err?.message || "Join failed.";
@@ -414,6 +439,7 @@ export default function GroupsPage({ initialView = "list" }) {
     }
 
     finalizeLocalJoin(group, providedPassword, source);
+    void refreshGroups();
   };
 
   const handleJoinRequest = (group, source = "discover") => {
@@ -455,6 +481,33 @@ export default function GroupsPage({ initialView = "list" }) {
     attemptJoin(passwordPrompt.group, source, passwordInput.trim());
     setPasswordPrompt({ open: false, group: null, source: null });
     setPasswordInput("");
+  };
+
+  const loadMembers = async (groupId) => {
+    try {
+      const [details, members] = await Promise.all([
+        getGroupDetails(groupId),
+        getGroupMembers(groupId),
+      ]);
+      setMembersByGroup((prev) => ({
+        ...prev,
+        [groupId]: members.map((m) => m.username || m.email || m.id),
+      }));
+
+      setGroups((prev) =>
+        prev.map((g) =>
+          g.id === groupId
+            ? {
+                ...g,
+                description: details.description || g.description,
+                members: members.map((m) => m.username || m.email || m.id),
+              }
+            : g
+        )
+      );
+    } catch (err) {
+      console.error("Failed to load members", err);
+    }
   };
 
   const inviteMember = () => {
@@ -589,19 +642,53 @@ export default function GroupsPage({ initialView = "list" }) {
         {tab === "local" && (
           <div className="flex flex-col gap-3">
             <p className="text-(--color-text) text-lg font-bold leading-tight">
-              Peers on your network
+              Connect to peers on your network
             </p>
             <p className="text-(--color-text-muted) text-sm">
-              Local peers broadcast nearby groups. Joining will prompt for a password if needed.
+              Enter a room name to join the shared editor with peers using the signaling server.
             </p>
-            <div className="flex flex-col gap-2">
-              {localGroups.map((group) => (
-                <LocalGroupCard
-                  key={group.id}
-                  group={group}
-                  onJoin={() => handleJoinRequest(group, "local")}
+            <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4">
+              <label className="flex flex-col gap-1">
+                <span className="text-(--color-text) text-sm font-semibold">Room name</span>
+                <input
+                  type="text"
+                  value={localRoomName}
+                  onChange={(e) => setLocalRoomName(e.target.value)}
+                  placeholder="e.g., study-group-101"
+                  className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
                 />
-              ))}
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-(--color-text) text-sm font-semibold">Your display name</span>
+                <input
+                  type="text"
+                  value={localDisplayName}
+                  onChange={(e) => setLocalDisplayName(e.target.value)}
+                  placeholder="Your name"
+                  className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const room = localRoomName.trim();
+                  const name = localDisplayName.trim() || "Peer";
+                  if (!room) {
+                    setStatusMessage("Enter a room name to join peers.");
+                    return;
+                  }
+                  const session = {
+                    room,
+                    name,
+                    color: randomColor(),
+                  };
+                  setEditorSession(session);
+                  navigateTo("editor");
+                }}
+                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+              >
+                Join P2P editor
+              </button>
             </div>
           </div>
         )}
@@ -671,6 +758,7 @@ export default function GroupsPage({ initialView = "list" }) {
     if (!selectedGroup) return null;
 
     const isLeader = selectedGroup.role === "leader";
+    const members = membersByGroup[selectedGroup.id] || selectedGroup.members || [];
 
     return (
       <div className="flex flex-col gap-6">
@@ -714,11 +802,11 @@ export default function GroupsPage({ initialView = "list" }) {
             <div className="flex items-center justify-between">
               <p className="text-(--color-text) text-lg font-bold leading-tight">Members</p>
               <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
-                {selectedGroup.members.length} total
+                {members.length} total
               </span>
             </div>
             <ul className="flex flex-col gap-2">
-              {selectedGroup.members.map((member, index) => (
+              {members.map((member, index) => (
                 <li
                   key={member + index}
                   className="flex items-center justify-between rounded-lg bg-(--color-bg-button) px-3 py-2 text-(--color-text)"

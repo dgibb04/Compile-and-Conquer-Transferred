@@ -27,10 +27,23 @@ app.use((req, res, next) => {
 app.use(helmet());
 app.use(express.json());
 
-app.use(cors({
-  origin: 'http://localhost:5173',
-  credentials: true
-}));
+const originList = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://localhost:5174')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || originList.includes(origin)) {
+      return callback(null, true);
+    }
+    console.warn(`[CORS] Blocked origin: ${origin}`);
+    return callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 
 app.use(session(sessionConfig));
 app.use((req, _res, next) => {

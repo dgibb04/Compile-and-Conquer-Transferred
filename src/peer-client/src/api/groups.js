@@ -23,3 +23,11 @@ export async function joinGroupApi(payload) {
         body: JSON.stringify(payload),
     });
 }
+
+export async function getGroupDetails(groupId) {
+    return api(`/api/groups/${groupId}`, {}, { useLock: false });
+}
+
+export async function getGroupMembers(groupId) {
+    return api(`/api/groups/${groupId}/members`, {}, { useLock: false });
+}
