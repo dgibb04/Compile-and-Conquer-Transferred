@@ -15,7 +15,7 @@ const app = express();
 // DEBUG: Log every request (path, method, body, query)
 // ----------------------------------------------------
 app.use((req, res, next) => {
-  console.log("📥 Incoming Request:");
+  console.log("Incoming Request:");
   console.log("  Method:", req.method);
   console.log("  URL:", req.originalUrl);
   console.log("  Headers:", req.headers["content-type"]);
@@ -33,6 +33,12 @@ app.use(cors({
 }));
 
 app.use(session(sessionConfig));
+app.use((req, _res, next) => {
+  if (req.session?.user && !req.user) {
+    req.user = req.session.user;
+  }
+  next();
+});
 
 // -------------------------------
 // MULTER (STORE IN MEMORY FOR DB)

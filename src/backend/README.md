@@ -56,20 +56,16 @@ Replace `YOUR_MAC_USERNAME` with your macOS username.
 
 ---
 
-## 3. Install PostgreSQL (Postgres.app)
+## 3. Create the Database
 
-Download from:
-
-https://postgresapp.com/
-
-Open the app. PostgreSQL runs automatically on port 5432.
-
----
-
-## 4. Create the Database
+Open a terminal and start psql (adjust the executable path if needed):
 
 ```sh
+# macOS (Postgres.app default):
 /Applications/Postgres.app/Contents/Versions/latest/bin/psql postgres
+
+# Windows (PostgreSQL installer default):
+"C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -d postgres
 ```
 
 Inside psql:
@@ -81,30 +77,33 @@ CREATE DATABASE compileconquer;
 
 ---
 
-## 5. Run Database Migrations
+## 4. Run Database Migrations
+
+The main schema file already includes group password support.
 
 ```sh
 cd src/backend
-/Applications/Postgres.app/Contents/Versions/latest/bin/psql compileconquer < src/database/migrations/schema.sql
+
+# macOS (Postgres.app):
+/Applications/Postgres.app/Contents/Versions/latest/bin/psql -d compileconquer -f src/database/migrations/schema.sql
+
+# Windows:
+"C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -d compileconquer -f src/database/migrations/schema.sql
 ```
 
-Expected output:
+You should see `CREATE TABLE` messages. Tables created include:
 
-```
-CREATE TABLE
-CREATE TABLE
-CREATE TABLE
-```
-
-Tables created:
-
-- users  
-- mfa_codes  
-- session  
+- users
+- mfa_codes
+- files
+- session
+- groups
+- group_members
+- group_invitations
 
 ---
 
-## 6. Launch the Backend
+## 5. Launch the Backend
 
 ```sh
 npm run dev
@@ -125,7 +124,7 @@ http://localhost:4000
 
 ---
 
-## 7. Test Registration & Login
+## 6. Test Registration & Login
 
 ### Registration
 
@@ -158,12 +157,14 @@ POST /api/auth/mfa/verify
 
 ---
 
-## 8. Inspect the Database
+## 7. Inspect the Database
 
 Open psql:
 
 ```sh
 /Applications/Postgres.app/Contents/Versions/latest/bin/psql compileconquer
+# Windows:
+"C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -d compileconquer
 ```
 
 Useful commands:
@@ -173,6 +174,7 @@ Useful commands:
 SELECT * FROM users;
 SELECT * FROM mfa_codes;
 SELECT * FROM session;
+\d+ groups;  -- confirm password_hash column is present
 \q
 ```
 

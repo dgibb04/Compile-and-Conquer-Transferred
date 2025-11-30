@@ -1,9 +1,25 @@
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import { pool } from '../../database/index.js';
+
+function handleError(res, error) {
+  console.error("Groups service error:", error);
+  return res.status(500).json({ error: "Group service failed" });
+}
+
+function getSessionUser(req) {
+  return req.session?.user || req.user || null;
+}
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function isUuid(value) {
+  return typeof value === "string" && uuidPattern.test(value);
+}
 // CREATE GROUP
 // POST /groups
 export async function createGroup(req, res) {
-  const userId = req.user?.id; // depends on your auth middleware
-  const { name, description = null, is_public = true } = req.body || {};
+  const userId = getSessionUser(req)?.id;
+  const { name, description = null, is_public = true, password = "" } = req.body || {};
 
   if (!userId) {
     return res.status(401).json({ error: "Not authenticated" });
@@ -14,17 +30,21 @@ export async function createGroup(req, res) {
 
   try {
     await pool.query("BEGIN");
+    const passwordHash = password ? await bcrypt.hash(password, 10) : null;
+    const publicFlag = password ? false : is_public;
 
     const insertGroup = `
-      INSERT INTO groups (name, description, owner_id, is_public)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, name, description, owner_id, is_public, created_at
+      INSERT INTO groups (name, description, owner_id, is_public, password_hash)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, name, description, owner_id, is_public, created_at,
+        (password_hash IS NOT NULL) AS password_protected
     `;
     const groupResult = await pool.query(insertGroup, [
       name.trim(),
       description,
       userId,
-      is_public,
+      publicFlag,
+      passwordHash,
     ]);
     const group = groupResult.rows[0];
 
@@ -45,33 +65,53 @@ export async function createGroup(req, res) {
 // JOIN GROUP
 // POST /groups/:groupId/join
 export async function joinGroup(req, res) {
-  const userId = req.user?.id;
+  const userId = getSessionUser(req)?.id;
   const groupId = req.params.groupId || req.body?.groupId;
+  const groupName = req.body?.groupName;
+  const password = req.body?.password || "";
 
   if (!userId) {
     return res.status(401).json({ error: "Not authenticated" });
   }
-  if (!groupId) {
-    return res.status(400).json({ error: "groupId is required" });
+  if (!groupId && !groupName) {
+    return res.status(400).json({ error: "groupId or groupName is required" });
   }
 
   try {
     // Check group exists and is joinable
-    const groupResult = await pool.query(
-      "SELECT id, is_public FROM groups WHERE id = $1",
-      [groupId]
-    );
+    const lookupValue = groupName || groupId;
+    const groupResult = groupId && isUuid(groupId)
+      ? await pool.query(
+          "SELECT id, name, is_public, password_hash FROM groups WHERE id = $1",
+          [groupId]
+        )
+      : await pool.query(
+          "SELECT id, name, is_public, password_hash FROM groups WHERE LOWER(name) = LOWER($1) LIMIT 1",
+          [lookupValue]
+        );
+
     if (groupResult.rowCount === 0) {
       return res.status(404).json({ error: "Group not found" });
     }
+    const group = groupResult.rows[0];
 
     // Check if already a member
     const memberResult = await pool.query(
       "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2",
-      [groupId, userId]
+      [group.id, userId]
     );
     if (memberResult.rowCount > 0) {
       return res.status(409).json({ error: "Already a member" });
+    }
+
+    if (group.password_hash) {
+      if (!password) {
+        return res.status(403).json({ error: "Password required" });
+      }
+      const valid = await bcrypt.compare(password, group.password_hash);
+      if (!valid) {
+        return res.status(403).json({ error: "Invalid password" });
+      }
     }
 
     // Join as member
@@ -80,9 +120,12 @@ export async function joinGroup(req, res) {
       VALUES ($1, $2, 'member')
       RETURNING group_id, user_id, role, joined_at
     `;
-    const joined = await pool.query(insertMember, [groupId, userId]);
+    const joined = await pool.query(insertMember, [group.id, userId]);
 
-    return res.status(201).json(joined.rows[0]);
+    return res.status(201).json({
+      ...joined.rows[0],
+      password_protected: !!group.password_hash,
+    });
   } catch (error) {
     return handleError(res, error);
   }
@@ -91,7 +134,7 @@ export async function joinGroup(req, res) {
 // LIST GROUPS CURRENT USER IS IN
 // GET /groups
 export async function listGroups(req, res) {
-  const userId = req.user?.id;
+  const userId = getSessionUser(req)?.id;
 
   if (!userId) {
     return res.status(401).json({ error: "Not authenticated" });
@@ -105,6 +148,7 @@ export async function listGroups(req, res) {
         g.description,
         g.owner_id,
         g.is_public,
+        (g.password_hash IS NOT NULL) AS password_protected,
         g.created_at,
         gm.role AS my_role
       FROM groups g
@@ -122,7 +166,7 @@ export async function listGroups(req, res) {
 // GET GROUP DETAILS
 // GET /groups/:groupId
 export async function getGroupDetails(req, res) {
-  const userId = req.user?.id;
+  const userId = getSessionUser(req)?.id;
   const groupId = req.params.groupId;
 
   if (!groupId) {
@@ -137,6 +181,7 @@ export async function getGroupDetails(req, res) {
         g.description,
         g.owner_id,
         g.is_public,
+        (g.password_hash IS NOT NULL) AS password_protected,
         g.created_at,
         COUNT(gm.user_id)::int AS member_count
       FROM groups g
@@ -208,7 +253,7 @@ export async function listGroupMembers(req, res) {
 // LEAVE GROUP
 // POST /groups/:groupId/leave
 export async function leaveGroup(req, res) {
-  const userId = req.user?.id;
+  const userId = getSessionUser(req)?.id;
   const groupId = req.params.groupId || req.body?.groupId;
 
   if (!userId) {
@@ -250,7 +295,7 @@ export async function leaveGroup(req, res) {
 // INVITE TO GROUP
 // POST /groups/:groupId/invite
 export async function inviteToGroup(req, res) {
-  const inviterId = req.user?.id;
+  const inviterId = getSessionUser(req)?.id;
   const groupId = req.params.groupId || req.body?.groupId;
   const { inviteeId = null, inviteeEmail = null } = req.body || {};
 
@@ -311,7 +356,7 @@ export async function inviteToGroup(req, res) {
 // DISCOVER GROUPS
 // GET /groups/discover?search=...
 export async function discoverGroups(req, res) {
-  const userId = req.user?.id;
+  const userId = getSessionUser(req)?.id;
   const { search } = req.query || {};
 
   if (!userId) {
@@ -329,6 +374,7 @@ export async function discoverGroups(req, res) {
         g.description,
         g.owner_id,
         g.is_public,
+        (g.password_hash IS NOT NULL) AS password_protected,
         g.created_at
       FROM groups g
       WHERE g.is_public = TRUE
