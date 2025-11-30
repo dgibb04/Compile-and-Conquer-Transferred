@@ -104,6 +104,12 @@ export default function Header() {
                     >
                         Groups
                     </button>
+                    <button
+                        className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                        onClick={() => navigateTo("upload")}
+                     >
+                        Upload
+                    </button>
                 </>
             ) : (
                 <>
@@ -189,12 +195,6 @@ export default function Header() {
                                 onClick={() => navigateTo("login")}
                             >
                                 Login
-                            </button>
-                            <button
-                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
-                                onClick={() => navigateTo("upload")}
-                            >
-                                Upload
                             </button>
                         </div>
                     )}

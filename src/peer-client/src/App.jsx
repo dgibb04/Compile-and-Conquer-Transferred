@@ -69,6 +69,17 @@ const PageRouter = () => {
             auth: "public",
             component: <CollaborativeEditor />,
         },
+        upload: {
+            path: "upload",
+            auth: "user",
+            component: <UploadPage />,
+        },
+        groups: {
+            path: "groups",
+            auth: "user",
+            component: <GroupsPage />,
+        },
+
     };
 
     const canAccess = (auth) => {
