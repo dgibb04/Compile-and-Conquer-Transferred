@@ -6,6 +6,7 @@ import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import { useEffect, useRef, useState } from "react"
 import { EditorContent, EditorContext } from "@tiptap/react"
 import { Editor } from '@tiptap/core'
+import { useNavigation } from "../../../context/NavigationContext"
 
 // --- Tiptap Core Extensions ---
 import { StarterKit } from "@tiptap/starter-kit"
@@ -178,6 +179,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
 
     const [editor, setEditor] = useState(null)
     const [peers, setPeers] = useState([])
+    const { setEditorPeers } = useNavigation()
 
     const ydocRef = useRef(null)
     const providerRef = useRef(null)
@@ -201,6 +203,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
         const updatePeers = () => {
             const states = Array.from(provider.awareness.getStates().values())
             setPeers(states.map(s => s.user).filter(Boolean))
+            setEditorPeers(states.map(s => s.user).filter(Boolean))
         }
 
         provider.awareness.on("change", updatePeers)
@@ -263,8 +266,9 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
             provider.awareness.off("change", updatePeers)
             provider.destroy();
             instance.destroy();
+            setEditorPeers([])
         };
-    }, [roomName]);
+    }, [roomName, setEditorPeers]);
 
     useEffect(() => {
         if (!isMobile && mobileView !== "main") {

@@ -7,6 +7,7 @@ export const NavigationProvider = ({ children }) => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [userRole, setUserRole] = useState("public");
     const [editorSession, setEditorSession] = useState(null);
+    const [editorPeers, setEditorPeers] = useState([]);
 
     const navigateTo = (page) => {
         if (page === currentPage) return;
@@ -40,6 +41,8 @@ export const NavigationProvider = ({ children }) => {
                 setUserRole,
                 editorSession,
                 setEditorSession,
+                editorPeers,
+                setEditorPeers,
             }}
         >
             {children}
