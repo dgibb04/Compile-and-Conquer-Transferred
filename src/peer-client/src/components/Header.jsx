@@ -15,8 +15,16 @@ export default function Header() {
     const [isDark, setIsDark] = useState(getInitialTheme);
     const [menuOpen, setMenuOpen] = useState(false);
     const menuRef = useRef(null);
-    const { navigateTo, currentPage, isLoggedIn, setIsLoggedIn } = useNavigation();
+    const { navigateTo, currentPage, isLoggedIn, setIsLoggedIn, currentUser, setCurrentUser } = useNavigation();
     const toggleRef = useRef(null);
+
+    const displayName =
+        currentUser?.full_name ||
+        currentUser?.name ||
+        currentUser?.email ||
+        "Signed in user";
+
+    const userInitial = displayName?.charAt(0)?.toUpperCase() || "?";
 
     // For mobile / small devices: if menu is open and click is outside menu, close it
     useEffect(() => {
@@ -67,7 +75,7 @@ export default function Header() {
     const handleLogout = () => {
         navigateTo("home");
         setIsLoggedIn(false);
-
+        setCurrentUser(null);
     }
 
     const LightIcon = () => (
@@ -180,6 +188,17 @@ export default function Header() {
                 <NavLinks />
 
                 <div className="flex items-center gap-2">
+                    {isLoggedIn && (
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--color-bg-button) text-left">
+                            <div className="w-9 h-9 rounded-full bg-(--color-bg) text-(--color-text) font-semibold flex items-center justify-center uppercase">
+                                {userInitial}
+                            </div>
+                            <div className="leading-tight">
+                                <p className="text-(--color-text-muted) text-xs">Logged in as</p>
+                                <p className="text-(--color-text) text-sm font-semibold">{displayName}</p>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Public user buttons */}
                     {!isLoggedIn && (
@@ -260,6 +279,17 @@ export default function Header() {
             {/* Mobile dropdown */}
             {menuOpen && (
                 <div ref={menuRef} className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
+                    {isLoggedIn && (
+                        <div className="flex items-center gap-3 px-1 py-2">
+                            <div className="w-9 h-9 rounded-full bg-(--color-bg-button) text-(--color-text) font-semibold flex items-center justify-center uppercase">
+                                {userInitial}
+                            </div>
+                            <div className="leading-tight">
+                                <p className="text-(--color-text-muted) text-xs">Logged in as</p>
+                                <p className="text-(--color-text) text-sm font-semibold">{displayName}</p>
+                            </div>
+                        </div>
+                    )}
                     <NavLinks isMobile />
                     {!isLoggedIn && (
                         <button

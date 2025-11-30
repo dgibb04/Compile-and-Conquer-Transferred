@@ -22,6 +22,18 @@ const randomColor = () => {
   return `hsl(${hue}, 80%, 70%)`;
 };
 
+const getDisplayName = (user) =>
+  user?.full_name || user?.name || user?.email || "Group Member";
+
+const replaceSelfLabels = (members, selfName) =>
+  (members || []).map((member) => {
+    const value = member || "";
+    const lower = value.toString().toLowerCase();
+    if (lower === "you") return selfName;
+    if (lower.includes("you") && lower.includes("leader")) return `${selfName} (Leader)`;
+    return value;
+  });
+
 const normalizeGroup = (group) => ({
   invites: [],
   members: ["You"],
@@ -170,7 +182,7 @@ function LocalGroupCard({ group, onJoin }) {
 }
 
 export default function GroupsPage({ initialView = "list" }) {
-  const { navigateTo, setEditorSession, editorPeers } = useNavigation();
+  const { navigateTo, setEditorSession, editorPeers, currentUser } = useNavigation();
 
   const initialMyGroups = useMemo(() => MOCK_MEMBER_GROUPS.map(normalizeGroup), []);
   const [groups, setGroups] = useState(initialMyGroups);
@@ -201,6 +213,24 @@ export default function GroupsPage({ initialView = "list" }) {
   const [membersByGroup, setMembersByGroup] = useState({});
   const [advertisedRooms, setAdvertisedRooms] = useState([]);
   const [discoveredRooms, setDiscoveredRooms] = useState([]);
+
+  useEffect(() => {
+    const name = getDisplayName(currentUser);
+    if (currentUser && !localDisplayName) {
+      setLocalDisplayName(name);
+    }
+  }, [currentUser, localDisplayName]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const name = getDisplayName(currentUser);
+    setGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        members: replaceSelfLabels(group.members, name),
+      }))
+    );
+  }, [currentUser]);
 
   useEffect(() => {
     async function loadFromBackend() {
@@ -368,9 +398,10 @@ export default function GroupsPage({ initialView = "list" }) {
   };
 
   const startGroupEditor = (group) => {
+    const displayName = getDisplayName(currentUser);
     setEditorSession({
       room: group.id,
-      name: "Group Member",
+      name: displayName,
       color: randomColor(),
     });
     navigateTo("editor");
