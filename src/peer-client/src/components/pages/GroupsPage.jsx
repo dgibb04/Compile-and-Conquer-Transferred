@@ -402,6 +402,7 @@ export default function GroupsPage({ initialView = "list" }) {
     setEditorSession({
       room: group.id,
       name: displayName,
+      groupName: group.name,
       color: randomColor(),
     });
     navigateTo("editor");
@@ -810,6 +811,7 @@ export default function GroupsPage({ initialView = "list" }) {
                   const session = {
                     room,
                     name,
+                    groupName: room,
                     color: randomColor(),
                   };
                   setEditorSession(session);

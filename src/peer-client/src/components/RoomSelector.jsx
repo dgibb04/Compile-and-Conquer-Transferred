@@ -20,7 +20,8 @@ export default function RoomSelector({ onJoin }) {
         const color = randomColor()
 
         setError("")
-        onJoin({ room: room.trim(), name: name.trim(), color })
+        const trimmedRoom = room.trim()
+        onJoin({ room: trimmedRoom, name: name.trim(), color, groupName: trimmedRoom })
     }
 
     function randomColor() {

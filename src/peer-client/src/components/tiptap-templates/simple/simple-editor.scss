@@ -57,35 +57,114 @@ body,
 .simple-editor-wrapper {
   width: 100%;
   min-height: calc(100vh - 65px);
-  background: #f5f5f7;
   overflow: auto;
+  background: #f5f5f7;
   display: flex;
   justify-content: center;
-  padding: 1.25rem 0 2rem;
+  padding: 20px 0 32px;
+}
+
+.simple-editor-shell {
+  width: min(1100px, 100%);
+  margin: 0 20px;
+  background: #fbfbfd;
+  border: 1px solid #e1e4ea;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.simple-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 10px;
+  border-bottom: 1px solid #e1e4ea;
+  gap: 12px;
+}
+
+.simple-editor-kicker {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin: 0 0 4px;
+}
+
+.simple-editor-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.simple-editor-subtitle {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 4px 0 0;
+}
+
+.simple-editor-leave {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e1e4ea;
+  background: #fff;
+  color: #0f172a;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.simple-editor-leave:hover {
+  background: #f1f5f9;
+}
+
+.simple-editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-radius: 0;
+  border-bottom: 1px solid #e1e4ea;
+  padding: 10px 12px;
 }
 
 .simple-editor-content {
-  width: min(1100px, 100%);
-  margin: 0 1rem;
-  height: 100%;
+  padding: 8px 16px 32px;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  background: #fbfbfd;
-  border: 1px solid #e1e4ea;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
-.simple-editor-content .tiptap.ProseMirror.simple-editor {
+.simple-editor-prose {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.simple-editor-prose.tiptap.ProseMirror.simple-editor {
   flex: 1;
-  padding: 2.5rem 2.5rem 30vh;
+  padding: 28px 24px 30vh;
+  min-height: 70vh;
   background: transparent;
-  border-radius: 12px;
 }
 
-@media screen and (max-width: 480px) {
-  .simple-editor-content .tiptap.ProseMirror.simple-editor {
-    padding: 1.25rem 1.5rem 30vh;
+@media screen and (max-width: 640px) {
+  .simple-editor-shell {
+    margin: 0 12px;
+  }
+
+  .simple-editor-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .simple-editor-toolbar {
+    position: sticky;
+    top: 0;
+  }
+
+  .simple-editor-prose.tiptap.ProseMirror.simple-editor {
+    padding: 18px 14px 30vh;
   }
 }
