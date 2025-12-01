@@ -48,9 +48,22 @@ export async function startRegistrationService(name, email, password) {
     expiresAt: Date.now() + 30 * 60 * 1000 // 30 minutes
   });
 
-  await sendMfaEmail(email, code);
+  const emailResult = await sendMfaEmail(email, code);
 
-  return { status: "VERIFY_EMAIL", registerToken };
+  // In production, fail hard if we cannot send email
+  if (emailResult?.error && process.env.NODE_ENV === "production") {
+    return { error: "Failed to send verification email." };
+  }
+
+  const exposeCode = !emailResult?.sent;
+
+  return {
+    status: "VERIFY_EMAIL",
+    registerToken,
+    emailSent: !!emailResult?.sent,
+    // In non-production, return the code so devs can proceed without SMTP
+    ...(exposeCode ? { code } : {}),
+  };
 }
 
 /**
@@ -94,13 +107,16 @@ export async function resendRegisterCodeService(registerToken) {
   entry.lastSent = now;
 
   try {
-    await sendMfaEmail(entry.email, entry.code);
+    const emailResult = await sendMfaEmail(entry.email, entry.code);
+    if (emailResult?.error && process.env.NODE_ENV === "production") {
+      return { error: "Failed to send verification email." };
+    }
+    const exposeCode = !emailResult?.sent;
+    return { success: true, emailSent: !!emailResult?.sent, ...(exposeCode ? { code: entry.code } : {}) };
   } catch (err) {
     console.error("Error sending MFA email:", err);
     return { error: "Failed to send verification email." };
   }
-
-  return { success: true };
 }
 
 

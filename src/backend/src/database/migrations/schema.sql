@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS groups (
   description TEXT,
   owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   is_public BOOLEAN NOT NULL DEFAULT TRUE,
+  password_hash TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

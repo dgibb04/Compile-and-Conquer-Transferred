@@ -3,6 +3,7 @@ import Footer from "../Footer";
 import { useNavigation } from "../../context/NavigationContext";
 import { MOCK_DISCOVERABLE_GROUPS } from "../../constants/groupSeeds";
 import { PasswordModal } from "../groups/PasswordModal";
+import { joinGroupApi } from "../../api/groups";
 
 export default function MainPage() {
     const { navigateTo } = useNavigation();
@@ -21,34 +22,49 @@ export default function MainPage() {
     }, [quickQuery]);
 
     const attemptQuickJoin = (group) => {
-        if (!group) {
-            setQuickError("Type a group name to find matches.");
+        const target =
+            group || (quickQuery.trim() ? { id: quickQuery.trim(), name: quickQuery.trim() } : null);
+
+        if (!target) {
+            setQuickError("Type a group name or ID to join.");
             return;
         }
         setQuickError("");
-        if (group.password) {
-            setPasswordPrompt({ open: true, group });
+        if (target.password) {
+            setPasswordPrompt({ open: true, group: target });
             setPasswordValue("");
             setPasswordError("");
             return;
         }
-        finishQuickJoin(group, "");
+        void finishQuickJoin(target, "");
     };
 
-    const finishQuickJoin = (group, password) => {
-        // TODO: call backend POST /api/groups/join with { groupId: group.id, password }
-        void password;
+    const finishQuickJoin = async (group, password) => {
+        if (!group) return;
         setQuickError("");
-        setPasswordPrompt({ open: false, group: null });
-        setPasswordValue("");
-        setPasswordError("");
-        setQuickQuery("");
-        navigateTo("groups");
+        try {
+            await joinGroupApi({ groupId: group.id, groupName: group.name, password });
+            setPasswordPrompt({ open: false, group: null });
+            setPasswordValue("");
+            setPasswordError("");
+            setQuickQuery("");
+            navigateTo("groups");
+        } catch (err) {
+            const msg = err?.message || "Could not join group.";
+            if (msg.toLowerCase().includes("password")) {
+                setPasswordPrompt({ open: true, group });
+                setPasswordError(msg);
+            } else {
+                setQuickError(msg);
+            }
+        }
     };
 
     const handleQuickSubmit = (event) => {
         event.preventDefault();
-        attemptQuickJoin(quickMatches[0]);
+        attemptQuickJoin(
+            quickMatches[0] || (quickQuery.trim() ? { id: quickQuery.trim(), name: quickQuery.trim() } : null)
+        );
     };
 
     const submitPassword = () => {
@@ -57,7 +73,7 @@ export default function MainPage() {
             setPasswordError("Password is required.");
             return;
         }
-        finishQuickJoin(passwordPrompt.group, passwordValue.trim());
+        void finishQuickJoin(passwordPrompt.group, passwordValue.trim());
     };
 
     return (

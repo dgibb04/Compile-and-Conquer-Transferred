@@ -8,6 +8,11 @@ export default function CollaborativeEditor() {
     const [localSession, setLocalSession] = useState(null)
 
     const activeSession = editorSession || localSession
+    const sessionTitle = activeSession?.groupName
+        ? `Group: ${activeSession.groupName}`
+        : activeSession
+        ? `Public Editor: ${activeSession.room}`
+        : ""
 
     const handleJoin = (payload) => {
         setLocalSession(payload)
@@ -29,6 +34,7 @@ export default function CollaborativeEditor() {
                 roomName={activeSession.room}
                 userName={activeSession.name}
                 userColor={activeSession.color}
+                title={sessionTitle}
                 onLeave={handleLeave}
             />
         </div>

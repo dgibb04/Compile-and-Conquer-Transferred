@@ -15,7 +15,7 @@ const app = express();
 // DEBUG: Log every request (path, method, body, query)
 // ----------------------------------------------------
 app.use((req, res, next) => {
-  console.log("📥 Incoming Request:");
+  console.log("Incoming Request:");
   console.log("  Method:", req.method);
   console.log("  URL:", req.originalUrl);
   console.log("  Headers:", req.headers["content-type"]);
@@ -27,12 +27,31 @@ app.use((req, res, next) => {
 app.use(helmet());
 app.use(express.json());
 
-app.use(cors({
-  origin: 'http://localhost:5173',
-  credentials: true
-}));
+const originList = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://localhost:5174')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || originList.includes(origin)) {
+      return callback(null, true);
+    }
+    console.warn(`[CORS] Blocked origin: ${origin}`);
+    return callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 
 app.use(session(sessionConfig));
+app.use((req, _res, next) => {
+  if (req.session?.user && !req.user) {
+    req.user = req.session.user;
+  }
+  next();
+});
 
 // -------------------------------
 // MULTER (STORE IN MEMORY FOR DB)

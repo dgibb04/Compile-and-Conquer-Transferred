@@ -1,17 +1,38 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "../../context/NavigationContext";
+import { WebrtcProvider } from "y-webrtc";
+import * as Y from "yjs";
 import { GROUP_ROUTES } from "../../constants/routes";
 import {
   MOCK_DISCOVERABLE_GROUPS,
-  MOCK_LOCAL_PEER_GROUPS,
   MOCK_MEMBER_GROUPS,
 } from "../../constants/groupSeeds";
 import { PasswordModal } from "../groups/PasswordModal";
+import {
+  createGroupApi,
+  discoverGroups,
+  fetchMyGroups,
+  joinGroupApi,
+  getGroupDetails,
+  getGroupMembers,
+} from "../../api/groups";
 
 const randomColor = () => {
   const hue = Math.floor(Math.random() * 360);
   return `hsl(${hue}, 80%, 70%)`;
 };
+
+const getDisplayName = (user) =>
+  user?.full_name || user?.name || user?.email || "Group Member";
+
+const replaceSelfLabels = (members, selfName) =>
+  (members || []).map((member) => {
+    const value = member || "";
+    const lower = value.toString().toLowerCase();
+    if (lower === "you") return selfName;
+    if (lower.includes("you") && lower.includes("leader")) return `${selfName} (Leader)`;
+    return value;
+  });
 
 const normalizeGroup = (group) => ({
   invites: [],
@@ -20,6 +41,18 @@ const normalizeGroup = (group) => ({
   source: "cloud",
   ...group,
 });
+
+const mapBackendGroup = (group) =>
+  normalizeGroup({
+    id: group.id,
+    name: group.name,
+    description: group.description || "Backend group",
+    members: group.member_count ? [`Members: ${group.member_count}`] : ["You"],
+    invites: [],
+    role: group.my_role === "owner" ? "leader" : group.my_role || "member",
+    password: group.password_protected ? "protected" : null,
+    source: "backend",
+  });
 
 function TabButton({ label, active, onClick }) {
   return (
@@ -149,17 +182,17 @@ function LocalGroupCard({ group, onJoin }) {
 }
 
 export default function GroupsPage({ initialView = "list" }) {
-  const { navigateTo, setEditorSession } = useNavigation();
+  const { navigateTo, setEditorSession, editorPeers, currentUser } = useNavigation();
 
   const initialMyGroups = useMemo(() => MOCK_MEMBER_GROUPS.map(normalizeGroup), []);
   const [groups, setGroups] = useState(initialMyGroups);
-  const [discoverableGroups] = useState(() =>
+  const [discoverableGroups, setDiscoverableGroups] = useState(() =>
     MOCK_DISCOVERABLE_GROUPS.map(normalizeGroup)
   );
-  const [localGroups] = useState(() =>
-    MOCK_LOCAL_PEER_GROUPS.map((g) => normalizeGroup({ ...g, source: "local" }))
-  );
+  const [localGroups] = useState(() => []); // rely on real peer joins via manual entry
 
+  const [backendAvailable, setBackendAvailable] = useState(false);
+  const [loadingGroups, setLoadingGroups] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState(initialMyGroups[0]?.id || null);
   const [view, setView] = useState(initialView);
   const [tab, setTab] = useState("mine"); // mine | discover | local
@@ -175,6 +208,114 @@ export default function GroupsPage({ initialView = "list" }) {
   });
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [localRoomName, setLocalRoomName] = useState("");
+  const [localDisplayName, setLocalDisplayName] = useState("");
+  const [membersByGroup, setMembersByGroup] = useState({});
+  const [advertisedRooms, setAdvertisedRooms] = useState([]);
+  const [discoveredRooms, setDiscoveredRooms] = useState([]);
+
+  useEffect(() => {
+    const name = getDisplayName(currentUser);
+    if (currentUser && !localDisplayName) {
+      setLocalDisplayName(name);
+    }
+  }, [currentUser, localDisplayName]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const name = getDisplayName(currentUser);
+    setGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        members: replaceSelfLabels(group.members, name),
+      }))
+    );
+  }, [currentUser]);
+
+  useEffect(() => {
+    async function loadFromBackend() {
+      setLoadingGroups(true);
+      try {
+        const [mine, discover] = await Promise.all([fetchMyGroups(), discoverGroups()]);
+        const mappedMine = mine.map(mapBackendGroup);
+        const mappedDiscover = discover.map(mapBackendGroup);
+
+        if (mappedMine.length > 0) {
+          setGroups(mappedMine);
+          setSelectedGroupId(mappedMine[0]?.id || null);
+          setAdvertisedRooms(
+            mappedMine.map((g) => ({
+              id: g.id,
+              name: g.name,
+            }))
+          );
+          if (mappedMine[0]?.id) {
+            void loadMembers(mappedMine[0].id);
+          }
+        }
+        if (mappedDiscover.length > 0) {
+          setDiscoverableGroups(mappedDiscover);
+        }
+
+        setBackendAvailable(true);
+        setStatusMessage((prev) => prev || "Connected to backend group service.");
+      } catch (err) {
+        const message = err?.message || "";
+        const isAuth = message.toLowerCase().includes("unauthorized");
+        const hint = isAuth
+          ? "Log in to load your groups from the backend."
+          : "Backend not reachable. Using local demo groups for now.";
+        setStatusMessage((prev) => prev || `${hint} ${message}`);
+      } finally {
+        setLoadingGroups(false);
+      }
+    }
+
+    loadFromBackend();
+  }, []);
+
+  // --- Local peer discovery (via shared discovery room on signaling server) ---
+  useEffect(() => {
+    const signalingUrl = import.meta.env.VITE_SIGNALING_URL || "ws://localhost:4444";
+    const ydoc = new Y.Doc();
+    const provider = new WebrtcProvider("c2c-group-discovery", ydoc, {
+      signaling: [signalingUrl],
+    });
+
+    const updateLocalState = () => {
+      provider.awareness.setLocalStateField("rooms", advertisedRooms);
+    };
+
+    const handleAwareness = () => {
+      const states = Array.from(provider.awareness.getStates().values());
+      const rooms = [];
+      states.forEach((state) => {
+        const userRooms = state?.rooms || [];
+        userRooms.forEach((r) => {
+          rooms.push(r);
+        });
+      });
+
+      const unique = [];
+      const seen = new Set();
+      rooms.forEach((room) => {
+        if (!room?.id) return;
+        if (seen.has(room.id)) return;
+        seen.add(room.id);
+        unique.push(room);
+      });
+      setDiscoveredRooms(unique);
+    };
+
+    provider.awareness.on("change", handleAwareness);
+    updateLocalState();
+    handleAwareness();
+
+    return () => {
+      provider.awareness.off("change", handleAwareness);
+      provider.destroy();
+    };
+  }, [advertisedRooms]);
 
   const myGroups = useMemo(
     () => groups.filter((g) => g.members.some((m) => m.toLowerCase().includes("you"))),
@@ -186,19 +327,38 @@ export default function GroupsPage({ initialView = "list" }) {
     [groups, selectedGroupId]
   );
 
+
   const matchingGroups = useMemo(() => {
     const q = joinQuery.trim().toLowerCase();
     if (!q) return [];
-    return [...discoverableGroups, ...localGroups].filter(
+    return [...discoverableGroups].filter(
       (g) => g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
     );
-  }, [discoverableGroups, joinQuery, localGroups]);
+  }, [discoverableGroups, joinQuery]);
+
+  const manualJoinCandidate = useMemo(() => {
+    const value = joinQuery.trim();
+    if (!value) return null;
+
+    const exists = matchingGroups.some(
+      (group) => group.id.toLowerCase() === value.toLowerCase() || group.name.toLowerCase() === value.toLowerCase()
+    );
+    if (exists) return null;
+
+    return normalizeGroup({
+      id: value,
+      name: value,
+      description: "Join by ID or name",
+      password: null,
+      source: "backend",
+    });
+  }, [joinQuery, matchingGroups]);
 
   const startCreateFlow = () => {
     setNewGroupName("");
     setNewGroupPassword("");
     setView("create");
-    navigateTo("creategroup");
+    navigateTo(GROUP_ROUTES.list);
   };
 
   const cancelCreate = () => {
@@ -212,41 +372,101 @@ export default function GroupsPage({ initialView = "list" }) {
     setSelectedGroupId(groupId);
     setInviteEmail("");
     setView("detail");
+    void loadMembers(groupId);
+  };
+
+  const refreshGroups = async () => {
+    try {
+      const mine = await fetchMyGroups();
+      const mapped = mine.map(mapBackendGroup);
+      setGroups(mapped);
+      setAdvertisedRooms(
+        mapped.map((g) => ({
+          id: g.id,
+          name: g.name,
+        }))
+      );
+      if (mapped.length && !mapped.some((g) => g.id === selectedGroupId)) {
+        setSelectedGroupId(mapped[0].id);
+        void loadMembers(mapped[0].id);
+      } else if (selectedGroupId) {
+        void loadMembers(selectedGroupId);
+      }
+    } catch (err) {
+      console.error("Failed to refresh groups:", err);
+    }
   };
 
   const startGroupEditor = (group) => {
+    const displayName = getDisplayName(currentUser);
     setEditorSession({
       room: group.id,
-      name: "Group Member",
+      name: displayName,
+      groupName: group.name,
       color: randomColor(),
     });
     navigateTo("editor");
   };
 
-  const createGroup = () => {
+  const createGroup = async () => {
     const name = newGroupName.trim();
     if (!name) return;
 
-    const newGroup = normalizeGroup({
+    const password = newGroupPassword.trim();
+    setStatusMessage("");
+
+    try {
+      const created = await createGroupApi({ name, password });
+      const newGroup = {
+        ...mapBackendGroup(created),
+        members: ["You (Leader)"],
+        role: "leader",
+      };
+
+      setBackendAvailable(true);
+      setGroups((prev) => [...prev, newGroup]);
+      setSelectedGroupId(newGroup.id);
+      setStatusMessage("Group created. Opening shared editor...");
+      setNewGroupPassword("");
+      setNewGroupName("");
+    startGroupEditor(newGroup);
+    setAdvertisedRooms((prev) => {
+      if (prev.some((r) => r.id === newGroup.id)) return prev;
+      return [...prev, { id: newGroup.id, name: newGroup.name }];
+    });
+    void refreshGroups();
+    setView("detail");
+    return;
+  } catch (err) {
+      setStatusMessage(
+        err?.message || "Could not create group via backend. Saving locally instead."
+      );
+    }
+
+    const fallbackGroup = normalizeGroup({
       id: `group-${Date.now()}`,
       name,
       description: "New group created locally. Connect to backend to persist.",
       members: ["You (Leader)"],
       invites: [],
       role: "leader",
-      password: newGroupPassword.trim() || null,
+      password: password || null,
     });
 
-    // TODO: replace with POST /api/groups (body: { name, password? })
-    setGroups((prev) => [...prev, newGroup]);
-    setSelectedGroupId(newGroup.id);
-    setStatusMessage("Group created locally. Hook createGroup() to backend to persist.");
+    setGroups((prev) => [...prev, fallbackGroup]);
+    setSelectedGroupId(fallbackGroup.id);
     setNewGroupPassword("");
+    setNewGroupName("");
+    startGroupEditor(fallbackGroup);
+    setAdvertisedRooms((prev) => {
+      if (prev.some((r) => r.id === fallbackGroup.id)) return prev;
+      return [...prev, { id: fallbackGroup.id, name: fallbackGroup.name }];
+    });
+    void refreshGroups();
     setView("detail");
   };
 
-  const finalizeJoin = (group, password, source) => {
-    // TODO: replace with POST /api/groups/join (body: { groupId, password?, source })
+  const finalizeLocalJoin = (group, password, source) => {
     void password;
     const joinedGroup = normalizeGroup({
       ...group,
@@ -265,6 +485,74 @@ export default function GroupsPage({ initialView = "list" }) {
     setSelectedGroupId(joinedGroup.id);
     setView("detail");
     setJoinQuery("");
+    startGroupEditor(joinedGroup);
+  };
+
+  const attemptJoin = async (group, source = "discover", providedPassword = "") => {
+    if (!group) return;
+
+    const shouldUseBackend = backendAvailable || source === "backend";
+    if (shouldUseBackend && source !== "local") {
+      try {
+        const joined = await joinGroupApi({
+          groupId: group.id,
+          groupName: group.name,
+          password: providedPassword || undefined,
+        });
+
+        const joinedGroup = normalizeGroup({
+          ...group,
+          id: group.id,
+          role: joined.role === "owner" ? "leader" : joined.role || "member",
+          password: joined.password_protected ? "protected" : group.password,
+          source: "backend",
+        });
+
+        setBackendAvailable(true);
+        setGroups((prev) => {
+          if (prev.some((g) => g.id === joinedGroup.id)) return prev;
+          return [...prev, joinedGroup];
+        });
+
+        setStatusMessage(
+          `Joined ${group.name}${source === "local" ? " from a local peer" : ""}.`
+        );
+        setSelectedGroupId(joinedGroup.id);
+        setView("detail");
+        setJoinQuery("");
+        startGroupEditor(joinedGroup);
+        setAdvertisedRooms((prev) => {
+          if (prev.some((r) => r.id === joinedGroup.id)) return prev;
+          return [...prev, { id: joinedGroup.id, name: joinedGroup.name }];
+        });
+        void refreshGroups();
+        return;
+      } catch (err) {
+        const msg = err?.message || "Join failed.";
+        if (msg.toLowerCase().includes("password")) {
+          setPasswordPrompt({ open: true, group, source: "backend" });
+          setPasswordInput("");
+          setPasswordError("");
+        } else {
+          setStatusMessage(msg);
+        }
+        return;
+      }
+    }
+
+    if (group.password && !providedPassword && source === "local") {
+      setPasswordPrompt({ open: true, group, source });
+      setPasswordInput("");
+      setPasswordError("");
+      return;
+    }
+
+    finalizeLocalJoin(group, providedPassword, source);
+    setAdvertisedRooms((prev) => {
+      if (prev.some((r) => r.id === group.id)) return prev;
+      return [...prev, { id: group.id, name: group.name }];
+    });
+    void refreshGroups();
   };
 
   const handleJoinRequest = (group, source = "discover") => {
@@ -277,14 +565,21 @@ export default function GroupsPage({ initialView = "list" }) {
       return;
     }
 
-    if (group.password) {
+    if ((backendAvailable || source === "backend") && group.password) {
+      setPasswordPrompt({ open: true, group, source: "backend" });
+      setPasswordInput("");
+      setPasswordError("");
+      return;
+    }
+
+    if (source === "local" && group.password) {
       setPasswordPrompt({ open: true, group, source });
       setPasswordInput("");
       setPasswordError("");
       return;
     }
 
-    finalizeJoin(group, "", source);
+    attemptJoin(group, source);
   };
 
   const confirmPasswordJoin = () => {
@@ -294,9 +589,38 @@ export default function GroupsPage({ initialView = "list" }) {
       return;
     }
     setPasswordError("");
-    finalizeJoin(passwordPrompt.group, passwordInput.trim(), passwordPrompt.source);
+
+    const source = passwordPrompt.source || "discover";
+    attemptJoin(passwordPrompt.group, source, passwordInput.trim());
     setPasswordPrompt({ open: false, group: null, source: null });
     setPasswordInput("");
+  };
+
+  const loadMembers = async (groupId) => {
+    try {
+      const [details, members] = await Promise.all([
+        getGroupDetails(groupId),
+        getGroupMembers(groupId),
+      ]);
+      setMembersByGroup((prev) => ({
+        ...prev,
+        [groupId]: members.map((m) => m.username || m.email || m.id),
+      }));
+
+      setGroups((prev) =>
+        prev.map((g) =>
+          g.id === groupId
+            ? {
+                ...g,
+                description: details.description || g.description,
+                members: members.map((m) => m.username || m.email || m.id),
+              }
+            : g
+        )
+      );
+    } catch (err) {
+      console.error("Failed to load members", err);
+    }
   };
 
   const inviteMember = () => {
@@ -325,7 +649,7 @@ export default function GroupsPage({ initialView = "list" }) {
             and keep everything organized in one place.
           </p>
           <p className="text-(--color-text-muted) text-xs leading-normal max-w-2xl">
-            Backend integration pending: current groups and joins are local-only.
+            Groups sync with the backend when available; if the API is offline, local demo data is used.
           </p>
         </div>
         <button
@@ -336,6 +660,12 @@ export default function GroupsPage({ initialView = "list" }) {
           Create Group
         </button>
       </div>
+
+      {loadingGroups && (
+        <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) px-4 py-3 text-(--color-text)">
+          Loading groups from backend...
+        </div>
+      )}
 
       {statusMessage && (
         <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) px-4 py-3 text-(--color-text)">
@@ -385,7 +715,7 @@ export default function GroupsPage({ initialView = "list" }) {
                 Join an existing group
               </p>
               <p className="text-(--color-text-muted) text-sm leading-normal">
-                Type a group name to search. If a group is protected, a password prompt will appear.
+                Type a group name to search or enter an exact group ID. If a group is protected, a password prompt will appear.
               </p>
             </div>
             <input
@@ -411,6 +741,13 @@ export default function GroupsPage({ initialView = "list" }) {
                   onJoin={() => handleJoinRequest(group, group.source === "local" ? "local" : "discover")}
                 />
               ))}
+              {manualJoinCandidate && (
+                <JoinResultRow
+                  key={manualJoinCandidate.id}
+                  group={manualJoinCandidate}
+                  onJoin={() => handleJoinRequest(manualJoinCandidate, "backend")}
+                />
+              )}
             </div>
           </div>
         )}
@@ -421,16 +758,73 @@ export default function GroupsPage({ initialView = "list" }) {
               Peers on your network
             </p>
             <p className="text-(--color-text-muted) text-sm">
-              Local peers broadcast nearby groups. Joining will prompt for a password if needed.
+              Discovered rooms broadcast via the signaling server. Join to collaborate instantly.
             </p>
             <div className="flex flex-col gap-2">
-              {localGroups.map((group) => (
+              {discoveredRooms.length === 0 && (
+                <p className="text-(--color-text-muted) text-sm">No rooms discovered yet.</p>
+              )}
+              {discoveredRooms.map((group) => (
                 <LocalGroupCard
                   key={group.id}
                   group={group}
-                  onJoin={() => handleJoinRequest(group, "local")}
+                  onJoin={() =>
+                    handleJoinRequest(
+                      normalizeGroup({ ...group, source: "local" }),
+                      "local"
+                    )
+                  }
                 />
               ))}
+            </div>
+            <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4">
+              <p className="text-(--color-text) text-sm font-semibold">Announce a room</p>
+              <label className="flex flex-col gap-1">
+                <span className="text-(--color-text) text-sm font-semibold">Room name</span>
+                <input
+                  type="text"
+                  value={localRoomName}
+                  onChange={(e) => setLocalRoomName(e.target.value)}
+                  placeholder="e.g., study-group-101"
+                  className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-(--color-text) text-sm font-semibold">Your display name</span>
+                <input
+                  type="text"
+                  value={localDisplayName}
+                  onChange={(e) => setLocalDisplayName(e.target.value)}
+                  placeholder="Your name"
+                  className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const room = localRoomName.trim();
+                  const name = localDisplayName.trim() || "Peer";
+                  if (!room) {
+                    setStatusMessage("Enter a room name to join peers.");
+                    return;
+                  }
+                  const session = {
+                    room,
+                    name,
+                    groupName: room,
+                    color: randomColor(),
+                  };
+                  setEditorSession(session);
+                  setAdvertisedRooms((prev) => {
+                    if (prev.some((r) => r.id === room)) return prev;
+                    return [...prev, { id: room, name: room }];
+                  });
+                  navigateTo("editor");
+                }}
+                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+              >
+                Join & broadcast room
+              </button>
             </div>
           </div>
         )}
@@ -448,7 +842,7 @@ export default function GroupsPage({ initialView = "list" }) {
           Name your group to get started. You can invite members after creating it.
         </p>
         <p className="text-(--color-text-muted) text-sm leading-normal max-w-2xl">
-          This flow uses placeholder data; swap in backend calls when ready.
+          If the backend API is online, the group is persisted there; otherwise it is stored locally for demo purposes.
         </p>
       </div>
 
@@ -500,6 +894,31 @@ export default function GroupsPage({ initialView = "list" }) {
     if (!selectedGroup) return null;
 
     const isLeader = selectedGroup.role === "leader";
+    const members = membersByGroup[selectedGroup.id] || selectedGroup.members || [];
+    const activeNames = new Set(
+      (editorPeers || []).map((p) => (p?.name ? p.name.toString().toLowerCase() : ""))
+    );
+    const activeOnly = (editorPeers || []).map((p) => p?.name).filter(Boolean);
+    const combinedMembers = (() => {
+      const seen = new Set();
+      const add = (list) =>
+        list.forEach((name) => {
+          if (!name) return;
+          const key = name.toString().toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+          }
+        });
+      add(members);
+      add(activeOnly);
+      return Array.from(seen).map((n) => {
+        const source =
+          [...members, ...activeOnly].find(
+            (orig) => orig && orig.toString().toLowerCase() === n
+          ) || n;
+        return source;
+      });
+    })();
 
     return (
       <div className="flex flex-col gap-6">
@@ -543,16 +962,29 @@ export default function GroupsPage({ initialView = "list" }) {
             <div className="flex items-center justify-between">
               <p className="text-(--color-text) text-lg font-bold leading-tight">Members</p>
               <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
-                {selectedGroup.members.length} total
+                {combinedMembers.length} total
               </span>
             </div>
             <ul className="flex flex-col gap-2">
-              {selectedGroup.members.map((member, index) => (
+              {combinedMembers.map((member, index) => (
                 <li
                   key={member + index}
-                  className="flex items-center justify-between rounded-lg bg-(--color-bg-button) px-3 py-2 text-(--color-text)"
+                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-(--color-text) ${
+                    activeNames.has(member.toString().toLowerCase())
+                      ? "bg-(--color-bg-button)"
+                      : "bg-(--color-bg)"
+                  }`}
                 >
-                  <span>{member}</span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        activeNames.has(member.toString().toLowerCase())
+                          ? "bg-green-500"
+                          : "bg-(--color-border)"
+                      }`}
+                    />
+                    <span>{member}</span>
+                  </div>
                   {member.toLowerCase().includes("leader") && (
                     <span className="text-(--color-text-muted) text-xs font-semibold">Leader</span>
                   )}

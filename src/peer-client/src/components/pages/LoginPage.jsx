@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import SmartButton from "../../components/SmartButton";
 
 export default function LoginPage() {
-    const { navigateTo, setIsLoggedIn, setUserRole} = useNavigation();
+    const { navigateTo, setIsLoggedIn, setUserRole, setCurrentUser } = useNavigation();
 
     // ----------------------
     // STATE
@@ -49,13 +49,14 @@ export default function LoginPage() {
         setError(null);
 
         try {
-            await api("/api/auth/mfa/verify", {
+            const res = await api("/api/auth/mfa/verify", {
                 method: "POST",
                 body: JSON.stringify({ code: mfaCode, mfaToken }),
             });
 
             setIsLoggedIn(true);
-            setUserRole("user");
+            setUserRole(res.user?.role || "user");
+            setCurrentUser(res.user || null);
             navigateTo("testpage");
  
         } catch (err) {

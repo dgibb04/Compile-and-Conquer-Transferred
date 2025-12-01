@@ -6,6 +6,7 @@ import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import { useEffect, useRef, useState } from "react"
 import { EditorContent, EditorContext } from "@tiptap/react"
 import { Editor } from '@tiptap/core'
+import { useNavigation } from "../../../context/NavigationContext"
 
 // --- Tiptap Core Extensions ---
 import { StarterKit } from "@tiptap/starter-kit"
@@ -171,13 +172,14 @@ const MobileToolbarContent = ({
     </>
 )
 
-export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
+export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) {
     const isMobile = useIsBreakpoint()
     const [mobileView, setMobileView] = useState("main")
     const toolbarRef = useRef(null)
 
     const [editor, setEditor] = useState(null)
     const [peers, setPeers] = useState([])
+    const { setEditorPeers } = useNavigation()
 
     const ydocRef = useRef(null)
     const providerRef = useRef(null)
@@ -201,6 +203,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
         const updatePeers = () => {
             const states = Array.from(provider.awareness.getStates().values())
             setPeers(states.map(s => s.user).filter(Boolean))
+            setEditorPeers(states.map(s => s.user).filter(Boolean))
         }
 
         provider.awareness.on("change", updatePeers)
@@ -263,8 +266,9 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
             provider.awareness.off("change", updatePeers)
             provider.destroy();
             instance.destroy();
+            setEditorPeers([])
         };
-    }, [roomName]);
+    }, [roomName, setEditorPeers]);
 
     useEffect(() => {
         if (!isMobile && mobileView !== "main") {
@@ -272,32 +276,48 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave }) {
         }
     }, [isMobile, mobileView])
 
+    const headerTitle = title || `Editor • ${roomName}`
+
     return (
         <div className="simple-editor-wrapper">
-            <EditorContext.Provider value={{ editor }}>
-                <Toolbar
-                    ref={toolbarRef}
-                    className={`z-50 shadow bg-white ${isMobile ? "fixed bottom-0 left-0 right-0" : "sticky top-0"}`}
-                >
-                    {mobileView === "main" ? (
-                        <MainToolbarContent
-                            onHighlighterClick={() => setMobileView("highlighter")}
-                            onLinkClick={() => setMobileView("link")}
-                            isMobile={isMobile}
-                            peers={peers}
-                            onLeave={onLeave}
-                            providerRef={providerRef} />
-                    ) : (
-                        <MobileToolbarContent
-                            type={mobileView === "highlighter" ? "highlighter" : "link"}
-                            onBack={() => setMobileView("main")} />
-                    )}
-                </Toolbar>
+            <div className="simple-editor-shell">
+                <div className="simple-editor-header">
+                    <div>
+                        <p className="simple-editor-kicker">Collaborative Editor</p>
+                        <h2 className="simple-editor-title">{headerTitle}</h2>
+                        <p className="simple-editor-subtitle">Room: {roomName}</p>
+                    </div>
+                    <button className="simple-editor-leave" onClick={onLeave}>
+                        Leave
+                    </button>
+                </div>
 
-                {editor && (
-                    <EditorContent editor={editor} className="simple-editor-content" />
-                )}
-            </EditorContext.Provider>
+                <EditorContext.Provider value={{ editor }}>
+                    <Toolbar ref={toolbarRef} className="simple-editor-toolbar shadow bg-white">
+                        {mobileView === "main" ? (
+                            <MainToolbarContent
+                                onHighlighterClick={() => setMobileView("highlighter")}
+                                onLinkClick={() => setMobileView("link")}
+                                isMobile={isMobile}
+                                peers={peers}
+                                onLeave={onLeave}
+                                providerRef={providerRef}
+                            />
+                        ) : (
+                            <MobileToolbarContent
+                                type={mobileView === "highlighter" ? "highlighter" : "link"}
+                                onBack={() => setMobileView("main")}
+                            />
+                        )}
+                    </Toolbar>
+
+                    {editor && (
+                        <div className="simple-editor-content">
+                            <EditorContent editor={editor} className="simple-editor-prose" />
+                        </div>
+                    )}
+                </EditorContext.Provider>
+            </div>
         </div>
     );
 }

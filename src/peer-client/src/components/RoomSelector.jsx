@@ -1,9 +1,17 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useNavigation } from "../context/NavigationContext"
 
 export default function RoomSelector({ onJoin }) {
     const [room, setRoom] = useState("")
     const [name, setName] = useState("")
     const [error, setError] = useState("")
+    const { currentUser } = useNavigation()
+
+    useEffect(() => {
+        if (!currentUser || name) return;
+        const displayName = currentUser.full_name || currentUser.name || currentUser.email || "Member";
+        setName(displayName);
+    }, [currentUser, name]);
 
     const handleJoin = () => {
         if (!room.trim()) return setError("Room name is required.")
@@ -12,7 +20,8 @@ export default function RoomSelector({ onJoin }) {
         const color = randomColor()
 
         setError("")
-        onJoin({ room: room.trim(), name: name.trim(), color })
+        const trimmedRoom = room.trim()
+        onJoin({ room: trimmedRoom, name: name.trim(), color, groupName: trimmedRoom })
     }
 
     function randomColor() {
