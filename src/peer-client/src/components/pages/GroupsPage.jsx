@@ -893,7 +893,30 @@ export default function GroupsPage({ initialView = "list" }) {
 
     const isLeader = selectedGroup.role === "leader";
     const members = membersByGroup[selectedGroup.id] || selectedGroup.members || [];
-    const activeNames = new Set((editorPeers || []).map((p) => (p?.name || "").toLowerCase()));
+    const activeNames = new Set(
+      (editorPeers || []).map((p) => (p?.name ? p.name.toString().toLowerCase() : ""))
+    );
+    const activeOnly = (editorPeers || []).map((p) => p?.name).filter(Boolean);
+    const combinedMembers = (() => {
+      const seen = new Set();
+      const add = (list) =>
+        list.forEach((name) => {
+          if (!name) return;
+          const key = name.toString().toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+          }
+        });
+      add(members);
+      add(activeOnly);
+      return Array.from(seen).map((n) => {
+        const source =
+          [...members, ...activeOnly].find(
+            (orig) => orig && orig.toString().toLowerCase() === n
+          ) || n;
+        return source;
+      });
+    })();
 
     return (
       <div className="flex flex-col gap-6">
@@ -937,15 +960,15 @@ export default function GroupsPage({ initialView = "list" }) {
             <div className="flex items-center justify-between">
               <p className="text-(--color-text) text-lg font-bold leading-tight">Members</p>
               <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
-                {members.length} total
+                {combinedMembers.length} total
               </span>
             </div>
             <ul className="flex flex-col gap-2">
-              {members.map((member, index) => (
+              {combinedMembers.map((member, index) => (
                 <li
                   key={member + index}
                   className={`flex items-center justify-between rounded-lg px-3 py-2 text-(--color-text) ${
-                    activeNames.has(member.toLowerCase())
+                    activeNames.has(member.toString().toLowerCase())
                       ? "bg-(--color-bg-button)"
                       : "bg-(--color-bg)"
                   }`}
@@ -953,7 +976,7 @@ export default function GroupsPage({ initialView = "list" }) {
                   <div className="flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        activeNames.has(member.toLowerCase())
+                        activeNames.has(member.toString().toLowerCase())
                           ? "bg-green-500"
                           : "bg-(--color-border)"
                       }`}
