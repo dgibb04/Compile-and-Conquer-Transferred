@@ -40,7 +40,7 @@ CREATE DATABASE compileconquer;
 Navigate to the backend folder to apply the schema.
 
 ```Bash
-cd src/backend
+cd src/prototypes/backend
 ```
 
 Run the schema file (Adjust path to psql if necessary):
@@ -64,7 +64,7 @@ This server allows peers to find each other for the collaborative editor.
 Open a new terminal tab/window:
 
 ```Bash
-cd src/signaling-server
+cd src/prototypes/signaling-server
 npm install
 node node_modules/y-webrtc/bin/server.js
 ```
@@ -76,7 +76,7 @@ Open a new terminal tab/window:
 ### Step A: Install Dependencies
 
 ```Bash
-cd src/backend
+cd src/prototypes/backend
 npm install
 ```
 ### Step B: Environment Variables
@@ -116,7 +116,7 @@ Open a new terminal tab/window:
 
 ```Bash
 
-cd src/peer-client
+cd src/prototypes/peer-client
 npm install
 ```
 

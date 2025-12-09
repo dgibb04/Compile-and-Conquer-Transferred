@@ -17,7 +17,7 @@ It uses:
 ## 1. Install Dependencies
 
 ```sh
-cd src/backend
+cd src/prototypes/backend
 npm install
 ```
 
@@ -82,7 +82,7 @@ CREATE DATABASE compileconquer;
 The main schema file already includes group password support.
 
 ```sh
-cd src/backend
+cd src/prototypes/backend
 
 # macOS (Postgres.app):
 /Applications/Postgres.app/Contents/Versions/latest/bin/psql -d compileconquer -f src/database/migrations/schema.sql
@@ -187,7 +187,7 @@ SELECT * FROM session;
 Your `.env` is not loading.  
 Fix:
 
-- Ensure `.env` is in `src/backend/`
+- Ensure `.env` is in `src/prototypes/backend/`
 - Ensure `import "./config/env.js";` is at the top of `server.js`
 
 ### MFA Email Not Sending?
