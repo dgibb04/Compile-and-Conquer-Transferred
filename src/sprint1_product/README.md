@@ -2,6 +2,23 @@
 
 This guide contains the complete instructions to set up the Database, Signaling Server, Backend API, and Electron Frontend on your local machine.
 
+### Source Code From Sprint 1:
+- src/prototypes/backend
+- src/prototypes/peer-client
+- src/prototypes/signaling-server
+
+
+### NOTE:
+- Running the sprint 1 product increment requires getting an app password for your email account to let you use the mandatory MFA for signing in.
+- Our app requires access to an email account that we can use to send users the MFA code to sign in.
+- So to test our app properly, we can't just add premade test accounts to the database schema, since MFA won't work correctly with that.
+    - Unfortunately, this makes testing locally a bit more difficult since we can't just provide premade accounts for easy testing of our authentication functionality.
+    - You need access to the email you create the account with to enter the code you get sent.
+### Important:
+- If you prefer to not test the increment using your own email and get the google app password for it, we have a new google account already set up for this we can give you access to, so you don't have to use your own account.
+- Please email David at dgibb3@uwo.ca for access (commiting the credentials directly to GitHub would be insecure)
+    
+
 **Prerequisites:**
 - **Node.js 18+** (LTS recommended)
 - **PostgreSQL** (Postgres.app for macOS or the standard installer for Windows)
