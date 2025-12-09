@@ -2,6 +2,12 @@
 
 This guide contains the complete instructions to set up the Database, Signaling Server, Backend API, and Electron Frontend on your local machine.
 
+### Source Code From Sprint 1:
+- src/prototypes/backend
+- src/prototypes/peer-client
+- src/prototypes/signaling-server
+
+
 **Prerequisites:**
 - **Node.js 18+** (LTS recommended)
 - **PostgreSQL** (Postgres.app for macOS or the standard installer for Windows)
