@@ -209,6 +209,98 @@ SELECT * FROM users;
 ```
 
 
+## 6. Execution Flow Script
+### Phase 1: Infrastructure Verification (Sanity Check)
+Before testing features, ensure the four pillars of the architecture are active.
+
+1. Check Terminal 1 (Database): Ensure PostgreSQL is running and the compileconquer database exists.
+
+2. Check Terminal 2 (Signaling): Verify the Signaling Server is running (node_modules/y-webrtc/bin/server.js) on port 4444.
+
+3. Check Terminal 3 (Backend): Verify Express Backend is running on port 4000.
+
+4. Check Terminal 4 (Frontend): Verify Vite/Electron is running (usually port 5173/5174).
+
+You should see no crash logs in any terminal. The Signaling server should be waiting for connections.
+
+
+### Phase 2: Authentication Flow (The "MFA" Check)
+This tests the Backend API and SMTP service integration.
+
+#### Step 1: Registration & MFA Trigger
+1. Launch the Electron App (npm run dev in src/prototypes/peer-client).
+
+2. Navigate to the Register screen.
+
+3. Enter a Name, Email, and Password.
+
+    - Note: Use a real email address you have access to (or the provided test credentials if you emailed David), as the system enforces real MFA.
+
+4. Click Register.
+
+#### Step 2: Verification
+1. Check your email inbox for a code
+
+2. Enter the code into the application prompt.
+
+3. Action: Check the Backend Terminal. You should see logs indicating a session was created.
+
+4. Action: Check the Database (Optional).
+
+```Bash
+psql compileconquer
+SELECT * FROM users;
+```
+
+
+### Phase 3: File System (Upload/Download)
+This tests the PostgreSQL BYTEA storage and API endpoints.
+
+1. Locate the File Upload UI in the dashboard.
+
+2. Action: Upload a small text file or image, such as anything in the source code, or even this readme file.
+
+3. Verify: The file appears in the file list.
+
+4. Action: Click to download/open the file.
+
+5. Verify: The file retrieves correctly from the backend.
+
+
+### Phase 4: Real-Time Collaboration (The P2P Engine)
+This tests the Signaling Server, WebRTC, and Yjs CRDT synchronization.
+
+#### Step 1: Setup Peer 2
+To test collaboration, you need a second client.
+
+1. If your machine allows, open a second instance of the terminal and run npm run dev again (if it spawns a second Electron window). Possibly a second tab at localhost:5173 could work too.
+
+2. Alternative: If you ran npm run build, execute the installed application (.exe or .dmg) as Peer 1, and run the dev version as Peer 2.
+
+#### Step 2: Connect Peers
+1. Log in as User B on the second client (or try using the same account). Or to just test the collaborative editing room, we have it set up so user don't need to be logged in to access this yet.
+
+2. Navigate to the same Group or Document Room on both clients.
+
+3. Check Terminal 2 (Signaling Server): You should see logs indicating that two peers have connected to the same room/channel.
+
+#### Step 3: Co-Editing & Awareness
+1. Action: Type "Hello from Peer 1" in the first window.
+
+2. Observation: Watch the second window. The text should appear character-by-character in real-time.
+
+3. Action: Move the mouse/cursor in Peer 1.
+
+4. Observation: Verify that Peer 2 sees a colored cursor or name tag indicating Peer 1's presence (Awareness).
+
+
+### More Troubleshooting:
+- If the collaboration step fails, use the following checklist based on the documentation:
+    1. "MFA Email Not Sending": Check that the .env file has the correct 16-character Google App Password (not the login password).
+    2. "Secret option required": Verify import "./config/env.js"; is at the top of server.js.
+    3. No Syncing: Ensure both clients are pointing to ws://localhost:4444 in their .env files.
+
+
 
 ### Appendix: How to Get a Gmail App Password
 To send emails via Nodemailer, you cannot use your regular Gmail password. You must generate a specific "App Password."
