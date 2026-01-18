@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: compile-conquer-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-compileconquer}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/prototypes/backend/src/database/migrations/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - compile-conquer-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./src/prototypes/backend
+      dockerfile: Dockerfile
+    container_name: compile-conquer-backend
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-compileconquer}
+      SESSION_SECRET: ${SESSION_SECRET:-change-this-secret-key-in-production}
+      MFA_TOKEN_SECRET: ${MFA_TOKEN_SECRET:-change-this-mfa-secret-key-in-production}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-"Compile & Conquer <no-reply@compile.app>"}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:4000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - compile-conquer-network
+    restart: unless-stopped
+
+  # Signaling Server (WebRTC)
+  signaling:
+    build:
+      context: ./src/prototypes/signaling-server
+      dockerfile: Dockerfile
+    container_name: compile-conquer-signaling
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+    ports:
+      - "${SIGNALING_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "const ws = require('ws'); const client = new ws.WebSocket('ws://localhost:8080'); client.on('open', () => {client.close(); process.exit(0)}); client.on('error', () => process.exit(1)); setTimeout(() => process.exit(1), 5000);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - compile-conquer-network
+    restart: unless-stopped
+
+  # Frontend (React/Vite)
+  frontend:
+    build:
+      context: ./src/prototypes/peer-client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+        VITE_SIGNALING_URL: ${VITE_SIGNALING_URL:-ws://localhost:8080}
+    environment:
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:4000}
+      - VITE_SIGNALING_URL=${VITE_SIGNALING_URL:-ws://localhost:8080}
+    container_name: compile-conquer-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - backend
+      - signaling
+    networks:
+      - compile-conquer-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  compile-conquer-network:
+    driver: bridge
