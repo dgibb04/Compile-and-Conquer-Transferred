@@ -24,16 +24,12 @@ services:
       context: ./src/prototypes/backend
       dockerfile: Dockerfile
     container_name: compile-conquer-backend
-    # Load backend-specific env vars
     env_file:
       - ./src/prototypes/backend/.env
     environment:
-      # Override DATABASE_URL from README to use Docker network hostname
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # Set PORT explicitly for backend (used by server.js)
       PORT: ${BACKEND_PORT:-4000}
-      # Frontend origin for CORS (use actual domain/IP in production)
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      FRONTEND_ORIGIN: https://study-share.app
     expose:
       - "${BACKEND_PORT:-4000}"
     depends_on:
@@ -81,14 +77,9 @@ services:
       context: ./src/prototypes/peer-client
       dockerfile: Dockerfile
       args:
-        # POINT THESE TO THE REAL DOMAIN
-        # Use relative path /api so it works automatically via Nginx
-        VITE_API_URL: /api 
-        # WebSockets usually require absolute paths
+        VITE_API_URL: "/"
         VITE_SIGNALING_URL: wss://study-share.app/ws
     container_name: compile-conquer-frontend
-    #ports:
-    #  - "${FRONTEND_PORT:-3000}:80"
     expose:
       - "80"
     depends_on:
@@ -102,7 +93,7 @@ services:
     image: nginx:alpine
     container_name: compile-conquer-proxy
     ports:
-      - "80:80"  # Only port 80 needed now!
+      - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
