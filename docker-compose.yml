@@ -59,6 +59,8 @@ services:
     container_name: compile-conquer-signaling
     environment:
       NODE_ENV: ${NODE_ENV:-production}
+      HOST: "0.0.0.0"
+      PORT: 8080
     expose:
       - "${SIGNALING_PORT:-8080}"
     healthcheck:
@@ -77,7 +79,7 @@ services:
       context: ./src/prototypes/peer-client
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: "/"
+        VITE_API_URL: https://study-share.app
         VITE_SIGNALING_URL: wss://study-share.app/ws
     container_name: compile-conquer-frontend
     expose:
