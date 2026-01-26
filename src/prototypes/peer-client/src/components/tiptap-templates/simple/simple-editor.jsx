@@ -199,7 +199,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) 
                             urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
                         },
                         {
-                            urls: 'turn:study-share.app:3478',
+                            urls: 'turn:152.42.146.59:3478',
                             username: 'admin',
                             credential: 'password123'
                         }

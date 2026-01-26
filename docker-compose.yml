@@ -78,16 +78,8 @@ services:
     container_name: compile-conquer-turn
     restart: always
     network_mode: "host"
-    environment:
-      - REALM=study-share.app
-    command:
-      - --log-file=stdout
-      - --external-ip=152.42.146.59
-      - --listening-port=3478
-      - --min-port=49152
-      - --max-port=49200
-      - --user=admin:password123
-      - --lt-cred-mech
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf
 
   # Frontend (React/Vite)
   frontend:
