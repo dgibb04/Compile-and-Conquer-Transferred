@@ -185,13 +185,27 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) 
     const providerRef = useRef(null)
 
     useEffect(() => {
-        if (editor) return;
+        if (editor || providerRef.current) return;
 
         const ydoc = getYDoc(roomName)
         ydocRef.current = ydoc
 
         const provider = new WebrtcProvider(roomName, ydoc, {
             signaling: [signalingUrl],
+            peerOpts: {
+                config: {
+                    iceServers: [
+                        {
+                            urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
+                        },
+                        {
+                            urls: 'turn:152.42.146.59:3478',
+                            username: 'admin',
+                            credential: 'password123'
+                        }
+                    ]
+                }
+            }
         })
         providerRef.current = provider;
 
@@ -266,9 +280,10 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) 
             provider.awareness.off("change", updatePeers)
             provider.destroy();
             instance.destroy();
-            setEditorPeers([])
+            setEditorPeers([]);
+            providerRef.current = null;
         };
-    }, [roomName, setEditorPeers]);
+    }, [roomName, setEditorPeers, userName, userColor]);
 
     useEffect(() => {
         if (!isMobile && mobileView !== "main") {

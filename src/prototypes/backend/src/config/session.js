@@ -14,8 +14,8 @@ export const sessionConfig = {
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: false,         // true in production w/ HTTPS
-    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production', // true in production w/ HTTPS
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     maxAge: 1000 * 60 * 60 * 12, // 12 hours max
   }
 };
