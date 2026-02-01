@@ -55,7 +55,22 @@ npm run lint
 
 ## Environment variables
 
-- `VITE_*` variables are exposed to the renderer (e.g., `VITE_API_BASE_URL`).
+- `VITE_*` variables are exposed to the renderer.
+- Set `VITE_API_URL` to your backend (default is `http://localhost:4000`).
+- Set `VITE_SIGNALING_URL` for peer discovery (default is `ws://localhost:4444`).
+
+Create:
+
+```
+src/prototypes/peer-client/.env
+```
+
+Example:
+
+```ini
+VITE_API_URL=http://localhost:4000
+VITE_SIGNALING_URL=ws://localhost:4444
+```
 - `process.env` variables in Electron main/preload are available at build time/runtime according to Electron.
 
 ## Troubleshooting

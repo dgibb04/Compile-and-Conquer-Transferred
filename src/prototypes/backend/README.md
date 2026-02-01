@@ -28,7 +28,7 @@ npm install
 Create the file:
 
 ```
-src/backend/.env
+src/prototypes/backend/.env
 ```
 
 Add:
@@ -41,12 +41,25 @@ DATABASE_URL=postgres://YOUR_MAC_USERNAME@localhost:5432/compileconquer
 SESSION_SECRET=supersecretkeyhere
 MFA_TOKEN_SECRET=anothersecretkey
 
-# EMAIL (Gmail App Password required)
+# FILE ENCRYPTION (required for uploads/downloads)
+FILE_ENCRYPTION_KEY=64_char_hex_string_for_aes256
+
+# EMAIL (development uses SMTP; production uses Resend)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=yourgmail@gmail.com
 SMTP_PASS=your-16-character-app-password
 SMTP_FROM="Compile & Conquer <no-reply@compile.app>"
+
+# Resend (production)
+RESEND_API_KEY=xxxxxx
+EMAIL_FROM="Compile & Conquer <no-reply@compile.app>"
+
+# Frontend origin for invite links
+FRONTEND_ORIGIN=http://localhost:5173
+
+# Optional: allow raw downloads when legacy encryption fails
+ALLOW_LEGACY_FILE_DOWNLOADS=false
 
 NODE_ENV=development
 PORT=4000
@@ -79,7 +92,7 @@ CREATE DATABASE compileconquer;
 
 ## 4. Run Database Migrations
 
-The main schema file already includes group password support.
+The main schema file includes groups, invites, and group files.
 
 ```sh
 cd src/prototypes/backend
@@ -100,6 +113,7 @@ You should see `CREATE TABLE` messages. Tables created include:
 - groups
 - group_members
 - group_invitations
+- group_files
 
 ---
 
@@ -175,8 +189,15 @@ SELECT * FROM users;
 SELECT * FROM mfa_codes;
 SELECT * FROM session;
 \d+ groups;  -- confirm password_hash column is present
+\d+ group_invitations;
+\d+ group_files;
 \q
 ```
+
+## Group Invites
+
+- Invites are sent via email and link to `/groups/invite?token=...` on the frontend.
+- The backend accepts invites at `GET /api/groups/invitations/accept?token=...`.
 
 ---
 
