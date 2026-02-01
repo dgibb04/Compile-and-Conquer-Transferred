@@ -195,11 +195,13 @@ export async function mfaVerify(req, res) {
     await pool.query('UPDATE mfa_codes SET consumed=TRUE WHERE id=$1', [record.id]);
 
     const userRes = await pool.query(
-      'SELECT id, full_name, email FROM users WHERE id=$1',
+      'SELECT id, full_name, email, role FROM users WHERE id=$1',
       [userId]
     );
 
     req.session.user = userRes.rows[0];
+
+    await applyAcceptedGroupInvites(req.session.user);
 
     return res.json({ ok: true, user: req.session.user });
   } catch (err) {
@@ -209,6 +211,45 @@ export async function mfaVerify(req, res) {
     }
     return res.status(500).json({ error: 'Server error.' });
   }
+}
+
+async function applyAcceptedGroupInvites(user) {
+  if (!user?.id) return;
+
+  const invites = await pool.query(
+    `
+      SELECT id, group_id, role
+      FROM group_invitations
+      WHERE status = 'accepted'
+        AND (
+          invitee_id = $1
+          OR (invitee_email IS NOT NULL AND LOWER(invitee_email) = LOWER($2))
+        )
+    `,
+    [user.id, user.email]
+  );
+
+  if (invites.rowCount === 0) return;
+
+  for (const invite of invites.rows) {
+    await pool.query(
+      `
+        INSERT INTO group_members (group_id, user_id, role)
+        VALUES ($1, $2, $3)
+        ON CONFLICT DO NOTHING
+      `,
+      [invite.group_id, user.id, invite.role || "member"]
+    );
+  }
+
+  await pool.query(
+    `
+      UPDATE group_invitations
+      SET status = 'joined'
+      WHERE id = ANY($1::uuid[])
+    `,
+    [invites.rows.map((row) => row.id)]
+  );
 }
 
 

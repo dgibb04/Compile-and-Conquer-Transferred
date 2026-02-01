@@ -1,11 +1,20 @@
+import { pool } from '../../database/index.js';
 import {
   storeFile,
   getAllFiles,
-  getFileById
+  getFileById,
+  deleteFile,
+  updateFile,
+  searchFiles,
+  getUserFiles,
+  getFileVersions,
+  getFileVersion,
+  addTagToFile,
+  removeTagFromFile,
 } from "./files.service.js";
 
 /**
- * Handle file upload
+ * Handle file upload with metadata
  */
 export async function uploadFileController(req, res) {
   try {
@@ -14,8 +23,46 @@ export async function uploadFileController(req, res) {
     }
 
     const { originalname, mimetype, buffer } = req.file;
+    const {
+      courseId,
+      projectId,
+      tags = [],
+      visibility = 'private',
+      groupId = null,
+    } = req.body;
+    const userId = req.session?.user?.id;
 
-    const id = await storeFile(originalname, mimetype, buffer);
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (visibility === 'group') {
+      if (!groupId) {
+        return res.status(400).json({ error: 'groupId is required for group visibility' });
+      }
+
+      const membership = await pool.query(
+        'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+        [groupId, userId]
+      );
+
+      if (membership.rowCount === 0) {
+        return res.status(403).json({ error: 'You are not a member of this group' });
+      }
+    }
+
+    const tagArray = Array.isArray(tags) ? tags : (tags ? tags.split(',') : []);
+    const id = await storeFile(
+      originalname,
+      mimetype,
+      buffer,
+      userId,
+      courseId || null,
+      projectId || null,
+      tagArray,
+      visibility,
+      groupId
+    );
 
     return res.json({ success: true, fileId: id });
   } catch (error) {
@@ -25,12 +72,21 @@ export async function uploadFileController(req, res) {
 }
 
 /**
- * List all files
+ * List all files with filtering
  */
 export async function listFilesController(req, res) {
   try {
-    const files = await getAllFiles();
-    return res.json(files);
+    const { course_id, project_id, tags, search, limit = 50, offset = 0 } = req.query;
+    
+    const filters = {
+      course_id: course_id || null,
+      project_id: project_id || null,
+      tags: tags ? (Array.isArray(tags) ? tags : tags.split(',')) : [],
+      search: search || null,
+    };
+
+    const files = await getAllFiles(filters, parseInt(limit), parseInt(offset));
+    return res.json({ files, count: files.length });
   } catch (error) {
     console.error("List Files Error:", error);
     return res.status(500).json({ error: "Failed to fetch files" });
@@ -59,5 +115,187 @@ export async function downloadFileController(req, res) {
   } catch (error) {
     console.error("Download Error:", error);
     return res.status(500).json({ error: "Failed to download file" });
+  }
+}
+
+/**
+ * Get file details with metadata
+ */
+export async function getFileDetailsController(req, res) {
+  try {
+    const { id } = req.params;
+    const file = await getFileById(id);
+
+    if (!file) {
+      return res.status(404).json({ error: "File not found" });
+    }
+
+    // Remove binary data from response
+    const { data, ...fileDetails } = file;
+    return res.json(fileDetails);
+  } catch (error) {
+    console.error("Get File Details Error:", error);
+    return res.status(500).json({ error: "Failed to fetch file details" });
+  }
+}
+
+/**
+ * Delete a file
+ */
+export async function deleteFileController(req, res) {
+  try {
+    const { id } = req.params;
+    const userId = req.session?.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    await deleteFile(id, userId);
+    return res.json({ success: true });
+  } catch (error) {
+    if (error.message === 'Insufficient permissions') {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    console.error("Delete File Error:", error);
+    return res.status(500).json({ error: "Failed to delete file" });
+  }
+}
+
+/**
+ * Search files
+ */
+export async function searchFilesController(req, res) {
+  try {
+    const userId = req.session?.user?.id;
+    const { q = '', course_id, project_id, tags, limit = 50, offset = 0 } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const filters = {
+      course_id: course_id || null,
+      project_id: project_id || null,
+      tags: tags ? (Array.isArray(tags) ? tags : tags.split(',')) : [],
+    };
+
+    const files = await searchFiles(userId, q, filters, parseInt(limit), parseInt(offset));
+    return res.json({ files, count: files.length });
+  } catch (error) {
+    console.error("Search Files Error:", error);
+    return res.status(500).json({ error: "Failed to search files" });
+  }
+}
+
+/**
+ * Get user's files
+ */
+export async function getUserFilesController(req, res) {
+  try {
+    const userId = req.session?.user?.id;
+    const { limit = 50, offset = 0 } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const files = await getUserFiles(userId, parseInt(limit), parseInt(offset));
+    return res.json({ files, count: files.length });
+  } catch (error) {
+    console.error("Get User Files Error:", error);
+    return res.status(500).json({ error: "Failed to fetch user files" });
+  }
+}
+
+/**
+ * Get file version history
+ */
+export async function getFileVersionsController(req, res) {
+  try {
+    const { fileId } = req.params;
+    const { limit = 20 } = req.query;
+
+    const versions = await getFileVersions(fileId, parseInt(limit));
+    return res.json({ versions, count: versions.length });
+  } catch (error) {
+    console.error("Get File Versions Error:", error);
+    return res.status(500).json({ error: "Failed to fetch file versions" });
+  }
+}
+
+/**
+ * Get specific file version
+ */
+export async function getFileVersionController(req, res) {
+  try {
+    const { fileId, versionNumber } = req.params;
+    const version = await getFileVersion(fileId, parseInt(versionNumber));
+
+    if (!version) {
+      return res.status(404).json({ error: "Version not found" });
+    }
+
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="version-${versionNumber}.bin"`
+    );
+
+    return res.send(version.data);
+  } catch (error) {
+    console.error("Get File Version Error:", error);
+    return res.status(500).json({ error: "Failed to fetch file version" });
+  }
+}
+
+/**
+ * Add tag to file
+ */
+export async function addTagController(req, res) {
+  try {
+    const { fileId } = req.params;
+    const { tag } = req.body;
+    const userId = req.session?.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (!tag) {
+      return res.status(400).json({ error: 'Tag is required' });
+    }
+
+    await addTagToFile(fileId, userId, tag);
+    return res.json({ success: true });
+  } catch (error) {
+    if (error.message === 'Insufficient permissions') {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    console.error("Add Tag Error:", error);
+    return res.status(500).json({ error: "Failed to add tag" });
+  }
+}
+
+/**
+ * Remove tag from file
+ */
+export async function removeTagController(req, res) {
+  try {
+    const { fileId, tag } = req.params;
+    const userId = req.session?.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    await removeTagFromFile(fileId, userId, tag);
+    return res.json({ success: true });
+  } catch (error) {
+    if (error.message === 'Insufficient permissions') {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    console.error("Remove Tag Error:", error);
+    return res.status(500).json({ error: "Failed to remove tag" });
   }
 }

@@ -9,6 +9,12 @@ export const NavigationProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [editorSession, setEditorSession] = useState(null);
     const [editorPeers, setEditorPeers] = useState([]);
+    
+    // Peer and session state
+    const [currentPeerId, setCurrentPeerId] = useState(null);
+    const [activeSessions, setActiveSessions] = useState([]);
+    const [onlinePeers, setOnlinePeers] = useState([]);
+    const [roomParticipants, setRoomParticipants] = useState({});
 
     const navigateTo = (page) => {
         if (page === currentPage) return;
@@ -46,6 +52,14 @@ export const NavigationProvider = ({ children }) => {
                 setEditorSession,
                 editorPeers,
                 setEditorPeers,
+                currentPeerId,
+                setCurrentPeerId,
+                activeSessions,
+                setActiveSessions,
+                onlinePeers,
+                setOnlinePeers,
+                roomParticipants,
+                setRoomParticipants,
             }}
         >
             {children}

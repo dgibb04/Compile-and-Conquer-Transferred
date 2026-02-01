@@ -10,6 +10,10 @@ import { sessionConfig } from './config/session.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import groupRoutes from './modules/groups/groups.routes.js';
 import fileRoutes from './modules/files/files.routes.js';
+import peerRoutes from './modules/peers/peers.routes.js';
+import sessionRoutes from './modules/sessions/sessions.routes.js';
+import signalingRoutes from './modules/signaling/signaling.routes.js';
+
 const app = express();
 // ----------------------------------------------------
 // DEBUG: Log every request (path, method, body, query)
@@ -69,13 +73,29 @@ app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupRoutes);
 
 // -------------------------------
-// HEALTH CHECK
-// -------------------------------
-app.get('/api/health', (req, res) => res.send({ ok: true }));
-
-// -------------------------------
 // FILE ROUTES
 // -------------------------------
 app.use('/api/files', fileRoutes);
+
+// -------------------------------
+// PEER DISCOVERY ROUTES
+// -------------------------------
+app.use('/api/peers', peerRoutes);
+
+// -------------------------------
+// SESSION ROUTES
+// -------------------------------
+app.use('/api/sessions', sessionRoutes);
+
+// -------------------------------
+// WEBRTC SIGNALING ROUTES
+// (For P2P connection setup only, not data transfer)
+// -------------------------------
+app.use('/api/signaling', signalingRoutes);
+
+// -------------------------------
+// HEALTH CHECK
+// -------------------------------
+app.get('/api/health', (req, res) => res.send({ ok: true }));
 
 export default app;

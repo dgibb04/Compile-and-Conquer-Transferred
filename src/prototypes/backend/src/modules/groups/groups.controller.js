@@ -33,6 +33,26 @@ export async function inviteToGroup(req, res) {
   return service.inviteToGroup(req, res);
 }
 
+export async function acceptGroupInvitation(req, res) {
+  return service.acceptGroupInvitation(req, res);
+}
+
+export async function updateMemberRole(req, res) {
+  return service.updateMemberRole(req, res);
+}
+
+export async function removeMember(req, res) {
+  return service.removeMember(req, res);
+}
+
+export async function deleteGroup(req, res) {
+  return service.deleteGroup(req, res);
+}
+
+export async function listGroupFiles(req, res) {
+  return service.listGroupFiles(req, res);
+}
+
 export async function discoverGroups(req, res) {
   return service.discoverGroups(req, res);
 }

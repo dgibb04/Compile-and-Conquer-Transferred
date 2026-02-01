@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'viewer',
+    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('member', 'student', 'ta', 'instructor', 'admin')),
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -24,6 +24,41 @@ CREATE TABLE IF NOT EXISTS files (
   filename TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   data BYTEA NOT NULL,
+  owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id TEXT,
+  project_id TEXT,
+  visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'group', 'public')),
+  -- Encryption metadata
+  encrypted BOOLEAN NOT NULL DEFAULT TRUE,
+  encryption_algorithm TEXT DEFAULT 'aes-256-gcm',
+  encryption_iv TEXT,
+  encryption_tag TEXT,
+  file_hash TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS file_tags (
+  id SERIAL PRIMARY KEY,
+  file_id SERIAL NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  tag TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(file_id, tag)
+);
+
+CREATE TABLE IF NOT EXISTS file_versions (
+  id SERIAL PRIMARY KEY,
+  file_id SERIAL NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  version_number INT NOT NULL,
+  data BYTEA NOT NULL,
+  created_by UUID NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+  change_notes TEXT,
+  -- Encryption metadata for versioned files
+  encrypted BOOLEAN NOT NULL DEFAULT TRUE,
+  encryption_algorithm TEXT DEFAULT 'aes-256-gcm',
+  encryption_iv TEXT,
+  encryption_tag TEXT,
+  file_hash TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -47,6 +82,9 @@ CREATE TABLE IF NOT EXISTS groups (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS groups_owner_name_unique
+  ON groups (owner_id, LOWER(name));
+
 CREATE TABLE IF NOT EXISTS group_members (
   group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   user_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -55,14 +93,51 @@ CREATE TABLE IF NOT EXISTS group_members (
   PRIMARY KEY (group_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS group_files (
+  group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  file_id SERIAL NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (group_id, file_id),
+  UNIQUE(file_id)
+);
+
 CREATE TABLE IF NOT EXISTS group_invitations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   inviter_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   invitee_id UUID REFERENCES users(id) ON DELETE CASCADE,
   invitee_email TEXT,
+  role TEXT NOT NULL DEFAULT 'member',
   status TEXT NOT NULL DEFAULT 'pending',
   token TEXT UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   expires_at TIMESTAMPTZ
+);
+
+-- Peer discovery and file availability tracking
+CREATE TABLE IF NOT EXISTS peers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  peer_id TEXT NOT NULL UNIQUE,
+  online_status BOOLEAN NOT NULL DEFAULT TRUE,
+  last_seen TIMESTAMPTZ DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS peer_files (
+  id SERIAL PRIMARY KEY,
+  peer_id UUID NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
+  file_id SERIAL NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  last_updated TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(peer_id, file_id)
+);
+
+-- Active collaboration sessions
+CREATE TABLE IF NOT EXISTS active_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id TEXT NOT NULL,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  peer_id UUID REFERENCES peers(id) ON DELETE SET NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

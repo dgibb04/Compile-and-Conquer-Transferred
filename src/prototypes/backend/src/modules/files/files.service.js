@@ -1,35 +1,520 @@
 import { pool } from '../../database/index.js';
+import { encryptFile, hashFile, createEncryptedFilePackage, extractAndDecryptFile } from '../../utils/fileEncryption.js';
 
+/**
+ * Store a new file with metadata and encryption
+ */
+export async function storeFile(
+  filename,
+  mime_type,
+  data,
+  ownerId,
+  courseId = null,
+  projectId = null,
+  tags = [],
+  visibility = 'private',
+  groupId = null
+) {
+  try {
+    await pool.query("BEGIN");
 
-export async function storeFile(filename, mime_type, data) {
-  const query = `
-    INSERT INTO files (filename, mime_type, data)
-    VALUES ($1, $2, $3)
-    RETURNING id
-  `;
+    const placeholderQuery = `
+      INSERT INTO files (
+        filename, mime_type, data, owner_id, course_id, project_id, visibility, encrypted
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id
+    `;
 
-  const result = await pool.query(query, [filename, mime_type, data]);
-  return result.rows[0].id;
+    const placeholderResult = await pool.query(placeholderQuery, [
+      filename,
+      mime_type,
+      Buffer.alloc(0),
+      ownerId,
+      courseId,
+      projectId,
+      visibility,
+      true,
+    ]);
+
+    const fileId = placeholderResult.rows[0].id;
+
+    // Encrypt file using the real fileId as key material
+    const encryptedPackage = createEncryptedFilePackage(data, fileId);
+    const fileHash = hashFile(data);
+
+    const updateQuery = `
+      UPDATE files
+      SET data = $1,
+          encrypted = $2,
+          encryption_algorithm = $3,
+          encryption_iv = $4,
+          encryption_tag = $5,
+          file_hash = $6
+      WHERE id = $7
+    `;
+    await pool.query(updateQuery, [
+      encryptedPackage.encrypted_data,
+      true,
+      encryptedPackage.encryption_algorithm,
+      encryptedPackage.encryption_iv,
+      encryptedPackage.encryption_tag,
+      fileHash,
+      fileId,
+    ]);
+
+    // Add tags
+    if (tags.length > 0) {
+      const tagQuery = `INSERT INTO file_tags (file_id, tag) VALUES ($1, $2)`;
+      for (const tag of tags) {
+        await pool.query(tagQuery, [fileId, tag.toLowerCase()]);
+      }
+    }
+
+    if (visibility === 'group' && groupId) {
+      const groupFileQuery = `INSERT INTO group_files (group_id, file_id) VALUES ($1, $2)`;
+      await pool.query(groupFileQuery, [groupId, fileId]);
+    }
+
+    // Create initial version record (also encrypted)
+    const versionPackage = createEncryptedFilePackage(data, `${fileId}-v1`);
+    const versionQuery = `
+      INSERT INTO file_versions (
+        file_id, version_number, data, created_by, change_notes,
+        encrypted, encryption_algorithm, encryption_iv, encryption_tag, file_hash
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `;
+    await pool.query(versionQuery, [
+      fileId,
+      1,
+      versionPackage.encrypted_data,
+      ownerId,
+      'Initial upload',
+      true,
+      versionPackage.encryption_algorithm,
+      versionPackage.encryption_iv,
+      versionPackage.encryption_tag,
+      fileHash,
+    ]);
+
+    await pool.query("COMMIT");
+    return fileId;
+  } catch (error) {
+    await pool.query("ROLLBACK");
+    console.error('storeFile error:', error);
+    throw error;
+  }
 }
 
-export async function getAllFiles() {
-  const query = `
-    SELECT id, filename, mime_type, created_at
-    FROM files
-    ORDER BY created_at DESC
-  `;
+/**
+ * Update an existing file with encryption
+ */
+export async function updateFile(fileId, ownerId, data, changeNotes = 'Updated') {
+  try {
+    // Check permissions
+    const fileCheckQuery = `SELECT owner_id FROM files WHERE id = $1`;
+    const fileCheckResult = await pool.query(fileCheckQuery, [fileId]);
 
-  const result = await pool.query(query);
-  return result.rows;
+    if (fileCheckResult.rows.length === 0) {
+      throw new Error('File not found');
+    }
+
+    if (fileCheckResult.rows[0].owner_id !== ownerId) {
+      throw new Error('Insufficient permissions');
+    }
+
+    // Encrypt updated file
+    const encryptedPackage = createEncryptedFilePackage(data, fileId);
+    const fileHash = hashFile(data);
+
+    // Get current version number
+    const versionQuery = `
+      SELECT MAX(version_number) as latest_version
+      FROM file_versions
+      WHERE file_id = $1
+    `;
+    const versionResult = await pool.query(versionQuery, [fileId]);
+    const nextVersion = (versionResult.rows[0]?.latest_version || 0) + 1;
+
+    // Update file data with encryption
+    const updateQuery = `
+      UPDATE files
+      SET data = $1, updated_at = NOW(),
+          encrypted = $2, encryption_algorithm = $3,
+          encryption_iv = $4, encryption_tag = $5, file_hash = $6
+      WHERE id = $7
+      RETURNING id
+    `;
+    await pool.query(updateQuery, [
+      encryptedPackage.encrypted_data,
+      true,
+      encryptedPackage.encryption_algorithm,
+      encryptedPackage.encryption_iv,
+      encryptedPackage.encryption_tag,
+      fileHash,
+      fileId,
+    ]);
+
+    // Create new version record (encrypted)
+    const versionPackage = createEncryptedFilePackage(data, `${fileId}-v${nextVersion}`);
+    const createVersionQuery = `
+      INSERT INTO file_versions (
+        file_id, version_number, data, created_by, change_notes,
+        encrypted, encryption_algorithm, encryption_iv, encryption_tag, file_hash
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `;
+    await pool.query(createVersionQuery, [
+      fileId,
+      nextVersion,
+      versionPackage.encrypted_data,
+      ownerId,
+      changeNotes,
+      true,
+      versionPackage.encryption_algorithm,
+      versionPackage.encryption_iv,
+      versionPackage.encryption_tag,
+      fileHash,
+    ]);
+
+    return fileId;
+  } catch (error) {
+    console.error('updateFile error:', error);
+    throw error;
+  }
 }
 
+/**
+ * Get all files with optional filtering and pagination
+ */
+export async function getAllFiles(filters = {}, limit = 50, offset = 0) {
+  try {
+    let query = `
+      SELECT f.id, f.filename, f.mime_type, f.owner_id, f.course_id, f.project_id,
+             f.visibility, f.created_at, f.updated_at, u.full_name as owner_name,
+             ARRAY_AGG(ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags
+      FROM files f
+      LEFT JOIN file_tags ft ON f.id = ft.file_id
+      LEFT JOIN users u ON f.owner_id = u.id
+      WHERE 1=1
+    `;
+
+    const params = [];
+    let paramCount = 1;
+
+    // Filter by course
+    if (filters.course_id) {
+      query += ` AND f.course_id = $${paramCount}`;
+      params.push(filters.course_id);
+      paramCount++;
+    }
+
+    // Filter by project
+    if (filters.project_id) {
+      query += ` AND f.project_id = $${paramCount}`;
+      params.push(filters.project_id);
+      paramCount++;
+    }
+
+    // Filter by tags
+    if (filters.tags && filters.tags.length > 0) {
+      query += ` AND ft.tag = ANY($${paramCount})`;
+      params.push(filters.tags);
+      paramCount++;
+    }
+
+    // Filter by owner
+    if (filters.owner_id) {
+      query += ` AND f.owner_id = $${paramCount}`;
+      params.push(filters.owner_id);
+      paramCount++;
+    }
+
+    // Filter by visibility
+    if (filters.visibility) {
+      query += ` AND f.visibility = $${paramCount}`;
+      params.push(filters.visibility);
+      paramCount++;
+    }
+
+    // Text search
+    if (filters.search) {
+      query += ` AND (f.filename ILIKE $${paramCount} OR ft.tag ILIKE $${paramCount})`;
+      params.push(`%${filters.search}%`);
+      paramCount++;
+    }
+
+    query += ` GROUP BY f.id, u.full_name`;
+    query += ` ORDER BY f.updated_at DESC`;
+    query += ` LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+    params.push(limit, offset);
+
+    const result = await pool.query(query, params);
+    return result.rows;
+  } catch (error) {
+    console.error('getAllFiles error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get a single file by ID
+ */
 export async function getFileById(id) {
-  const query = `
-    SELECT filename, mime_type, data
-    FROM files
-    WHERE id = $1
-  `;
+  try {
+    const query = `
+      SELECT f.id, f.filename, f.mime_type, f.data, f.owner_id, f.course_id,
+             f.project_id, f.visibility, f.created_at, f.updated_at,
+             f.encrypted, f.encryption_algorithm, f.encryption_iv, f.encryption_tag,
+             u.full_name as owner_name,
+             ARRAY_AGG(ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags
+      FROM files f
+      LEFT JOIN file_tags ft ON f.id = ft.file_id
+      LEFT JOIN users u ON f.owner_id = u.id
+      WHERE f.id = $1
+      GROUP BY f.id, u.full_name
+    `;
 
-  const result = await pool.query(query, [id]);
-  return result.rows[0];
+    const result = await pool.query(query, [id]);
+    const file = result.rows[0] || null;
+
+    // Decrypt file if encrypted
+    if (file && file.encrypted && file.encryption_iv && file.encryption_tag) {
+      try {
+        file.data = extractAndDecryptFile(file);
+      } catch (decryptError) {
+        console.error('Failed to decrypt file:', decryptError);
+        if (process.env.ALLOW_LEGACY_FILE_DOWNLOADS === 'true') {
+          console.warn('[files] Serving raw file data due to decryption failure.');
+        } else {
+          throw new Error('File decryption failed - possible corruption or unauthorized access');
+        }
+      }
+    }
+
+    return file;
+  } catch (error) {
+    console.error('getFileById error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Delete a file
+ */
+export async function deleteFile(fileId, userId) {
+  try {
+    const fileCheckQuery = `SELECT owner_id FROM files WHERE id = $1`;
+    const fileCheckResult = await pool.query(fileCheckQuery, [fileId]);
+
+    if (fileCheckResult.rows.length === 0) {
+      throw new Error('File not found');
+    }
+
+    if (fileCheckResult.rows[0].owner_id !== userId) {
+      throw new Error('Insufficient permissions');
+    }
+
+    const deleteQuery = `DELETE FROM files WHERE id = $1`;
+    await pool.query(deleteQuery, [fileId]);
+
+    return true;
+  } catch (error) {
+    console.error('deleteFile error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get file version history
+ */
+export async function getFileVersions(fileId, limit = 20) {
+  try {
+    const query = `
+      SELECT fv.id, fv.version_number, fv.created_at, fv.change_notes,
+             u.full_name as created_by_name
+      FROM file_versions fv
+      LEFT JOIN users u ON fv.created_by = u.id
+      WHERE fv.file_id = $1
+      ORDER BY fv.version_number DESC
+      LIMIT $2
+    `;
+
+    const result = await pool.query(query, [fileId, limit]);
+    return result.rows;
+  } catch (error) {
+    console.error('getFileVersions error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get specific file version
+ */
+export async function getFileVersion(fileId, versionNumber) {
+  try {
+    const query = `
+      SELECT fv.id, fv.version_number, fv.data, fv.created_at, fv.change_notes
+      FROM file_versions fv
+      WHERE fv.file_id = $1 AND fv.version_number = $2
+    `;
+
+    const result = await pool.query(query, [fileId, versionNumber]);
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error('getFileVersion error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Search files by multiple criteria
+ */
+export async function searchFiles(userId, searchTerm = '', filters = {}, limit = 50, offset = 0) {
+  try {
+    let query = `
+      SELECT f.id, f.filename, f.mime_type, f.owner_id, f.course_id, f.project_id,
+             f.visibility, f.created_at, f.updated_at, u.full_name as owner_name,
+             ARRAY_AGG(ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags
+      FROM files f
+      LEFT JOIN file_tags ft ON f.id = ft.file_id
+      LEFT JOIN users u ON f.owner_id = u.id
+      WHERE (
+        f.visibility = 'public'
+        OR f.owner_id = $1
+        OR f.id IN (
+          SELECT gf.file_id FROM group_files gf
+          INNER JOIN group_members gm ON gf.group_id = gm.group_id
+          WHERE gm.user_id = $1
+        )
+      )
+    `;
+
+    const params = [userId];
+    let paramCount = 2;
+
+    // Text search
+    if (searchTerm) {
+      query += ` AND f.filename ILIKE $${paramCount}`;
+      params.push(`%${searchTerm}%`);
+      paramCount++;
+    }
+
+    // Filter by course
+    if (filters.course_id) {
+      query += ` AND f.course_id = $${paramCount}`;
+      params.push(filters.course_id);
+      paramCount++;
+    }
+
+    // Filter by project
+    if (filters.project_id) {
+      query += ` AND f.project_id = $${paramCount}`;
+      params.push(filters.project_id);
+      paramCount++;
+    }
+
+    // Filter by tags
+    if (filters.tags && filters.tags.length > 0) {
+      query += ` AND ft.tag = ANY($${paramCount})`;
+      params.push(filters.tags);
+      paramCount++;
+    }
+
+    query += ` GROUP BY f.id, u.full_name`;
+    query += ` ORDER BY f.updated_at DESC`;
+    query += ` LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+    params.push(limit, offset);
+
+    const result = await pool.query(query, params);
+    return result.rows;
+  } catch (error) {
+    console.error('searchFiles error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get user's files
+ */
+export async function getUserFiles(userId, limit = 50, offset = 0) {
+  try {
+    const query = `
+      SELECT f.id, f.filename, f.mime_type, f.owner_id, f.course_id, f.project_id,
+             f.visibility, f.created_at, f.updated_at,
+             ARRAY_AGG(ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags
+      FROM files f
+      LEFT JOIN file_tags ft ON f.id = ft.file_id
+      WHERE f.owner_id = $1
+      GROUP BY f.id
+      ORDER BY f.updated_at DESC
+      LIMIT $2 OFFSET $3
+    `;
+
+    const result = await pool.query(query, [userId, limit, offset]);
+    return result.rows;
+  } catch (error) {
+    console.error('getUserFiles error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Add tag to file
+ */
+export async function addTagToFile(fileId, userId, tag) {
+  try {
+    const fileCheckQuery = `SELECT owner_id FROM files WHERE id = $1`;
+    const fileCheckResult = await pool.query(fileCheckQuery, [fileId]);
+
+    if (fileCheckResult.rows.length === 0) {
+      throw new Error('File not found');
+    }
+
+    if (fileCheckResult.rows[0].owner_id !== userId) {
+      throw new Error('Insufficient permissions');
+    }
+
+    const query = `
+      INSERT INTO file_tags (file_id, tag)
+      VALUES ($1, $2)
+      ON CONFLICT (file_id, tag) DO NOTHING
+    `;
+
+    await pool.query(query, [fileId, tag.toLowerCase()]);
+    return true;
+  } catch (error) {
+    console.error('addTagToFile error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Remove tag from file
+ */
+export async function removeTagFromFile(fileId, userId, tag) {
+  try {
+    const fileCheckQuery = `SELECT owner_id FROM files WHERE id = $1`;
+    const fileCheckResult = await pool.query(fileCheckQuery, [fileId]);
+
+    if (fileCheckResult.rows.length === 0) {
+      throw new Error('File not found');
+    }
+
+    if (fileCheckResult.rows[0].owner_id !== userId) {
+      throw new Error('Insufficient permissions');
+    }
+
+    const query = `
+      DELETE FROM file_tags
+      WHERE file_id = $1 AND tag = $2
+    `;
+
+    await pool.query(query, [fileId, tag.toLowerCase()]);
+    return true;
+  } catch (error) {
+    console.error('removeTagFromFile error:', error);
+    throw error;
+  }
 }

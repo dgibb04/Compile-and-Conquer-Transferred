@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "../../context/NavigationContext";
 import { WebrtcProvider } from "y-webrtc";
 import * as Y from "yjs";
@@ -15,7 +15,12 @@ import {
   joinGroupApi,
   getGroupDetails,
   getGroupMembers,
+  inviteToGroupWithRole,
+  updateGroupMemberRole,
+  removeGroupMember,
+  getGroupFiles,
 } from "../../api/groups";
+import { API_BASE_URL } from "../../api/config";
 
 const randomColor = () => {
   const hue = Math.floor(Math.random() * 360);
@@ -48,9 +53,12 @@ const mapBackendGroup = (group) =>
     name: group.name,
     description: group.description || "Backend group",
     members: group.member_count ? [`Members: ${group.member_count}`] : ["You"],
+    member_count: group.member_count ?? null,
     invites: [],
     role: group.my_role === "owner" ? "leader" : group.my_role || "member",
     password: group.password_protected ? "protected" : null,
+    is_public: !!group.is_public,
+    password_protected: !!group.password_protected,
     source: "backend",
   });
 
@@ -95,7 +103,7 @@ function GroupCard({ group, onOpen, onOpenEditor }) {
       </div>
       <div className="flex flex-wrap items-center gap-3 text-(--color-text-muted) text-sm">
         <span className="rounded-lg bg-(--color-bg-button) px-3 py-1">
-          Members: {group.members.length}
+          Members: {group.member_count ?? group.members.length}
         </span>
         <span className="rounded-lg bg-(--color-bg-button) px-3 py-1">
           Invites: {group.invites.length}
@@ -198,7 +206,9 @@ export default function GroupsPage({ initialView = "list" }) {
   const [tab, setTab] = useState("mine"); // mine | discover | local
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupPassword, setNewGroupPassword] = useState("");
+  const [newGroupVisibility, setNewGroupVisibility] = useState("public");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("member");
   const [joinQuery, setJoinQuery] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [passwordPrompt, setPasswordPrompt] = useState({
@@ -211,8 +221,33 @@ export default function GroupsPage({ initialView = "list" }) {
   const [localRoomName, setLocalRoomName] = useState("");
   const [localDisplayName, setLocalDisplayName] = useState("");
   const [membersByGroup, setMembersByGroup] = useState({});
+  const [groupFilesByGroup, setGroupFilesByGroup] = useState({});
   const [advertisedRooms, setAdvertisedRooms] = useState([]);
   const [discoveredRooms, setDiscoveredRooms] = useState([]);
+
+  const refreshGroups = useCallback(async () => {
+    try {
+      const mine = await fetchMyGroups();
+      const mapped = mine.map(mapBackendGroup);
+      setGroups(mapped);
+      setAdvertisedRooms(
+        mapped
+          .filter((g) => g.is_public && !g.password_protected)
+          .map((g) => ({
+            id: g.id,
+            name: g.name,
+          }))
+      );
+      if (mapped.length && !mapped.some((g) => g.id === selectedGroupId)) {
+        setSelectedGroupId(mapped[0].id);
+        void loadMembers(mapped[0].id);
+      } else if (selectedGroupId) {
+        void loadMembers(selectedGroupId);
+      }
+    } catch (err) {
+      console.error("Failed to refresh groups:", err);
+    }
+  }, [selectedGroupId]);
 
   useEffect(() => {
     const name = getDisplayName(currentUser);
@@ -234,6 +269,11 @@ export default function GroupsPage({ initialView = "list" }) {
 
   useEffect(() => {
     async function loadFromBackend() {
+      if (!currentUser) {
+        setStatusMessage((prev) => prev || "Log in to load your groups from the backend.");
+        return;
+      }
+
       setLoadingGroups(true);
       try {
         const [mine, discover] = await Promise.all([fetchMyGroups(), discoverGroups()]);
@@ -244,10 +284,12 @@ export default function GroupsPage({ initialView = "list" }) {
           setGroups(mappedMine);
           setSelectedGroupId(mappedMine[0]?.id || null);
           setAdvertisedRooms(
-            mappedMine.map((g) => ({
-              id: g.id,
-              name: g.name,
-            }))
+            mappedMine
+              .filter((g) => g.is_public && !g.password_protected)
+              .map((g) => ({
+                id: g.id,
+                name: g.name,
+              }))
           );
           if (mappedMine[0]?.id) {
             void loadMembers(mappedMine[0].id);
@@ -272,7 +314,16 @@ export default function GroupsPage({ initialView = "list" }) {
     }
 
     loadFromBackend();
-  }, []);
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const handleFocus = () => {
+      void refreshGroups();
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [currentUser, refreshGroups]);
 
   // --- Local peer discovery (via shared discovery room on signaling server) ---
   useEffect(() => {
@@ -317,10 +368,7 @@ export default function GroupsPage({ initialView = "list" }) {
     };
   }, [advertisedRooms]);
 
-  const myGroups = useMemo(
-    () => groups.filter((g) => g.members.some((m) => m.toLowerCase().includes("you"))),
-    [groups]
-  );
+  const myGroups = useMemo(() => groups, [groups]);
 
   const selectedGroup = useMemo(
     () => groups.find((group) => group.id === selectedGroupId),
@@ -375,28 +423,6 @@ export default function GroupsPage({ initialView = "list" }) {
     void loadMembers(groupId);
   };
 
-  const refreshGroups = async () => {
-    try {
-      const mine = await fetchMyGroups();
-      const mapped = mine.map(mapBackendGroup);
-      setGroups(mapped);
-      setAdvertisedRooms(
-        mapped.map((g) => ({
-          id: g.id,
-          name: g.name,
-        }))
-      );
-      if (mapped.length && !mapped.some((g) => g.id === selectedGroupId)) {
-        setSelectedGroupId(mapped[0].id);
-        void loadMembers(mapped[0].id);
-      } else if (selectedGroupId) {
-        void loadMembers(selectedGroupId);
-      }
-    } catch (err) {
-      console.error("Failed to refresh groups:", err);
-    }
-  };
-
   const startGroupEditor = (group) => {
     const displayName = getDisplayName(currentUser);
     setEditorSession({
@@ -413,10 +439,21 @@ export default function GroupsPage({ initialView = "list" }) {
     if (!name) return;
 
     const password = newGroupPassword.trim();
+    const isPublic = newGroupVisibility === "public";
+    const isProtected = newGroupVisibility === "protected";
+
+    if (isProtected && !password) {
+      setStatusMessage("Password is required for protected groups.");
+      return;
+    }
     setStatusMessage("");
 
     try {
-      const created = await createGroupApi({ name, password });
+      const created = await createGroupApi({
+        name,
+        password: isProtected ? password : "",
+        is_public: isPublic,
+      });
       const newGroup = {
         ...mapBackendGroup(created),
         members: ["You (Leader)"],
@@ -429,10 +466,14 @@ export default function GroupsPage({ initialView = "list" }) {
       setStatusMessage("Group created. Opening shared editor...");
       setNewGroupPassword("");
       setNewGroupName("");
+      setNewGroupVisibility("public");
     startGroupEditor(newGroup);
     setAdvertisedRooms((prev) => {
       if (prev.some((r) => r.id === newGroup.id)) return prev;
-      return [...prev, { id: newGroup.id, name: newGroup.name }];
+      if (newGroup.is_public && !newGroup.password_protected) {
+        return [...prev, { id: newGroup.id, name: newGroup.name }];
+      }
+      return prev;
     });
     void refreshGroups();
     setView("detail");
@@ -450,17 +491,23 @@ export default function GroupsPage({ initialView = "list" }) {
       members: ["You (Leader)"],
       invites: [],
       role: "leader",
-      password: password || null,
+      password: newGroupVisibility === "protected" ? password || "protected" : null,
+      is_public: newGroupVisibility === "public",
+      password_protected: newGroupVisibility === "protected",
     });
 
     setGroups((prev) => [...prev, fallbackGroup]);
     setSelectedGroupId(fallbackGroup.id);
     setNewGroupPassword("");
     setNewGroupName("");
+    setNewGroupVisibility("public");
     startGroupEditor(fallbackGroup);
     setAdvertisedRooms((prev) => {
       if (prev.some((r) => r.id === fallbackGroup.id)) return prev;
-      return [...prev, { id: fallbackGroup.id, name: fallbackGroup.name }];
+      if (fallbackGroup.is_public && !fallbackGroup.password_protected) {
+        return [...prev, { id: fallbackGroup.id, name: fallbackGroup.name }];
+      }
+      return prev;
     });
     void refreshGroups();
     setView("detail");
@@ -598,13 +645,18 @@ export default function GroupsPage({ initialView = "list" }) {
 
   const loadMembers = async (groupId) => {
     try {
-      const [details, members] = await Promise.all([
+      const [details, members, files] = await Promise.all([
         getGroupDetails(groupId),
         getGroupMembers(groupId),
+        getGroupFiles(groupId),
       ]);
       setMembersByGroup((prev) => ({
         ...prev,
-        [groupId]: members.map((m) => m.username || m.email || m.id),
+        [groupId]: members,
+      }));
+      setGroupFilesByGroup((prev) => ({
+        ...prev,
+        [groupId]: files || [],
       }));
 
       setGroups((prev) =>
@@ -614,6 +666,9 @@ export default function GroupsPage({ initialView = "list" }) {
                 ...g,
                 description: details.description || g.description,
                 members: members.map((m) => m.username || m.email || m.id),
+                is_public: details.is_public ?? g.is_public,
+                password_protected: details.password_protected ?? g.password_protected,
+                member_count: details.member_count ?? g.member_count,
               }
             : g
         )
@@ -623,18 +678,57 @@ export default function GroupsPage({ initialView = "list" }) {
     }
   };
 
-  const inviteMember = () => {
+  const roleOptions = [
+    { value: "member", label: "Member" },
+    { value: "student", label: "Student" },
+    { value: "ta", label: "TA" },
+    { value: "instructor", label: "Instructor" },
+    { value: "admin", label: "Admin" },
+  ];
+
+  const inviteMember = async () => {
     const email = inviteEmail.trim();
     if (!email || !selectedGroup) return;
 
-    // TODO: replace with POST /api/groups/:id/invite (body: { email })
-    const updated = groups.map((group) =>
-      group.id === selectedGroup.id
-        ? { ...group, invites: [...group.invites, email] }
-        : group
-    );
-    setGroups(updated);
-    setInviteEmail("");
+    try {
+      await inviteToGroupWithRole(selectedGroup.id, email, inviteRole);
+      const updated = groups.map((group) =>
+        group.id === selectedGroup.id
+          ? { ...group, invites: [...group.invites, `${email} (${inviteRole})`] }
+          : group
+      );
+      setGroups(updated);
+      setInviteEmail("");
+      setInviteRole("member");
+      setStatusMessage("Invite sent.");
+    } catch (err) {
+      console.error("Failed to invite member:", err);
+      setStatusMessage(err?.message || "Failed to send invite.");
+    }
+  };
+
+  const changeMemberRole = async (memberId, role) => {
+    if (!selectedGroup) return;
+    try {
+      await updateGroupMemberRole(selectedGroup.id, memberId, role);
+      await loadMembers(selectedGroup.id);
+      setStatusMessage("Member role updated.");
+    } catch (err) {
+      console.error("Failed to update member role:", err);
+      setStatusMessage(err?.message || "Failed to update member role.");
+    }
+  };
+
+  const removeMember = async (memberId) => {
+    if (!selectedGroup) return;
+    try {
+      await removeGroupMember(selectedGroup.id, memberId);
+      await loadMembers(selectedGroup.id);
+      setStatusMessage("Member removed.");
+    } catch (err) {
+      console.error("Failed to remove member:", err);
+      setStatusMessage(err?.message || "Failed to remove member.");
+    }
   };
 
   const renderListView = () => (
@@ -857,6 +951,30 @@ export default function GroupsPage({ initialView = "list" }) {
             className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
           />
         </label>
+        <div className="flex flex-col gap-2">
+          <span className="text-(--color-text) text-sm font-semibold">Visibility</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              { value: "public", label: "Public", desc: "Visible in discover." },
+              { value: "protected", label: "Password", desc: "Join with a password." },
+              { value: "private", label: "Private", desc: "Invite only." },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setNewGroupVisibility(option.value)}
+                className={`flex flex-col gap-1 rounded-lg border px-4 py-3 text-left transition-colors ${
+                  newGroupVisibility === option.value
+                    ? "border-transparent bg-(--color-bg-button-primary) text-(--color-text-on-primary)"
+                    : "border-(--color-border) bg-(--color-bg-button) text-(--color-text) hover:bg-(--color-bg-button-hover)"
+                }`}
+              >
+                <span className="text-sm font-semibold">{option.label}</span>
+                <span className="text-xs opacity-80">{option.desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="flex flex-col gap-2">
           <span className="text-(--color-text) text-sm font-semibold">Group Password</span>
           <input
@@ -864,6 +982,7 @@ export default function GroupsPage({ initialView = "list" }) {
             value={newGroupPassword}
             onChange={(e) => setNewGroupPassword(e.target.value)}
             placeholder="Set a password (required to join)"
+            disabled={newGroupVisibility !== "protected"}
             className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
           />
           <p className="text-(--color-text-muted) text-xs">
@@ -894,31 +1013,25 @@ export default function GroupsPage({ initialView = "list" }) {
     if (!selectedGroup) return null;
 
     const isLeader = selectedGroup.role === "leader";
-    const members = membersByGroup[selectedGroup.id] || selectedGroup.members || [];
+    const memberRecords = membersByGroup[selectedGroup.id] || [];
+    const groupFiles = groupFilesByGroup[selectedGroup.id] || [];
+    const membersFallback = selectedGroup.members || [];
     const activeNames = new Set(
       (editorPeers || []).map((p) => (p?.name ? p.name.toString().toLowerCase() : ""))
     );
-    const activeOnly = (editorPeers || []).map((p) => p?.name).filter(Boolean);
-    const combinedMembers = (() => {
-      const seen = new Set();
-      const add = (list) =>
-        list.forEach((name) => {
-          if (!name) return;
-          const key = name.toString().toLowerCase();
-          if (!seen.has(key)) {
-            seen.add(key);
-          }
-        });
-      add(members);
-      add(activeOnly);
-      return Array.from(seen).map((n) => {
-        const source =
-          [...members, ...activeOnly].find(
-            (orig) => orig && orig.toString().toLowerCase() === n
-          ) || n;
-        return source;
-      });
-    })();
+    const displayMembers =
+      memberRecords.length > 0
+        ? memberRecords.map((member) => ({
+            id: member.id,
+            role: member.role || "member",
+            display:
+              member.full_name || member.email || member.username || member.id || "Member",
+          }))
+        : membersFallback.map((name, index) => ({
+            id: `fallback-${index}`,
+            role: name.toLowerCase().includes("leader") ? "owner" : "member",
+            display: name,
+          }));
 
     return (
       <div className="flex flex-col gap-6">
@@ -935,11 +1048,13 @@ export default function GroupsPage({ initialView = "list" }) {
             <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
               {isLeader ? "You are the leader" : "Member access"}
             </span>
-            {selectedGroup.password && (
-              <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
-                Password protected
-              </span>
-            )}
+            <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+              {selectedGroup.password_protected
+                ? "Password protected"
+                : selectedGroup.is_public
+                  ? "Public"
+                  : "Private"}
+            </span>
             <button
               type="button"
               onClick={() => setView("list")}
@@ -962,15 +1077,15 @@ export default function GroupsPage({ initialView = "list" }) {
             <div className="flex items-center justify-between">
               <p className="text-(--color-text) text-lg font-bold leading-tight">Members</p>
               <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
-                {combinedMembers.length} total
+                {displayMembers.length} total
               </span>
             </div>
             <ul className="flex flex-col gap-2">
-              {combinedMembers.map((member, index) => (
+              {displayMembers.map((member, index) => (
                 <li
-                  key={member + index}
+                  key={`${member.id}-${index}`}
                   className={`flex items-center justify-between rounded-lg px-3 py-2 text-(--color-text) ${
-                    activeNames.has(member.toString().toLowerCase())
+                    activeNames.has(member.display.toString().toLowerCase())
                       ? "bg-(--color-bg-button)"
                       : "bg-(--color-bg)"
                   }`}
@@ -978,16 +1093,40 @@ export default function GroupsPage({ initialView = "list" }) {
                   <div className="flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        activeNames.has(member.toString().toLowerCase())
+                        activeNames.has(member.display.toString().toLowerCase())
                           ? "bg-green-500"
                           : "bg-(--color-border)"
                       }`}
                     />
-                    <span>{member}</span>
+                    <span>{member.display}</span>
                   </div>
-                  {member.toLowerCase().includes("leader") && (
-                    <span className="text-(--color-text-muted) text-xs font-semibold">Leader</span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <span className="text-(--color-text-muted) text-xs font-semibold">
+                      {member.role === "owner" ? "Leader" : member.role}
+                    </span>
+                    {isLeader && member.role !== "owner" && memberRecords.length > 0 && (
+                      <>
+                        <select
+                          value={member.role}
+                          onChange={(e) => changeMemberRole(member.id, e.target.value)}
+                          className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-2 py-1 text-xs"
+                        >
+                          {roleOptions.map((role) => (
+                            <option key={role.value} value={role.value}>
+                              {role.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => removeMember(member.id)}
+                          className="text-xs text-(--color-text-muted) hover:text-(--color-text)"
+                        >
+                          Remove
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -1012,6 +1151,17 @@ export default function GroupsPage({ initialView = "list" }) {
                       placeholder="student@university.edu"
                       className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
                     />
+                    <select
+                      value={inviteRole}
+                      onChange={(e) => setInviteRole(e.target.value)}
+                      className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-3 text-sm"
+                    >
+                      {roleOptions.map((role) => (
+                        <option key={role.value} value={role.value}>
+                          {role.label}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       onClick={inviteMember}
@@ -1021,7 +1171,7 @@ export default function GroupsPage({ initialView = "list" }) {
                     </button>
                   </div>
                   <p className="text-(--color-text-muted) text-xs">
-                    Invites are local only for now; hook inviteMember() to backend to send emails.
+                    Invitees receive an email with a join link and assigned role.
                   </p>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -1043,6 +1193,38 @@ export default function GroupsPage({ initialView = "list" }) {
               <p className="text-(--color-text-muted) text-sm">Only group leaders can send invites.</p>
             )}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-(--color-text) text-lg font-bold leading-tight">Group Files</p>
+            <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+              {groupFiles.length} files
+            </span>
+          </div>
+          {groupFiles.length === 0 ? (
+            <p className="text-(--color-text-muted) text-sm">No files shared with this group yet.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {groupFiles.map((file) => (
+                <div
+                  key={file.id}
+                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text)"
+                >
+                  <div>
+                    <p className="font-semibold">{file.filename}</p>
+                    <p className="text-(--color-text-muted) text-xs">{file.mime_type}</p>
+                  </div>
+                  <a
+                    href={`${API_BASE_URL}/api/files/${file.id}`}
+                    className="text-(--color-accent) text-sm font-semibold hover:underline"
+                  >
+                    Download
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     );
