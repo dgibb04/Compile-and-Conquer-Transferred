@@ -271,15 +271,15 @@ export async function getAllFiles(filters = {}, limit = 50, offset = 0) {
 
     // Filter by course
     if (filters.course_id) {
-      query += ` AND f.course_id = $${paramCount}`;
-      params.push(filters.course_id);
+      query += ` AND f.course_id ILIKE $${paramCount}`;
+      params.push(`%${filters.course_id}%`);
       paramCount++;
     }
 
     // Filter by project
     if (filters.project_id) {
-      query += ` AND f.project_id = $${paramCount}`;
-      params.push(filters.project_id);
+      query += ` AND f.project_id ILIKE $${paramCount}`;
+      params.push(`%${filters.project_id}%`);
       paramCount++;
     }
 
@@ -439,20 +439,30 @@ export async function getFileVersion(fileId, versionNumber) {
  */
 export async function searchFiles(userId, searchTerm = '', filters = {}, limit = 50, offset = 0) {
   try {
+    const accessScope = filters.scope || 'all';
+    const groupAccessSubquery = `
+      SELECT gf.file_id FROM group_files gf
+      INNER JOIN group_members gm ON gf.group_id = gm.group_id
+      WHERE gm.user_id = $1
+    `;
+
     let query = `
       SELECT f.id, f.filename, f.mime_type, f.owner_id, f.course_id, f.project_id,
-             f.visibility, f.created_at, f.updated_at, u.full_name as owner_name,
-             ARRAY_AGG(ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags
+             f.visibility, f.created_at, f.updated_at,
+             u.full_name as owner_name, u.email as owner_email,
+             g.id as group_id, g.name as group_name,
+             ARRAY_AGG(DISTINCT ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags,
+             OCTET_LENGTH(f.data) as size_bytes
       FROM files f
       LEFT JOIN file_tags ft ON f.id = ft.file_id
       LEFT JOIN users u ON f.owner_id = u.id
+      LEFT JOIN group_files gf ON f.id = gf.file_id
+      LEFT JOIN groups g ON gf.group_id = g.id
       WHERE (
         f.visibility = 'public'
         OR f.owner_id = $1
         OR f.id IN (
-          SELECT gf.file_id FROM group_files gf
-          INNER JOIN group_members gm ON gf.group_id = gm.group_id
-          WHERE gm.user_id = $1
+          ${groupAccessSubquery}
         )
       )
     `;
@@ -460,9 +470,22 @@ export async function searchFiles(userId, searchTerm = '', filters = {}, limit =
     const params = [userId];
     let paramCount = 2;
 
-    // Text search
+    // Scope filter
+    if (accessScope === 'mine') {
+      query += ` AND f.owner_id = $1`;
+    } else if (accessScope === 'shared') {
+      query += ` AND f.owner_id <> $1 AND (f.visibility = 'public' OR f.id IN (${groupAccessSubquery}))`;
+    }
+
+    // Text search across filename, owner, group, tags
     if (searchTerm) {
-      query += ` AND f.filename ILIKE $${paramCount}`;
+      query += ` AND (
+        f.filename ILIKE $${paramCount}
+        OR u.full_name ILIKE $${paramCount}
+        OR u.email ILIKE $${paramCount}
+        OR g.name ILIKE $${paramCount}
+        OR ft.tag ILIKE $${paramCount}
+      )`;
       params.push(`%${searchTerm}%`);
       paramCount++;
     }
@@ -488,7 +511,42 @@ export async function searchFiles(userId, searchTerm = '', filters = {}, limit =
       paramCount++;
     }
 
-    query += ` GROUP BY f.id, u.full_name`;
+    // Filter by group name
+    if (filters.group_name) {
+      query += ` AND g.name ILIKE $${paramCount}`;
+      params.push(`%${filters.group_name}%`);
+      paramCount++;
+    }
+
+    // Filter by group id
+    if (filters.group_id) {
+      query += ` AND g.id = $${paramCount}`;
+      params.push(filters.group_id);
+      paramCount++;
+    }
+
+    // Filter by owner
+    if (filters.owner) {
+      query += ` AND (u.full_name ILIKE $${paramCount} OR u.email ILIKE $${paramCount})`;
+      params.push(`%${filters.owner}%`);
+      paramCount++;
+    }
+
+    // Filter by visibility
+    if (filters.visibility) {
+      query += ` AND f.visibility = $${paramCount}`;
+      params.push(filters.visibility);
+      paramCount++;
+    }
+
+    // Filter by mime type
+    if (filters.mime_type) {
+      query += ` AND f.mime_type ILIKE $${paramCount}`;
+      params.push(`%${filters.mime_type}%`);
+      paramCount++;
+    }
+
+    query += ` GROUP BY f.id, u.full_name, u.email, g.id, g.name`;
     query += ` ORDER BY f.updated_at DESC`;
     query += ` LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
     params.push(limit, offset);

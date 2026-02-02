@@ -254,7 +254,20 @@ export async function deleteFileController(req, res) {
 export async function searchFilesController(req, res) {
   try {
     const userId = req.session?.user?.id;
-    const { q = '', course_id, project_id, tags, limit = 50, offset = 0 } = req.query;
+    const {
+      q = '',
+      course_id,
+      project_id,
+      tags,
+      group_name,
+      group_id,
+      owner,
+      visibility,
+      mime_type,
+      scope,
+      limit = 50,
+      offset = 0,
+    } = req.query;
 
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
@@ -264,6 +277,12 @@ export async function searchFilesController(req, res) {
       course_id: course_id || null,
       project_id: project_id || null,
       tags: tags ? (Array.isArray(tags) ? tags : tags.split(',')) : [],
+      group_name: group_name || null,
+      group_id: group_id || null,
+      owner: owner || null,
+      visibility: visibility || null,
+      mime_type: mime_type || null,
+      scope: scope || null,
     };
 
     const files = await searchFiles(userId, q, filters, parseInt(limit), parseInt(offset));

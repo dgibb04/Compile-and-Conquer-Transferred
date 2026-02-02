@@ -184,6 +184,12 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
     const [groupFiles, setGroupFiles] = useState([])
     const [showGroupFiles, setShowGroupFiles] = useState(false)
     const [fileBusy, setFileBusy] = useState(false)
+    const [fileMeta, setFileMeta] = useState({
+        courseId: "",
+        projectId: "",
+        tags: [],
+        currentTag: "",
+    })
     const localFileInputRef = useRef(null)
 
     const isGroupSession = !!groupId
@@ -204,6 +210,23 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#39;")
+
+    const handleAddTag = () => {
+        const tag = fileMeta.currentTag.trim().toLowerCase()
+        if (!tag || fileMeta.tags.includes(tag)) return
+        setFileMeta((prev) => ({
+            ...prev,
+            tags: [...prev.tags, tag],
+            currentTag: "",
+        }))
+    }
+
+    const handleRemoveTag = (tagToRemove) => {
+        setFileMeta((prev) => ({
+            ...prev,
+            tags: prev.tags.filter((tag) => tag !== tagToRemove),
+        }))
+    }
 
     const applyContentToEditor = (format, content, editorInstance) => {
         if (!editorInstance) return
@@ -281,6 +304,9 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             formData.append("file", blob, filename)
             formData.append("visibility", "group")
             formData.append("groupId", groupId)
+            if (fileMeta.courseId) formData.append("courseId", fileMeta.courseId)
+            if (fileMeta.projectId) formData.append("projectId", fileMeta.projectId)
+            if (fileMeta.tags.length > 0) formData.append("tags", fileMeta.tags.join(","))
             if (allowOverwrite) formData.append("overwrite", "true")
 
             const response = await fetch(`${API_BASE_URL}/api/files/upload`, {
@@ -535,6 +561,75 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                             accept=".txt,.md,.html,.json"
                             onChange={handleLocalFileChange}
                         />
+                    </div>
+                </div>
+                <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
+                    <div className="flex items-center justify-between">
+                        <p className="text-(--color-text) text-sm font-semibold">Save metadata</p>
+                        <span className="text-(--color-text-muted) text-xs">
+                            Applies to group uploads
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                            type="text"
+                            value={fileMeta.courseId}
+                            onChange={(e) =>
+                                setFileMeta((prev) => ({ ...prev, courseId: e.target.value }))
+                            }
+                            placeholder="Course ID"
+                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                        />
+                        <input
+                            type="text"
+                            value={fileMeta.projectId}
+                            onChange={(e) =>
+                                setFileMeta((prev) => ({ ...prev, projectId: e.target.value }))
+                            }
+                            placeholder="Project ID"
+                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                        />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="text"
+                                value={fileMeta.currentTag}
+                                onChange={(e) =>
+                                    setFileMeta((prev) => ({ ...prev, currentTag: e.target.value }))
+                                }
+                                placeholder="Add a tag"
+                                className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault()
+                                        handleAddTag()
+                                    }
+                                }}
+                            />
+                            <button
+                                type="button"
+                                onClick={handleAddTag}
+                                className="flex items-center justify-center rounded-lg h-9 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+                            >
+                                Add tag
+                            </button>
+                        </div>
+                        {fileMeta.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {fileMeta.tags.map((tag) => (
+                                    <button
+                                        key={tag}
+                                        type="button"
+                                        onClick={() => handleRemoveTag(tag)}
+                                        className="flex items-center gap-2 rounded-full bg-(--color-bg-button) px-3 py-1 text-xs text-(--color-text)"
+                                    >
+                                        <span>{tag}</span>
+                                        <span className="text-(--color-text-muted)">×</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
                 {showGroupFiles && isGroupSession && (
