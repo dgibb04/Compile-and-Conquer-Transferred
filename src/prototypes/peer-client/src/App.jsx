@@ -6,8 +6,9 @@ import MyFilesPage from "./components/pages/MyFilesPage";
 import SharedFilesPage from "./components/pages/SharedFilesPage";
 import RegisterPage from "./components/pages/RegisterPage";
 import DownloadPage from "./components/pages/DownloadPage";
-import UploadPage from "./components/pages/UploadPage";
+import UploadPage from "./components/pages/UploadPageEnhanced";
 import GroupsPage from "./components/pages/GroupsPage";
+import GroupInviteAccept from "./components/pages/GroupInviteAccept";
 import TestPage from "./components/pages/TestPage";
 import { GROUP_ROUTES } from "./constants/routes";
 import { useBackendAuth } from "./api/useBackendAuth";
@@ -78,6 +79,11 @@ const PageRouter = () => {
             path: "groups",
             auth: "user",
             component: <GroupsPage />,
+        },
+        "groups/invite": {
+            path: "groups/invite",
+            auth: "public",
+            component: <GroupInviteAccept />,
         },
 
     };
