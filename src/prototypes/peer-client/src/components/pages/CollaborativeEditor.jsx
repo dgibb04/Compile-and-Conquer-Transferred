@@ -36,6 +36,7 @@ export default function CollaborativeEditor() {
                 userColor={activeSession.color}
                 title={sessionTitle}
                 onLeave={handleLeave}
+                groupId={activeSession?.groupName ? activeSession.room : null}
             />
         </div>
     )

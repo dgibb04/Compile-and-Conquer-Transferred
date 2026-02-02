@@ -186,6 +186,72 @@ export async function updateFile(fileId, ownerId, data, changeNotes = 'Updated')
 }
 
 /**
+ * Update an existing file without owner check (for group-admin overwrites)
+ */
+export async function updateFileForGroup(fileId, userId, data, changeNotes = 'Group overwrite') {
+  try {
+    // Encrypt updated file
+    const encryptedPackage = createEncryptedFilePackage(data, fileId);
+    const fileHash = hashFile(data);
+
+    // Get current version number
+    const versionQuery = `
+      SELECT MAX(version_number) as latest_version
+      FROM file_versions
+      WHERE file_id = $1
+    `;
+    const versionResult = await pool.query(versionQuery, [fileId]);
+    const nextVersion = (versionResult.rows[0]?.latest_version || 0) + 1;
+
+    // Update file data with encryption
+    const updateQuery = `
+      UPDATE files
+      SET data = $1, updated_at = NOW(),
+          encrypted = $2, encryption_algorithm = $3,
+          encryption_iv = $4, encryption_tag = $5, file_hash = $6
+      WHERE id = $7
+      RETURNING id
+    `;
+    await pool.query(updateQuery, [
+      encryptedPackage.encrypted_data,
+      true,
+      encryptedPackage.encryption_algorithm,
+      encryptedPackage.encryption_iv,
+      encryptedPackage.encryption_tag,
+      fileHash,
+      fileId,
+    ]);
+
+    // Store new version
+    const versionPackage = createEncryptedFilePackage(data, `${fileId}-v${nextVersion}`);
+    const versionQueryInsert = `
+      INSERT INTO file_versions (
+        file_id, version_number, data, created_by, change_notes,
+        encrypted, encryption_algorithm, encryption_iv, encryption_tag, file_hash
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `;
+    await pool.query(versionQueryInsert, [
+      fileId,
+      nextVersion,
+      versionPackage.encrypted_data,
+      userId,
+      changeNotes,
+      true,
+      versionPackage.encryption_algorithm,
+      versionPackage.encryption_iv,
+      versionPackage.encryption_tag,
+      fileHash,
+    ]);
+
+    return fileId;
+  } catch (error) {
+    console.error('updateFileForGroup error:', error);
+    throw error;
+  }
+}
+
+/**
  * Get all files with optional filtering and pagination
  */
 export async function getAllFiles(filters = {}, limit = 50, offset = 0) {

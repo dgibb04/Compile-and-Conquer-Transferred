@@ -18,9 +18,19 @@ import {
   inviteToGroupWithRole,
   updateGroupMemberRole,
   removeGroupMember,
+  leaveGroup,
+  transferGroupOwnership,
+  deleteGroup,
   getGroupFiles,
+  setGroupRolePermissions,
+  setGroupUserPermissions,
+  getGroupRolePermissions,
+  getGroupUserPermissions,
+  getDefaultRolePermissions,
 } from "../../api/groups";
 import { API_BASE_URL } from "../../api/config";
+import { FilePermissionsPanel } from "../groups/FilePermissionsPanel";
+import { deleteFile } from "../../api/files";
 
 const randomColor = () => {
   const hue = Math.floor(Math.random() * 360);
@@ -222,8 +232,34 @@ export default function GroupsPage({ initialView = "list" }) {
   const [localDisplayName, setLocalDisplayName] = useState("");
   const [membersByGroup, setMembersByGroup] = useState({});
   const [groupFilesByGroup, setGroupFilesByGroup] = useState({});
+  const [rolePermissionRole, setRolePermissionRole] = useState("member");
+  const [rolePermissions, setRolePermissions] = useState({
+    can_view: false,
+    can_upload: false,
+    can_overwrite: false,
+    can_delete_file: false,
+    can_manage_members: false,
+    can_invite: false,
+    can_delete_group: false,
+  });
+  const [userPermissionTarget, setUserPermissionTarget] = useState("");
+  const [userPermissions, setUserPermissions] = useState({
+    can_view: false,
+    can_upload: false,
+    can_overwrite: false,
+    can_delete_file: false,
+    can_manage_members: false,
+    can_invite: false,
+    can_delete_group: false,
+  });
+  const [roleOverrideEnabled, setRoleOverrideEnabled] = useState(true);
+  const [userOverrideEnabled, setUserOverrideEnabled] = useState(true);
   const [advertisedRooms, setAdvertisedRooms] = useState([]);
   const [discoveredRooms, setDiscoveredRooms] = useState([]);
+  const [activeFilePermissionFile, setActiveFilePermissionFile] = useState(null);
+  const [previousView, setPreviousView] = useState("detail");
+  const [transferOwnerTarget, setTransferOwnerTarget] = useState("");
+  const [roleDefaultsCache, setRoleDefaultsCache] = useState({});
 
   const refreshGroups = useCallback(async () => {
     try {
@@ -686,6 +722,89 @@ export default function GroupsPage({ initialView = "list" }) {
     { value: "admin", label: "Admin" },
   ];
 
+  const permissionFields = [
+    { key: "can_view", label: "View files" },
+    { key: "can_upload", label: "Upload files" },
+    { key: "can_overwrite", label: "Overwrite files" },
+    { key: "can_delete_file", label: "Delete files" },
+    { key: "can_manage_members", label: "Manage members" },
+    { key: "can_invite", label: "Invite members" },
+    { key: "can_delete_group", label: "Delete group" },
+  ];
+
+  const buildMemberOptions = (groupId) =>
+    (membersByGroup[groupId] || [])
+      .map((member) => {
+        const email = member.email || member.username;
+        if (!email) return null;
+        return {
+          value: email,
+          label: member.full_name ? `${member.full_name} (${email})` : email,
+          role: member.role || "member",
+        };
+      })
+      .filter(Boolean);
+
+  const loadRoleDefaults = async (role) => {
+    if (!role) return null;
+    if (roleDefaultsCache[role]) {
+      return roleDefaultsCache[role];
+    }
+    try {
+      const defaults = await getDefaultRolePermissions(role);
+      setRoleDefaultsCache((prev) => ({ ...prev, [role]: defaults }));
+      return defaults;
+    } catch (err) {
+      console.error("Failed to load default role permissions:", err);
+      return null;
+    }
+  };
+
+  const applyRolePermissions = async () => {
+    if (!selectedGroup) return;
+    try {
+      const payload = roleOverrideEnabled
+        ? rolePermissions
+        : {
+            can_view: null,
+            can_upload: null,
+            can_overwrite: null,
+            can_delete_file: null,
+            can_manage_members: null,
+            can_invite: null,
+            can_delete_group: null,
+        };
+      await setGroupRolePermissions(selectedGroup.id, rolePermissionRole, payload);
+      setStatusMessage("Role permissions updated.");
+    } catch (err) {
+      console.error("Failed to update role permissions:", err);
+      setStatusMessage(err?.message || "Failed to update role permissions.");
+    }
+  };
+
+  const applyUserPermissions = async () => {
+    if (!selectedGroup || !userPermissionTarget.trim()) return;
+    try {
+      const payload = userOverrideEnabled
+        ? userPermissions
+        : {
+            can_view: null,
+            can_upload: null,
+            can_overwrite: null,
+            can_delete_file: null,
+            can_manage_members: null,
+            can_invite: null,
+            can_delete_group: null,
+        };
+      await setGroupUserPermissions(selectedGroup.id, userPermissionTarget.trim(), payload);
+      setStatusMessage("User permissions updated.");
+      setUserPermissionTarget("");
+    } catch (err) {
+      console.error("Failed to update user permissions:", err);
+      setStatusMessage(err?.message || "Failed to update user permissions.");
+    }
+  };
+
   const inviteMember = async () => {
     const email = inviteEmail.trim();
     if (!email || !selectedGroup) return;
@@ -721,6 +840,7 @@ export default function GroupsPage({ initialView = "list" }) {
 
   const removeMember = async (memberId) => {
     if (!selectedGroup) return;
+    if (!window.confirm("Remove this member from the group?")) return;
     try {
       await removeGroupMember(selectedGroup.id, memberId);
       await loadMembers(selectedGroup.id);
@@ -728,6 +848,78 @@ export default function GroupsPage({ initialView = "list" }) {
     } catch (err) {
       console.error("Failed to remove member:", err);
       setStatusMessage(err?.message || "Failed to remove member.");
+    }
+  };
+
+  const handleLeaveGroup = async () => {
+    if (!selectedGroup) return;
+    if (!window.confirm("Are you sure you want to leave this group?")) return;
+    try {
+      await leaveGroup(selectedGroup.id);
+      setStatusMessage("You left the group.");
+      await refreshGroups();
+      setView("list");
+    } catch (err) {
+      console.error("Failed to leave group:", err);
+      setStatusMessage(err?.message || "Failed to leave group.");
+    }
+  };
+
+  const handleTransferOwnership = async () => {
+    if (!selectedGroup || !transferOwnerTarget) return;
+    if (!window.confirm("Transfer ownership to this member? You will become an admin.")) return;
+    try {
+      await transferGroupOwnership(selectedGroup.id, transferOwnerTarget);
+      setStatusMessage("Ownership transferred.");
+      setTransferOwnerTarget("");
+      await refreshGroups();
+      await loadMembers(selectedGroup.id);
+    } catch (err) {
+      console.error("Failed to transfer ownership:", err);
+      setStatusMessage(err?.message || "Failed to transfer ownership.");
+    }
+  };
+
+  const handleTransferAndLeave = async () => {
+    if (!selectedGroup || !transferOwnerTarget) return;
+    if (!window.confirm("Transfer ownership and leave the group?")) return;
+    try {
+      await transferGroupOwnership(selectedGroup.id, transferOwnerTarget);
+      await leaveGroup(selectedGroup.id);
+      setStatusMessage("Ownership transferred. You left the group.");
+      setTransferOwnerTarget("");
+      await refreshGroups();
+      setView("list");
+    } catch (err) {
+      console.error("Failed to transfer ownership and leave:", err);
+      setStatusMessage(err?.message || "Failed to transfer ownership and leave.");
+    }
+  };
+
+  const handleDeleteGroup = async () => {
+    if (!selectedGroup) return;
+    if (!window.confirm("Delete this group permanently? This cannot be undone.")) return;
+    try {
+      await deleteGroup(selectedGroup.id);
+      setStatusMessage("Group deleted.");
+      await refreshGroups();
+      setView("list");
+    } catch (err) {
+      console.error("Failed to delete group:", err);
+      setStatusMessage(err?.message || "Failed to delete group.");
+    }
+  };
+
+  const handleDeleteFile = async (fileId) => {
+    if (!selectedGroup) return;
+    if (!window.confirm("Delete this file from the group? This cannot be undone.")) return;
+    try {
+      await deleteFile(fileId);
+      await loadGroupFiles(selectedGroup.id);
+      setStatusMessage("File deleted.");
+    } catch (err) {
+      console.error("Failed to delete file:", err);
+      setStatusMessage(err?.message || "Failed to delete file.");
     }
   };
 
@@ -1014,6 +1206,7 @@ export default function GroupsPage({ initialView = "list" }) {
 
     const isLeader = selectedGroup.role === "leader";
     const memberRecords = membersByGroup[selectedGroup.id] || [];
+    const memberOptions = buildMemberOptions(selectedGroup.id);
     const groupFiles = groupFilesByGroup[selectedGroup.id] || [];
     const membersFallback = selectedGroup.members || [];
     const activeNames = new Set(
@@ -1195,6 +1388,296 @@ export default function GroupsPage({ initialView = "list" }) {
           </div>
         </div>
 
+        {isLeader && (
+          <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-(--color-text) text-lg font-bold leading-tight">Permissions</p>
+              <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+                Owner control
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4">
+                <p className="text-(--color-text) text-sm font-semibold">Role defaults</p>
+                <select
+                  value={rolePermissionRole}
+                  onChange={async (e) => {
+                    const nextRole = e.target.value;
+                    setRolePermissionRole(nextRole);
+                    if (!selectedGroup) return;
+                    try {
+                      if (!roleOverrideEnabled) {
+                        const defaults = await loadRoleDefaults(nextRole);
+                        if (defaults) {
+                          setRolePermissions({
+                            can_view: defaults.can_view ?? false,
+                            can_upload: defaults.can_upload ?? false,
+                            can_overwrite: defaults.can_overwrite ?? false,
+                            can_delete_file: defaults.can_delete_file ?? false,
+                            can_manage_members: defaults.can_manage_members ?? false,
+                            can_invite: defaults.can_invite ?? false,
+                            can_delete_group: defaults.can_delete_group ?? false,
+                          });
+                        }
+                        return;
+                      }
+
+                      const data = await getGroupRolePermissions(selectedGroup.id, nextRole);
+                      if (!data) {
+                        setRoleOverrideEnabled(false);
+                        const defaults = await loadRoleDefaults(nextRole);
+                        if (defaults) {
+                          setRolePermissions({
+                            can_view: defaults.can_view ?? false,
+                            can_upload: defaults.can_upload ?? false,
+                            can_overwrite: defaults.can_overwrite ?? false,
+                            can_delete_file: defaults.can_delete_file ?? false,
+                            can_manage_members: defaults.can_manage_members ?? false,
+                            can_invite: defaults.can_invite ?? false,
+                            can_delete_group: defaults.can_delete_group ?? false,
+                          });
+                        }
+                        return;
+                      }
+                      const allNull = permissionFields.every(
+                        (field) => data[field.key] === null || data[field.key] === undefined
+                      );
+                      setRoleOverrideEnabled(!allNull);
+                      setRolePermissions((prev) => ({
+                        ...prev,
+                        can_view: data.can_view ?? false,
+                        can_upload: data.can_upload ?? false,
+                        can_overwrite: data.can_overwrite ?? false,
+                        can_delete_file: data.can_delete_file ?? false,
+                        can_manage_members: data.can_manage_members ?? false,
+                        can_invite: data.can_invite ?? false,
+                        can_delete_group: data.can_delete_group ?? false,
+                      }));
+                    } catch (err) {
+                      console.error("Failed to load role permissions:", err);
+                    }
+                  }}
+                  className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                >
+                  {roleOptions.map((role) => (
+                    <option key={role.value} value={role.value}>
+                      {role.label}
+                    </option>
+                  ))}
+                </select>
+                <label className="flex items-center gap-2 text-sm text-(--color-text)">
+                  <input
+                    type="checkbox"
+                    checked={!roleOverrideEnabled}
+                    onChange={async (e) => {
+                      const useDefaults = e.target.checked;
+                      setRoleOverrideEnabled(!useDefaults);
+                      if (useDefaults) {
+                        const defaults = await loadRoleDefaults(rolePermissionRole);
+                        if (defaults) {
+                          setRolePermissions({
+                            can_view: defaults.can_view ?? false,
+                            can_upload: defaults.can_upload ?? false,
+                            can_overwrite: defaults.can_overwrite ?? false,
+                            can_delete_file: defaults.can_delete_file ?? false,
+                            can_manage_members: defaults.can_manage_members ?? false,
+                            can_invite: defaults.can_invite ?? false,
+                            can_delete_group: defaults.can_delete_group ?? false,
+                          });
+                        }
+                      } else if (selectedGroup) {
+                        try {
+                          const data = await getGroupRolePermissions(selectedGroup.id, rolePermissionRole);
+                          if (data) {
+                            setRolePermissions((prev) => ({
+                              ...prev,
+                              can_view: data.can_view ?? false,
+                              can_upload: data.can_upload ?? false,
+                              can_overwrite: data.can_overwrite ?? false,
+                              can_delete_file: data.can_delete_file ?? false,
+                              can_manage_members: data.can_manage_members ?? false,
+                              can_invite: data.can_invite ?? false,
+                              can_delete_group: data.can_delete_group ?? false,
+                            }));
+                          }
+                        } catch (err) {
+                          console.error("Failed to load role permissions:", err);
+                        }
+                      }
+                    }}
+                  />
+                  Use role defaults
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {permissionFields.map((field) => (
+                    <label key={field.key} className="flex items-center gap-2 text-sm text-(--color-text)">
+                      <input
+                        type="checkbox"
+                        checked={!!rolePermissions[field.key]}
+                        disabled={!roleOverrideEnabled}
+                        onChange={(e) =>
+                          setRolePermissions((prev) => ({ ...prev, [field.key]: e.target.checked }))
+                        }
+                      />
+                      {field.label}
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={applyRolePermissions}
+                  className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                >
+                  Save role permissions
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4">
+                <p className="text-(--color-text) text-sm font-semibold">User override</p>
+                <select
+                  value={userPermissionTarget}
+                  onChange={async (e) => {
+                    const nextTarget = e.target.value;
+                    setUserPermissionTarget(nextTarget);
+                    if (!selectedGroup || !nextTarget) return;
+                    const memberRole =
+                      memberOptions.find((member) => member.value === nextTarget)?.role || "member";
+                    try {
+                      if (!userOverrideEnabled) {
+                        const defaults = await loadRoleDefaults(memberRole);
+                        if (defaults) {
+                          setUserPermissions({
+                            can_view: defaults.can_view ?? false,
+                            can_upload: defaults.can_upload ?? false,
+                            can_overwrite: defaults.can_overwrite ?? false,
+                            can_delete_file: defaults.can_delete_file ?? false,
+                            can_manage_members: defaults.can_manage_members ?? false,
+                            can_invite: defaults.can_invite ?? false,
+                            can_delete_group: defaults.can_delete_group ?? false,
+                          });
+                        }
+                        return;
+                      }
+
+                      const data = await getGroupUserPermissions(selectedGroup.id, nextTarget);
+                      if (!data) {
+                        setUserOverrideEnabled(false);
+                        setUserPermissions((prev) => ({
+                          ...prev,
+                          can_view: false,
+                          can_upload: false,
+                          can_overwrite: false,
+                          can_delete_file: false,
+                          can_manage_members: false,
+                          can_invite: false,
+                          can_delete_group: false,
+                        }));
+                        return;
+                      }
+                      const allNull = permissionFields.every(
+                        (field) => data[field.key] === null || data[field.key] === undefined
+                      );
+                      setUserOverrideEnabled(!allNull);
+                      setUserPermissions((prev) => ({
+                        ...prev,
+                        can_view: data.can_view ?? false,
+                        can_upload: data.can_upload ?? false,
+                        can_overwrite: data.can_overwrite ?? false,
+                        can_delete_file: data.can_delete_file ?? false,
+                        can_manage_members: data.can_manage_members ?? false,
+                        can_invite: data.can_invite ?? false,
+                        can_delete_group: data.can_delete_group ?? false,
+                      }));
+                    } catch (err) {
+                      console.error("Failed to load user permissions:", err);
+                    }
+                  }}
+                  className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                >
+                  <option value="">Select a member</option>
+                  {memberOptions.map((member) => (
+                    <option key={member.value} value={member.value}>
+                      {member.label}
+                    </option>
+                  ))}
+                </select>
+                <label className="flex items-center gap-2 text-sm text-(--color-text)">
+                  <input
+                    type="checkbox"
+                    checked={!userOverrideEnabled}
+                    onChange={async (e) => {
+                      const useDefaults = e.target.checked;
+                      setUserOverrideEnabled(!useDefaults);
+                      if (!userPermissionTarget) return;
+                      const memberRole =
+                        memberOptions.find((member) => member.value === userPermissionTarget)?.role || "member";
+                      if (useDefaults) {
+                        const defaults = await loadRoleDefaults(memberRole);
+                        if (defaults) {
+                          setUserPermissions({
+                            can_view: defaults.can_view ?? false,
+                            can_upload: defaults.can_upload ?? false,
+                            can_overwrite: defaults.can_overwrite ?? false,
+                            can_delete_file: defaults.can_delete_file ?? false,
+                            can_manage_members: defaults.can_manage_members ?? false,
+                            can_invite: defaults.can_invite ?? false,
+                            can_delete_group: defaults.can_delete_group ?? false,
+                          });
+                        }
+                      } else if (selectedGroup) {
+                        try {
+                          const data = await getGroupUserPermissions(selectedGroup.id, userPermissionTarget);
+                          if (data) {
+                            setUserPermissions((prev) => ({
+                              ...prev,
+                              can_view: data.can_view ?? false,
+                              can_upload: data.can_upload ?? false,
+                              can_overwrite: data.can_overwrite ?? false,
+                              can_delete_file: data.can_delete_file ?? false,
+                              can_manage_members: data.can_manage_members ?? false,
+                              can_invite: data.can_invite ?? false,
+                              can_delete_group: data.can_delete_group ?? false,
+                            }));
+                          }
+                        } catch (err) {
+                          console.error("Failed to load user permissions:", err);
+                        }
+                      }
+                    }}
+                  />
+                  Use role defaults
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {permissionFields.map((field) => (
+                    <label key={field.key} className="flex items-center gap-2 text-sm text-(--color-text)">
+                      <input
+                        type="checkbox"
+                        checked={!!userPermissions[field.key]}
+                        disabled={!userOverrideEnabled}
+                        onChange={(e) =>
+                          setUserPermissions((prev) => ({ ...prev, [field.key]: e.target.checked }))
+                        }
+                      />
+                      {field.label}
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={applyUserPermissions}
+                  className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+                >
+                  Save user override
+                </button>
+                <p className="text-(--color-text-muted) text-xs">
+                  User overrides take priority over role defaults.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-(--color-text) text-lg font-bold leading-tight">Group Files</p>
@@ -1215,18 +1698,143 @@ export default function GroupsPage({ initialView = "list" }) {
                     <p className="font-semibold">{file.filename}</p>
                     <p className="text-(--color-text-muted) text-xs">{file.mime_type}</p>
                   </div>
-                  <a
-                    href={`${API_BASE_URL}/api/files/${file.id}`}
-                    className="text-(--color-accent) text-sm font-semibold hover:underline"
-                  >
-                    Download
-                  </a>
+                  <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                    <a
+                      href={`${API_BASE_URL}/api/files/${file.id}`}
+                      className="text-(--color-accent) text-sm font-semibold hover:underline"
+                    >
+                      Download
+                    </a>
+                    {isLeader && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFile(file.id)}
+                        className="text-xs text-(--color-text-muted) hover:text-(--color-text)"
+                      >
+                        Delete
+                      </button>
+                    )}
+                    {isLeader && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviousView(view);
+                          setActiveFilePermissionFile(file);
+                          if (selectedGroup?.id) {
+                            void loadMembers(selectedGroup.id);
+                          }
+                          setView("file-permissions");
+                        }}
+                        className="flex items-center justify-center rounded-lg h-8 px-3 bg-(--color-bg-button) text-(--color-text) text-xs font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+                      >
+                        Manage permissions
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </div>
+
+        <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-(--color-text) text-lg font-bold leading-tight">Danger Zone</p>
+          </div>
+          {isLeader ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-(--color-text-muted) text-sm">
+                Owners must transfer ownership before leaving. Choose a new owner from your members.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <select
+                  value={transferOwnerTarget}
+                  onChange={(e) => setTransferOwnerTarget(e.target.value)}
+                  className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                >
+                  <option value="">Select new owner</option>
+                  {memberOptions
+                    .filter((member) => member.value !== currentUser?.email)
+                    .map((member) => (
+                      <option key={member.value} value={member.value}>
+                        {member.label}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleTransferOwnership}
+                  disabled={!transferOwnerTarget}
+                  className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Transfer ownership
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTransferAndLeave}
+                  disabled={!transferOwnerTarget}
+                  className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Transfer & leave
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleDeleteGroup}
+                className="flex items-center justify-center rounded-lg h-10 px-4 bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors"
+              >
+                Delete group
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-(--color-text-muted) text-sm">
+                Leaving the group removes your access to shared files.
+              </p>
+              <button
+                type="button"
+                onClick={handleLeaveGroup}
+                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+              >
+                Leave group
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+    );
+  };
+
+  const renderFilePermissionsView = () => {
+    if (!selectedGroup || !activeFilePermissionFile) {
+      return (
+        <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+          <p className="text-(--color-text) text-lg font-bold">File permissions</p>
+          <p className="text-(--color-text-muted) text-sm">Select a file from the group to manage.</p>
+          <button
+            type="button"
+            onClick={() => setView("detail")}
+            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+          >
+            Back to group
+          </button>
+        </div>
+      );
+    }
+
+    const memberOptions = buildMemberOptions(selectedGroup.id);
+    const fallbackView = previousView && previousView !== "file-permissions" ? previousView : "detail";
+
+    return (
+      <FilePermissionsPanel
+        file={activeFilePermissionFile}
+        groupId={selectedGroup.id}
+        roleOptions={roleOptions}
+        memberOptions={memberOptions}
+        getRoleDefaults={loadRoleDefaults}
+        onBack={() => setView(fallbackView)}
+        onStatus={setStatusMessage}
+      />
     );
   };
 
@@ -1241,6 +1849,7 @@ export default function GroupsPage({ initialView = "list" }) {
             {view === "list" && renderListView()}
             {view === "create" && renderCreateView()}
             {view === "detail" && renderDetailView()}
+            {view === "file-permissions" && renderFilePermissionsView()}
           </div>
         </div>
       </div>

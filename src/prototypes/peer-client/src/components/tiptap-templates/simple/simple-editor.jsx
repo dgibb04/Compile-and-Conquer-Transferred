@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react"
 import { EditorContent, EditorContext } from "@tiptap/react"
 import { Editor } from '@tiptap/core'
 import { useNavigation } from "../../../context/NavigationContext"
+import { API_BASE_URL } from "@/api/config"
 
 // --- Tiptap Core Extensions ---
 import { StarterKit } from "@tiptap/starter-kit"
@@ -172,7 +173,7 @@ const MobileToolbarContent = ({
     </>
 )
 
-export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) {
+export function SimpleEditor({ roomName, userName, userColor, onLeave, title, groupId }) {
     const isMobile = useIsBreakpoint()
     const [mobileView, setMobileView] = useState("main")
     const toolbarRef = useRef(null)
@@ -180,6 +181,195 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) 
     const [editor, setEditor] = useState(null)
     const [peers, setPeers] = useState([])
     const { setEditorPeers } = useNavigation()
+    const [groupFiles, setGroupFiles] = useState([])
+    const [showGroupFiles, setShowGroupFiles] = useState(false)
+    const [fileBusy, setFileBusy] = useState(false)
+    const localFileInputRef = useRef(null)
+
+    const isGroupSession = !!groupId
+
+    const supportedExtensions = ["txt", "md", "html", "json"]
+
+    const getExportPayload = (format, editorInstance) => {
+        if (!editorInstance) return ""
+        if (format === "html") return editorInstance.getHTML()
+        if (format === "json") return JSON.stringify(editorInstance.getJSON(), null, 2)
+        return editorInstance.getText()
+    }
+
+    const escapeHtml = (input) =>
+        input
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;")
+
+    const applyContentToEditor = (format, content, editorInstance) => {
+        if (!editorInstance) return
+        if (format === "json") {
+            try {
+                editorInstance.commands.setContent(JSON.parse(content))
+                return
+            } catch (err) {
+                console.error("Failed to parse JSON editor file:", err)
+            }
+        }
+        const safeHtml = `<p>${escapeHtml(content).replace(/\n/g, "<br/>")}</p>`
+        editorInstance.commands.setContent(format === "html" ? content : safeHtml)
+    }
+
+    const promptForFormat = () => {
+        const input = window.prompt("Save format: txt, md, html, json", "txt")
+        if (!input) return null
+        const format = input.trim().toLowerCase()
+        if (!supportedExtensions.includes(format)) return null
+        return format
+    }
+
+    const downloadFile = (filename, content, type = "text/plain") => {
+        const blob = new Blob([content], { type })
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement("a")
+        anchor.href = url
+        anchor.download = filename
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+        URL.revokeObjectURL(url)
+    }
+
+    const saveLocal = () => {
+        if (!editor) return
+        const format = promptForFormat()
+        if (!format) return
+        const defaultName = `editor-${roomName}.${format}`
+        const filename = window.prompt("Filename", defaultName)
+        if (!filename) return
+        const payload = getExportPayload(format, editor)
+        const mime =
+            format === "html"
+                ? "text/html"
+                : format === "json"
+                ? "application/json"
+                : "text/plain"
+        downloadFile(filename, payload, mime)
+    }
+
+    const saveGroup = async () => {
+        if (!editor) return
+        if (!isGroupSession) {
+            window.alert("Save to group is only available inside a group session.")
+            return
+        }
+        const format = promptForFormat()
+        if (!format) return
+        const defaultName = `group-${roomName}.${format}`
+        const filename = window.prompt("Filename", defaultName)
+        if (!filename) return
+        const payload = getExportPayload(format, editor)
+        const mime =
+            format === "html"
+                ? "text/html"
+                : format === "json"
+                ? "application/json"
+                : "text/plain"
+
+        const attemptUpload = async (allowOverwrite) => {
+            const blob = new Blob([payload], { type: mime })
+            const formData = new FormData()
+            formData.append("file", blob, filename)
+            formData.append("visibility", "group")
+            formData.append("groupId", groupId)
+            if (allowOverwrite) formData.append("overwrite", "true")
+
+            const response = await fetch(`${API_BASE_URL}/api/files/upload`, {
+                method: "POST",
+                body: formData,
+                credentials: "include",
+            })
+            return response
+        }
+
+        setFileBusy(true)
+        try {
+            let response = await attemptUpload(false)
+            if (response.status === 409) {
+                const overwrite = window.confirm(
+                    "A file with this name already exists in the group. Overwrite it?"
+                )
+                if (!overwrite) {
+                    setFileBusy(false)
+                    return
+                }
+                response = await attemptUpload(true)
+            }
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => null)
+                throw new Error(errorData?.error || "Failed to upload file")
+            }
+            setShowGroupFiles(true)
+            await loadGroupFiles()
+        } catch (err) {
+            console.error("Failed to save group file:", err)
+            window.alert(err.message || "Failed to save to group.")
+        } finally {
+            setFileBusy(false)
+        }
+    }
+
+    const loadGroupFiles = async () => {
+        if (!isGroupSession) return
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/groups/${groupId}/files`, {
+                credentials: "include",
+            })
+            if (!response.ok) return
+            const data = await response.json()
+            setGroupFiles(data || [])
+        } catch (err) {
+            console.error("Failed to load group files:", err)
+        }
+    }
+
+    const openLocalFile = () => {
+        localFileInputRef.current?.click()
+    }
+
+    const handleLocalFileChange = async (event) => {
+        const file = event.target.files?.[0]
+        if (!file || !editor) return
+        const extension = file.name.split(".").pop()?.toLowerCase() || "txt"
+        if (!supportedExtensions.includes(extension)) {
+            window.alert("Unsupported file format.")
+            return
+        }
+        const content = await file.text()
+        applyContentToEditor(extension, content, editor)
+        event.target.value = ""
+    }
+
+    const openGroupFile = async (file) => {
+        if (!file || !editor) return
+        setFileBusy(true)
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/files/${file.id}`, {
+                credentials: "include",
+            })
+            if (!response.ok) {
+                throw new Error("Failed to download file")
+            }
+            const blob = await response.blob()
+            const content = await blob.text()
+            const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
+            applyContentToEditor(extension, content, editor)
+        } catch (err) {
+            console.error("Failed to open group file:", err)
+            window.alert(err.message || "Failed to open file.")
+        } finally {
+            setFileBusy(false)
+        }
+    }
 
     const ydocRef = useRef(null)
     const providerRef = useRef(null)
@@ -302,10 +492,81 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title }) 
                         <h2 className="simple-editor-title">{headerTitle}</h2>
                         <p className="simple-editor-subtitle">Room: {roomName}</p>
                     </div>
-                    <button className="simple-editor-leave" onClick={onLeave}>
-                        Leave
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                        <button className="simple-editor-leave" onClick={onLeave}>
+                            Leave
+                        </button>
+                        <button
+                            className="simple-editor-leave"
+                            onClick={saveLocal}
+                            disabled={!editor}
+                        >
+                            Save Local
+                        </button>
+                        <button
+                            className="simple-editor-leave"
+                            onClick={saveGroup}
+                            disabled={!editor || !isGroupSession || fileBusy}
+                        >
+                            Save Group
+                        </button>
+                        <button
+                            className="simple-editor-leave"
+                            onClick={openLocalFile}
+                            disabled={!editor}
+                        >
+                            Open Local
+                        </button>
+                        <button
+                            className="simple-editor-leave"
+                            onClick={() => {
+                                const next = !showGroupFiles
+                                setShowGroupFiles(next)
+                                if (next) void loadGroupFiles()
+                            }}
+                            disabled={!editor || !isGroupSession}
+                        >
+                            Open Group
+                        </button>
+                        <input
+                            ref={localFileInputRef}
+                            type="file"
+                            className="hidden"
+                            accept=".txt,.md,.html,.json"
+                            onChange={handleLocalFileChange}
+                        />
+                    </div>
                 </div>
+                {showGroupFiles && isGroupSession && (
+                    <div className="flex flex-col gap-2 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
+                        <div className="flex items-center justify-between">
+                            <p className="text-(--color-text) text-sm font-semibold">Group Files</p>
+                            <button
+                                className="text-(--color-text-muted) text-xs"
+                                onClick={() => setShowGroupFiles(false)}
+                            >
+                                Close
+                            </button>
+                        </div>
+                        {groupFiles.length === 0 ? (
+                            <p className="text-(--color-text-muted) text-sm">No group files yet.</p>
+                        ) : (
+                            <div className="flex flex-col gap-2">
+                                {groupFiles.map((file) => (
+                                    <button
+                                        key={file.id}
+                                        type="button"
+                                        onClick={() => openGroupFile(file)}
+                                        className="flex items-center justify-between rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text) text-sm hover:bg-(--color-bg-button-hover)"
+                                    >
+                                        <span>{file.filename}</span>
+                                        <span className="text-xs text-(--color-text-muted)">Open</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 <EditorContext.Provider value={{ editor }}>
                     <Toolbar ref={toolbarRef} className="simple-editor-toolbar shadow bg-white">

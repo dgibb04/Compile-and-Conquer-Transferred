@@ -101,6 +101,54 @@ CREATE TABLE IF NOT EXISTS group_files (
   UNIQUE(file_id)
 );
 
+-- Group-level role permissions (nullable booleans allow override/unspecified)
+CREATE TABLE IF NOT EXISTS group_role_permissions (
+  group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  can_view BOOLEAN,
+  can_upload BOOLEAN,
+  can_overwrite BOOLEAN,
+  can_delete_file BOOLEAN,
+  can_manage_members BOOLEAN,
+  can_invite BOOLEAN,
+  can_delete_group BOOLEAN,
+  PRIMARY KEY (group_id, role)
+);
+
+-- Group-level user overrides
+CREATE TABLE IF NOT EXISTS group_user_permissions (
+  group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  can_view BOOLEAN,
+  can_upload BOOLEAN,
+  can_overwrite BOOLEAN,
+  can_delete_file BOOLEAN,
+  can_manage_members BOOLEAN,
+  can_invite BOOLEAN,
+  can_delete_group BOOLEAN,
+  PRIMARY KEY (group_id, user_id)
+);
+
+-- File-level role permissions (higher priority than group defaults)
+CREATE TABLE IF NOT EXISTS group_file_role_permissions (
+  file_id SERIAL NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  can_view BOOLEAN,
+  can_overwrite BOOLEAN,
+  can_delete_file BOOLEAN,
+  PRIMARY KEY (file_id, role)
+);
+
+-- File-level user overrides (highest priority)
+CREATE TABLE IF NOT EXISTS group_file_user_permissions (
+  file_id SERIAL NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  can_view BOOLEAN,
+  can_overwrite BOOLEAN,
+  can_delete_file BOOLEAN,
+  PRIMARY KEY (file_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS group_invitations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,

@@ -1,10 +1,12 @@
 import { pool } from '../../database/index.js';
+import { resolveGroupPermission } from '../groups/groupPermissions.js';
 import {
   storeFile,
   getAllFiles,
   getFileById,
   deleteFile,
   updateFile,
+  updateFileForGroup,
   searchFiles,
   getUserFiles,
   getFileVersions,
@@ -29,6 +31,7 @@ export async function uploadFileController(req, res) {
       tags = [],
       visibility = 'private',
       groupId = null,
+      overwrite = 'false',
     } = req.body;
     const userId = req.session?.user?.id;
 
@@ -40,18 +43,52 @@ export async function uploadFileController(req, res) {
       if (!groupId) {
         return res.status(400).json({ error: 'groupId is required for group visibility' });
       }
-
-      const membership = await pool.query(
-        'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
-        [groupId, userId]
-      );
-
-      if (membership.rowCount === 0) {
-        return res.status(403).json({ error: 'You are not a member of this group' });
+      const uploadPermission = await resolveGroupPermission({
+        groupId,
+        userId,
+        permission: "can_upload",
+      });
+      if (!uploadPermission.allowed) {
+        return res.status(403).json({ error: 'Insufficient permissions to upload files to this group.' });
       }
     }
 
     const tagArray = Array.isArray(tags) ? tags : (tags ? tags.split(',') : []);
+
+    if (visibility === 'group') {
+      const existing = await pool.query(
+        `
+          SELECT f.id
+          FROM files f
+          JOIN group_files gf ON gf.file_id = f.id
+          WHERE gf.group_id = $1 AND LOWER(f.filename) = LOWER($2)
+          LIMIT 1
+        `,
+        [groupId, originalname]
+      );
+
+      if (existing.rowCount > 0) {
+        const allowOverwrite = overwrite === 'true' || overwrite === true;
+        if (!allowOverwrite) {
+          return res.status(409).json({ error: 'A file with this name already exists in the group.' });
+        }
+
+        const overwritePermission = await resolveGroupPermission({
+          groupId,
+          userId,
+          fileId: existing.rows[0].id,
+          permission: "can_overwrite",
+        });
+        if (!overwritePermission.allowed) {
+          return res.status(403).json({ error: 'Insufficient permissions to overwrite this file.' });
+        }
+
+        const fileId = existing.rows[0].id;
+        await updateFileForGroup(fileId, userId, buffer, 'Group overwrite');
+        return res.json({ success: true, fileId, overwritten: true });
+      }
+    }
+
     const id = await storeFile(
       originalname,
       mimetype,
@@ -99,10 +136,34 @@ export async function listFilesController(req, res) {
 export async function downloadFileController(req, res) {
   try {
     const id = req.params.id;
+    const userId = req.session?.user?.id;
     const file = await getFileById(id);
 
     if (!file) {
       return res.status(404).json({ error: "File not found" });
+    }
+
+    if (file.visibility === "group") {
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      const groupRes = await pool.query(
+        "SELECT group_id FROM group_files WHERE file_id = $1",
+        [id]
+      );
+      const groupId = groupRes.rows[0]?.group_id;
+      if (!groupId) {
+        return res.status(404).json({ error: "Group association not found" });
+      }
+      const viewPermission = await resolveGroupPermission({
+        groupId,
+        userId,
+        fileId: id,
+        permission: "can_view",
+      });
+      if (!viewPermission.allowed) {
+        return res.status(403).json({ error: "Insufficient permissions to view this file." });
+      }
     }
 
     res.setHeader("Content-Type", file.mime_type);
@@ -149,6 +210,31 @@ export async function deleteFileController(req, res) {
 
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const file = await getFileById(id);
+    if (!file) {
+      return res.status(404).json({ error: "File not found" });
+    }
+
+    if (file.visibility === "group") {
+      const groupRes = await pool.query(
+        "SELECT group_id FROM group_files WHERE file_id = $1",
+        [id]
+      );
+      const groupId = groupRes.rows[0]?.group_id;
+      if (!groupId) {
+        return res.status(404).json({ error: "Group association not found" });
+      }
+      const deletePermission = await resolveGroupPermission({
+        groupId,
+        userId,
+        fileId: id,
+        permission: "can_delete_file",
+      });
+      if (!deletePermission.allowed) {
+        return res.status(403).json({ error: "Insufficient permissions to delete this file." });
+      }
     }
 
     await deleteFile(id, userId);

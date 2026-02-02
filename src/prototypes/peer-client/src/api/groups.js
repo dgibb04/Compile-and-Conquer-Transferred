@@ -59,6 +59,73 @@ export async function removeGroupMember(groupId, memberId) {
     });
 }
 
+export async function leaveGroup(groupId) {
+    return api(`/api/groups/${groupId}/leave`, {
+        method: "POST",
+    });
+}
+
+export async function transferGroupOwnership(groupId, newOwner) {
+    return api(`/api/groups/${groupId}/transfer-ownership`, {
+        method: "POST",
+        body: JSON.stringify({ newOwner }),
+    });
+}
+
+export async function deleteGroup(groupId) {
+    return api(`/api/groups/${groupId}`, {
+        method: "DELETE",
+    });
+}
+
 export async function getGroupFiles(groupId) {
     return api(`/api/groups/${groupId}/files`, {}, { useLock: false });
+}
+
+export async function setGroupRolePermissions(groupId, role, payload) {
+    return api(`/api/groups/${groupId}/permissions/role/${role}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function setGroupUserPermissions(groupId, userId, payload) {
+    return api(`/api/groups/${groupId}/permissions/user/${userId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function setGroupFileRolePermissions(groupId, fileId, role, payload) {
+    return api(`/api/groups/${groupId}/files/${fileId}/permissions/role/${role}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function setGroupFileUserPermissions(groupId, fileId, userId, payload) {
+    return api(`/api/groups/${groupId}/files/${fileId}/permissions/user/${userId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function getGroupRolePermissions(groupId, role) {
+    return api(`/api/groups/${groupId}/permissions/role/${role}`, {}, { useLock: false });
+}
+
+export async function getGroupUserPermissions(groupId, userId) {
+    return api(`/api/groups/${groupId}/permissions/user/${userId}`, {}, { useLock: false });
+}
+
+export async function getDefaultRolePermissions(role) {
+    return api(`/api/groups/permissions/defaults/role/${role}`, {}, { useLock: false });
+}
+
+export async function getGroupFileRolePermissions(groupId, fileId, role) {
+    return api(`/api/groups/${groupId}/files/${fileId}/permissions/role/${role}`, {}, { useLock: false });
+}
+
+export async function getGroupFileUserPermissions(groupId, fileId, userId) {
+    return api(`/api/groups/${groupId}/files/${fileId}/permissions/user/${userId}`, {}, { useLock: false });
 }

@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { pool } from '../../database/index.js';
 import { sendGroupInviteEmail } from '../../config/mailer.js';
+import { resolveGroupPermission, getDefaultRolePermissions } from './groupPermissions.js';
 
 function handleError(res, error) {
   console.error("Groups service error:", error);
@@ -15,6 +16,16 @@ function getSessionUser(req) {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function isUuid(value) {
   return typeof value === "string" && uuidPattern.test(value);
+}
+
+async function resolveUserIdFromIdentifier(identifier) {
+  if (!identifier) return null;
+  if (isUuid(identifier)) return identifier;
+  const result = await pool.query(
+    "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
+    [identifier]
+  );
+  return result.rows[0]?.id || null;
 }
 
 function getFrontendOrigin() {
@@ -372,6 +383,79 @@ export async function leaveGroup(req, res) {
   }
 }
 
+// GET /groups/permissions/defaults/role/:role
+export async function getDefaultRolePermissionsController(req, res) {
+  const role = req.params.role;
+  if (!role) {
+    return res.status(400).json({ error: "role is required" });
+  }
+
+  const defaults = getDefaultRolePermissions(role);
+  if (!defaults) {
+    return res.status(400).json({ error: "Invalid role" });
+  }
+
+  return res.json(defaults);
+}
+
+// TRANSFER OWNERSHIP
+// POST /groups/:groupId/transfer-ownership
+export async function transferGroupOwnership(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId || req.body?.groupId;
+  const { newOwner } = req.body || {};
+
+  if (!userId) {
+    return res.status(401).json({ error: "Not authenticated" });
+  }
+  if (!groupId) {
+    return res.status(400).json({ error: "groupId is required" });
+  }
+  if (!newOwner) {
+    return res.status(400).json({ error: "newOwner is required" });
+  }
+
+  try {
+    const roleCheck = await requireGroupRole(groupId, userId, ["owner"]);
+    if (!roleCheck.ok) {
+      return res.status(403).json({ error: roleCheck.error });
+    }
+
+    const targetUserId = await resolveUserIdFromIdentifier(newOwner);
+    if (!targetUserId) {
+      return res.status(404).json({ error: "Target user not found" });
+    }
+    if (targetUserId === userId) {
+      return res.status(400).json({ error: "Already the owner" });
+    }
+
+    const memberCheck = await pool.query(
+      "SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2",
+      [groupId, targetUserId]
+    );
+    if (memberCheck.rowCount === 0) {
+      return res.status(400).json({ error: "Target user is not a member of this group" });
+    }
+
+    await pool.query("BEGIN");
+    await pool.query("UPDATE groups SET owner_id = $1 WHERE id = $2", [targetUserId, groupId]);
+    await pool.query(
+      "UPDATE group_members SET role = 'admin' WHERE group_id = $1 AND user_id = $2",
+      [groupId, userId]
+    );
+    await pool.query(
+      "UPDATE group_members SET role = 'owner' WHERE group_id = $1 AND user_id = $2",
+      [groupId, targetUserId]
+    );
+    await pool.query("COMMIT");
+
+    return res.json({ success: true });
+  } catch (error) {
+    await pool.query("ROLLBACK");
+    return handleError(res, error);
+  }
+}
+
 // INVITE TO GROUP
 // POST /groups/:groupId/invite
 export async function inviteToGroup(req, res) {
@@ -392,9 +476,13 @@ export async function inviteToGroup(req, res) {
   }
 
   try {
-    const roleCheck = await requireGroupRole(groupId, inviterId, ["owner", "admin"]);
-    if (!roleCheck.ok) {
-      return res.status(403).json({ error: roleCheck.error });
+    const invitePermission = await resolveGroupPermission({
+      groupId,
+      userId: inviterId,
+      permission: "can_invite",
+    });
+    if (!invitePermission.allowed) {
+      return res.status(403).json({ error: "Insufficient permissions to invite members." });
     }
 
     if (!isRoleAllowed(role)) {
@@ -558,9 +646,13 @@ export async function updateMemberRole(req, res) {
   }
 
   try {
-    const roleCheck = await requireGroupRole(groupId, userId, ["owner"]);
-    if (!roleCheck.ok) {
-      return res.status(403).json({ error: roleCheck.error });
+    const managePermission = await resolveGroupPermission({
+      groupId,
+      userId,
+      permission: "can_manage_members",
+    });
+    if (!managePermission.allowed) {
+      return res.status(403).json({ error: "Insufficient permissions to manage members." });
     }
 
     const targetRole = await pool.query(
@@ -570,8 +662,12 @@ export async function updateMemberRole(req, res) {
     if (targetRole.rowCount === 0) {
       return res.status(404).json({ error: "Member not found" });
     }
-    if (targetRole.rows[0].role === "owner") {
+    const targetRoleValue = targetRole.rows[0].role;
+    if (targetRoleValue === "owner") {
       return res.status(400).json({ error: "Cannot change owner role" });
+    }
+    if (targetRoleValue === "admin" && managePermission.role !== "owner") {
+      return res.status(403).json({ error: "Only the owner can change admin roles." });
     }
 
     await pool.query(
@@ -597,9 +693,13 @@ export async function removeMember(req, res) {
   }
 
   try {
-    const roleCheck = await requireGroupRole(groupId, userId, ["owner"]);
-    if (!roleCheck.ok) {
-      return res.status(403).json({ error: roleCheck.error });
+    const managePermission = await resolveGroupPermission({
+      groupId,
+      userId,
+      permission: "can_manage_members",
+    });
+    if (!managePermission.allowed) {
+      return res.status(403).json({ error: "Insufficient permissions to manage members." });
     }
 
     const targetRole = await pool.query(
@@ -609,8 +709,12 @@ export async function removeMember(req, res) {
     if (targetRole.rowCount === 0) {
       return res.status(404).json({ error: "Member not found" });
     }
-    if (targetRole.rows[0].role === "owner") {
+    const targetRoleValue = targetRole.rows[0].role;
+    if (targetRoleValue === "owner") {
       return res.status(400).json({ error: "Cannot remove the owner" });
+    }
+    if (targetRoleValue === "admin" && managePermission.role !== "owner") {
+      return res.status(403).json({ error: "Only the owner can remove admins." });
     }
 
     await pool.query(
@@ -633,13 +737,333 @@ export async function deleteGroup(req, res) {
   if (!groupId) return res.status(400).json({ error: "groupId is required" });
 
   try {
-    const roleCheck = await requireGroupRole(groupId, userId, ["owner", "admin"]);
-    if (!roleCheck.ok) {
-      return res.status(403).json({ error: roleCheck.error });
+    const deletePermission = await resolveGroupPermission({
+      groupId,
+      userId,
+      permission: "can_delete_group",
+    });
+    if (!deletePermission.allowed) {
+      return res.status(403).json({ error: "Insufficient permissions to delete the group." });
     }
 
     await pool.query("DELETE FROM groups WHERE id = $1", [groupId]);
     return res.json({ success: true });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+const PERMISSION_FIELDS = [
+  "can_view",
+  "can_upload",
+  "can_overwrite",
+  "can_delete_file",
+  "can_manage_members",
+  "can_invite",
+  "can_delete_group",
+];
+
+function sanitizePermissionBody(body) {
+  const payload = {};
+  PERMISSION_FIELDS.forEach((field) => {
+    if (field in body) {
+      const value = body[field];
+      if (value === null) {
+        payload[field] = null;
+      } else if (value === true || value === false) {
+        payload[field] = value;
+      } else if (typeof value === "string") {
+        if (value.toLowerCase() === "true") payload[field] = true;
+        if (value.toLowerCase() === "false") payload[field] = false;
+      }
+    }
+  });
+  return payload;
+}
+
+async function requireManageMembers(groupId, userId) {
+  const perm = await resolveGroupPermission({
+    groupId,
+    userId,
+    permission: "can_manage_members",
+  });
+  if (!perm.allowed) {
+    return { ok: false, error: "Insufficient permissions to manage members." };
+  }
+  return { ok: true };
+}
+
+export async function getGroupRolePermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const role = req.params.role;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !role) return res.status(400).json({ error: "groupId and role are required" });
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  try {
+    const result = await pool.query(
+      "SELECT * FROM group_role_permissions WHERE group_id = $1 AND role = $2",
+      [groupId, role]
+    );
+    return res.json(result.rows[0] || null);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function getGroupUserPermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const targetIdentifier = req.params.userId;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !targetIdentifier) {
+    return res.status(400).json({ error: "groupId and user identifier are required" });
+  }
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  try {
+    const targetUserId = await resolveUserIdFromIdentifier(targetIdentifier);
+    if (!targetUserId) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const result = await pool.query(
+      "SELECT * FROM group_user_permissions WHERE group_id = $1 AND user_id = $2",
+      [groupId, targetUserId]
+    );
+    return res.json(result.rows[0] || null);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function getGroupFileRolePermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const fileId = req.params.fileId;
+  const role = req.params.role;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !fileId || !role) {
+    return res.status(400).json({ error: "groupId, fileId, and role are required" });
+  }
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  try {
+    const result = await pool.query(
+      "SELECT * FROM group_file_role_permissions WHERE file_id = $1 AND role = $2",
+      [fileId, role]
+    );
+    return res.json(result.rows[0] || null);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function getGroupFileUserPermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const fileId = req.params.fileId;
+  const targetIdentifier = req.params.userId;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !fileId || !targetIdentifier) {
+    return res.status(400).json({ error: "groupId, fileId, and user identifier are required" });
+  }
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  try {
+    const targetUserId = await resolveUserIdFromIdentifier(targetIdentifier);
+    if (!targetUserId) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const result = await pool.query(
+      "SELECT * FROM group_file_user_permissions WHERE file_id = $1 AND user_id = $2",
+      [fileId, targetUserId]
+    );
+    return res.json(result.rows[0] || null);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function setGroupRolePermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const role = req.params.role;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !role) return res.status(400).json({ error: "groupId and role are required" });
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  const payload = sanitizePermissionBody(req.body || {});
+  if (Object.keys(payload).length === 0) {
+    return res.status(400).json({ error: "No permissions provided" });
+  }
+
+  try {
+    const fields = Object.keys(payload);
+    const sets = fields.map((field, index) => `${field} = $${index + 3}`);
+    const values = fields.map((field) => payload[field]);
+
+    const query = `
+      INSERT INTO group_role_permissions (group_id, role, ${fields.join(", ")})
+      VALUES ($1, $2, ${fields.map((_, idx) => `$${idx + 3}`).join(", ")})
+      ON CONFLICT (group_id, role)
+      DO UPDATE SET ${sets.join(", ")}
+      RETURNING *
+    `;
+
+    const result = await pool.query(query, [groupId, role, ...values]);
+    return res.json(result.rows[0]);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function setGroupUserPermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const targetIdentifier = req.params.userId;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !targetIdentifier) {
+    return res.status(400).json({ error: "groupId and user identifier are required" });
+  }
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  const payload = sanitizePermissionBody(req.body || {});
+  if (Object.keys(payload).length === 0) {
+    return res.status(400).json({ error: "No permissions provided" });
+  }
+
+  try {
+    const targetUserId = await resolveUserIdFromIdentifier(targetIdentifier);
+    if (!targetUserId) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const fields = Object.keys(payload);
+    const sets = fields.map((field, index) => `${field} = $${index + 3}`);
+    const values = fields.map((field) => payload[field]);
+
+    const query = `
+      INSERT INTO group_user_permissions (group_id, user_id, ${fields.join(", ")})
+      VALUES ($1, $2, ${fields.map((_, idx) => `$${idx + 3}`).join(", ")})
+      ON CONFLICT (group_id, user_id)
+      DO UPDATE SET ${sets.join(", ")}
+      RETURNING *
+    `;
+
+    const result = await pool.query(query, [groupId, targetUserId, ...values]);
+    return res.json(result.rows[0]);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function setGroupFileRolePermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const fileId = req.params.fileId;
+  const role = req.params.role;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !fileId || !role) {
+    return res.status(400).json({ error: "groupId, fileId, and role are required" });
+  }
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  const payload = sanitizePermissionBody(req.body || {});
+  const filePayload = {};
+  if ("can_view" in payload) filePayload.can_view = payload.can_view;
+  if ("can_overwrite" in payload) filePayload.can_overwrite = payload.can_overwrite;
+  if ("can_delete_file" in payload) filePayload.can_delete_file = payload.can_delete_file;
+  if (Object.keys(filePayload).length === 0) {
+    return res.status(400).json({ error: "No permissions provided" });
+  }
+
+  try {
+    const fields = Object.keys(filePayload);
+    const sets = fields.map((field, index) => `${field} = $${index + 3}`);
+    const values = fields.map((field) => filePayload[field]);
+
+    const query = `
+      INSERT INTO group_file_role_permissions (file_id, role, ${fields.join(", ")})
+      VALUES ($1, $2, ${fields.map((_, idx) => `$${idx + 3}`).join(", ")})
+      ON CONFLICT (file_id, role)
+      DO UPDATE SET ${sets.join(", ")}
+      RETURNING *
+    `;
+
+    const result = await pool.query(query, [fileId, role, ...values]);
+    return res.json(result.rows[0]);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function setGroupFileUserPermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+  const fileId = req.params.fileId;
+  const targetIdentifier = req.params.userId;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId || !fileId || !targetIdentifier) {
+    return res.status(400).json({ error: "groupId, fileId, and user identifier are required" });
+  }
+
+  const manage = await requireManageMembers(groupId, userId);
+  if (!manage.ok) return res.status(403).json({ error: manage.error });
+
+  const payload = sanitizePermissionBody(req.body || {});
+  const filePayload = {};
+  if ("can_view" in payload) filePayload.can_view = payload.can_view;
+  if ("can_overwrite" in payload) filePayload.can_overwrite = payload.can_overwrite;
+  if ("can_delete_file" in payload) filePayload.can_delete_file = payload.can_delete_file;
+  if (Object.keys(filePayload).length === 0) {
+    return res.status(400).json({ error: "No permissions provided" });
+  }
+
+  try {
+    const targetUserId = await resolveUserIdFromIdentifier(targetIdentifier);
+    if (!targetUserId) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const fields = Object.keys(filePayload);
+    const sets = fields.map((field, index) => `${field} = $${index + 3}`);
+    const values = fields.map((field) => filePayload[field]);
+
+    const query = `
+      INSERT INTO group_file_user_permissions (file_id, user_id, ${fields.join(", ")})
+      VALUES ($1, $2, ${fields.map((_, idx) => `$${idx + 3}`).join(", ")})
+      ON CONFLICT (file_id, user_id)
+      DO UPDATE SET ${sets.join(", ")}
+      RETURNING *
+    `;
+
+    const result = await pool.query(query, [fileId, targetUserId, ...values]);
+    return res.json(result.rows[0]);
   } catch (error) {
     return handleError(res, error);
   }
@@ -655,12 +1079,13 @@ export async function listGroupFiles(req, res) {
   if (!groupId) return res.status(400).json({ error: "groupId is required" });
 
   try {
-    const memberResult = await pool.query(
-      "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2",
-      [groupId, userId]
-    );
-    if (memberResult.rowCount === 0) {
-      return res.status(403).json({ error: "Not a member of this group" });
+    const viewPermission = await resolveGroupPermission({
+      groupId,
+      userId,
+      permission: "can_view",
+    });
+    if (!viewPermission.allowed) {
+      return res.status(403).json({ error: "Insufficient permissions to view group files." });
     }
 
     const result = await pool.query(
