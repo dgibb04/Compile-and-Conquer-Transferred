@@ -1,0 +1,10 @@
+{
+    "name": "compile-and-conquer",
+    "private": true,
+    "scripts": {
+        "dev:services": "docker compose up postgres signaling",
+        "dev:backend": "cd src/prototypes/backend && npm run dev",
+        "dev:frontend": "cd src/prototypes/peer-client && npm run dev",
+        "prod": "docker compose --profile production up"
+    }
+}
