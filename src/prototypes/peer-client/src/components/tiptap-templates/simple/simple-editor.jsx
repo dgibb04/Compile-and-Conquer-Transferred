@@ -184,6 +184,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
     const [groupFiles, setGroupFiles] = useState([])
     const [showGroupFiles, setShowGroupFiles] = useState(false)
     const [fileBusy, setFileBusy] = useState(false)
+    const [activePopup, setActivePopup] = useState(null)
     const [fileMeta, setFileMeta] = useState({
         courseId: "",
         projectId: "",
@@ -507,6 +508,17 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         }
     }, [isMobile, mobileView])
 
+    useEffect(() => {
+        if (!activePopup) return
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setActivePopup(null)
+            }
+        }
+        window.addEventListener("keydown", handleKeyDown)
+        return () => window.removeEventListener("keydown", handleKeyDown)
+    }, [activePopup])
+
     const headerTitle = title || `Editor • ${roomName}`
 
     return (
@@ -518,148 +530,211 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                         <h2 className="simple-editor-title">{headerTitle}</h2>
                         <p className="simple-editor-subtitle">Room: {roomName}</p>
                     </div>
-                    <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                    <div className="simple-editor-header-actions">
+                        <button
+                            className="simple-editor-leave"
+                            onClick={() => setActivePopup("file")}
+                            disabled={!editor}
+                        >
+                            File Ops
+                        </button>
+                        {isGroupSession && (
+                            <button
+                                className="simple-editor-leave"
+                                onClick={() => setActivePopup("metadata")}
+                            >
+                                Metadata
+                            </button>
+                        )}
                         <button className="simple-editor-leave" onClick={onLeave}>
                             Leave
                         </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={saveLocal}
-                            disabled={!editor}
-                        >
-                            Save Local
-                        </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={saveGroup}
-                            disabled={!editor || !isGroupSession || fileBusy}
-                        >
-                            Save Group
-                        </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={openLocalFile}
-                            disabled={!editor}
-                        >
-                            Open Local
-                        </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={() => {
-                                const next = !showGroupFiles
-                                setShowGroupFiles(next)
-                                if (next) void loadGroupFiles()
-                            }}
-                            disabled={!editor || !isGroupSession}
-                        >
-                            Open Group
-                        </button>
-                        <input
-                            ref={localFileInputRef}
-                            type="file"
-                            className="hidden"
-                            accept=".txt,.md,.html,.json"
-                            onChange={handleLocalFileChange}
-                        />
                     </div>
                 </div>
-                <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <p className="text-(--color-text) text-sm font-semibold">Save metadata</p>
-                        <span className="text-(--color-text-muted) text-xs">
-                            Applies to group uploads
-                        </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                            type="text"
-                            value={fileMeta.courseId}
-                            onChange={(e) =>
-                                setFileMeta((prev) => ({ ...prev, courseId: e.target.value }))
-                            }
-                            placeholder="Course ID"
-                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
-                        />
-                        <input
-                            type="text"
-                            value={fileMeta.projectId}
-                            onChange={(e) =>
-                                setFileMeta((prev) => ({ ...prev, projectId: e.target.value }))
-                            }
-                            placeholder="Project ID"
-                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
-                        />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            <input
-                                type="text"
-                                value={fileMeta.currentTag}
-                                onChange={(e) =>
-                                    setFileMeta((prev) => ({ ...prev, currentTag: e.target.value }))
-                                }
-                                placeholder="Add a tag"
-                                className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                        e.preventDefault()
-                                        handleAddTag()
-                                    }
-                                }}
-                            />
-                            <button
-                                type="button"
-                                onClick={handleAddTag}
-                                className="flex items-center justify-center rounded-lg h-9 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
-                            >
-                                Add tag
-                            </button>
-                        </div>
-                        {fileMeta.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                                {fileMeta.tags.map((tag) => (
-                                    <button
-                                        key={tag}
-                                        type="button"
-                                        onClick={() => handleRemoveTag(tag)}
-                                        className="flex items-center gap-2 rounded-full bg-(--color-bg-button) px-3 py-1 text-xs text-(--color-text)"
-                                    >
-                                        <span>{tag}</span>
-                                        <span className="text-(--color-text-muted)">×</span>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </div>
+                <input
+                    ref={localFileInputRef}
+                    type="file"
+                    className="hidden"
+                    accept=".txt,.md,.html,.json"
+                    onChange={handleLocalFileChange}
+                />
+                {/* Group Files Section */}
                 {showGroupFiles && isGroupSession && (
-                    <div className="flex flex-col gap-2 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
+                    <div className="flex flex-col gap-2 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm mx-4">
                         <div className="flex items-center justify-between">
                             <p className="text-(--color-text) text-sm font-semibold">Group Files</p>
                             <button
-                                className="text-(--color-text-muted) text-xs"
+                                className="text-(--color-text-muted) text-xs hover:text-(--color-text) transition-colors"
                                 onClick={() => setShowGroupFiles(false)}
                             >
-                                Close
+                                ✕ Close
                             </button>
                         </div>
                         {groupFiles.length === 0 ? (
                             <p className="text-(--color-text-muted) text-sm">No group files yet.</p>
                         ) : (
-                            <div className="flex flex-col gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                 {groupFiles.map((file) => (
                                     <button
                                         key={file.id}
                                         type="button"
                                         onClick={() => openGroupFile(file)}
-                                        className="flex items-center justify-between rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text) text-sm hover:bg-(--color-bg-button-hover)"
+                                        className="flex items-center justify-between rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text) text-sm hover:bg-(--color-bg-button-hover) transition-colors"
+                                        disabled={fileBusy}
                                     >
-                                        <span>{file.filename}</span>
-                                        <span className="text-xs text-(--color-text-muted)">Open</span>
+                                        <span className="truncate mr-2">{file.filename}</span>
+                                        <span className="text-xs text-(--color-text-muted) whitespace-nowrap">
+                                            {fileBusy ? 'Loading...' : 'Open'}
+                                        </span>
                                     </button>
                                 ))}
                             </div>
                         )}
+                    </div>
+                )}
+
+                {activePopup && (
+                    <div
+                        className="simple-editor-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        onClick={() => setActivePopup(null)}
+                    >
+                        <div
+                            className="simple-editor-modal-card"
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            <div className="simple-editor-modal-header">
+                                <div>
+                                    <p className="simple-editor-modal-title">
+                                        {activePopup === "file" ? "File Operations" : "Save Metadata"}
+                                    </p>
+                                    <p className="simple-editor-modal-subtitle">
+                                        {activePopup === "file"
+                                            ? "Save and open files"
+                                            : "Applies to group uploads"}
+                                    </p>
+                                </div>
+                                <button
+                                    className="simple-editor-modal-close"
+                                    onClick={() => setActivePopup(null)}
+                                >
+                                    Close
+                                </button>
+                            </div>
+
+                            {activePopup === "file" ? (
+                                <div className="simple-editor-modal-body">
+                                    <div className="file-operations-grid">
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={saveLocal}
+                                            disabled={!editor}
+                                            title="Download file to your device"
+                                        >
+                                            Save Local
+                                        </button>
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={saveGroup}
+                                            disabled={!editor || !isGroupSession || fileBusy}
+                                            title={!isGroupSession ? "Only available in group sessions" : "Save to group storage"}
+                                        >
+                                            {fileBusy ? "Saving..." : "Save Group"}
+                                        </button>
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={openLocalFile}
+                                            disabled={!editor}
+                                            title="Upload file from your device"
+                                        >
+                                            Open Local
+                                        </button>
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={() => {
+                                                const next = !showGroupFiles
+                                                setShowGroupFiles(next)
+                                                if (next) void loadGroupFiles()
+                                            }}
+                                            disabled={!editor || !isGroupSession}
+                                            title={!isGroupSession ? "Only available in group sessions" : "Browse group files"}
+                                        >
+                                            {showGroupFiles ? "Hide Group" : "Open Group"}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="simple-editor-modal-body">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                                        <input
+                                            type="text"
+                                            value={fileMeta.courseId}
+                                            onChange={(e) =>
+                                                setFileMeta((prev) => ({ ...prev, courseId: e.target.value }))
+                                            }
+                                            placeholder="Course ID"
+                                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                            aria-label="Course ID"
+                                        />
+                                        <input
+                                            type="text"
+                                            value={fileMeta.projectId}
+                                            onChange={(e) =>
+                                                setFileMeta((prev) => ({ ...prev, projectId: e.target.value }))
+                                            }
+                                            placeholder="Project ID"
+                                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                            aria-label="Project ID"
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-2">
+                                        <div className="flex flex-col sm:flex-row gap-2">
+                                            <input
+                                                type="text"
+                                                value={fileMeta.currentTag}
+                                                onChange={(e) =>
+                                                    setFileMeta((prev) => ({ ...prev, currentTag: e.target.value }))
+                                                }
+                                                placeholder="Add a tag"
+                                                className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter") {
+                                                        e.preventDefault()
+                                                        handleAddTag()
+                                                    }
+                                                }}
+                                                aria-label="New tag"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={handleAddTag}
+                                                disabled={!fileMeta.currentTag.trim()}
+                                                className="flex items-center justify-center rounded-lg h-9 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                Add tag
+                                            </button>
+                                        </div>
+                                        {fileMeta.tags.length > 0 && (
+                                            <div className="flex flex-wrap gap-2">
+                                                {fileMeta.tags.map((tag) => (
+                                                    <button
+                                                        key={tag}
+                                                        type="button"
+                                                        onClick={() => handleRemoveTag(tag)}
+                                                        className="flex items-center gap-2 rounded-full bg-(--color-bg-button) px-3 py-1 text-xs text-(--color-text) hover:bg-(--color-bg-button-hover) transition-colors"
+                                                        aria-label={`Remove tag: ${tag}`}
+                                                    >
+                                                        <span>{tag}</span>
+                                                        <span className="text-(--color-text-muted)">×</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 )}
 

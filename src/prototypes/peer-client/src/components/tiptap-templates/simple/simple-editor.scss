@@ -102,6 +102,14 @@ body,
   margin: 4px 0 0;
 }
 
+.simple-editor-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .simple-editor-leave {
   padding: 10px 14px;
   border-radius: 10px;
@@ -146,6 +154,91 @@ body,
   background: transparent;
 }
 
+.simple-editor-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 15, 20, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 50;
+  backdrop-filter: blur(4px);
+}
+
+.simple-editor-modal-card {
+  width: min(640px, 100%);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 18px 20px;
+}
+
+.simple-editor-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.simple-editor-modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.simple-editor-modal-subtitle {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin: 4px 0 0;
+}
+
+.simple-editor-modal-close {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-button);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.simple-editor-modal-close:hover {
+  background: var(--color-bg-button-hover);
+}
+
+.simple-editor-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Improved button grid for mobile */
+.file-operations-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media screen and (min-width: 640px) {
+  .file-operations-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .file-operations-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
 @media screen and (max-width: 640px) {
   .simple-editor-shell {
     margin: 0 12px;
@@ -156,6 +249,11 @@ body,
     align-items: flex-start;
   }
 
+  .simple-editor-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   .simple-editor-toolbar {
     position: sticky;
     top: 0;
@@ -163,5 +261,15 @@ body,
 
   .simple-editor-prose.tiptap.ProseMirror.simple-editor {
     padding: 18px 14px 30vh;
+  }
+
+  /* Make file operations grid more compact on mobile */
+  .file-operations-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.375rem;
+  }
+
+  .simple-editor-modal {
+    padding: 16px;
   }
 }
