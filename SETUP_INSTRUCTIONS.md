@@ -1,0 +1,27 @@
+## Set up local development environment
+
+### Requirements:
+- Docker Desktop [download here](https://www.docker.com/products/docker-desktop/)
+- Gmail account with app password
+    - Contact david for the test account if needed: dgibb3@uwo.ca
+
+### Steps:
+1. Copy env.example files into .env files (each in the same respective folder)
+    - First in the frontend: src/prototypes/peer-client/env.example
+    - Then in the backend: src/prototypes/backend/env.example
+    - Lastly in the project root: env.example
+    
+2. Fill in the same values in each .env file
+
+3. Run each service (from terminal here at the project root)
+    - npm run dev:services
+    - npm run dev:backend
+    - npm run dev:frontend
+    
+    
+### Notes:
+- That should be it
+- Might need to run ```npm install``` in:
+    - src/prototypes/peer-client
+    - src/prototypes/backend
+    - src/prototypes/signalling-server
