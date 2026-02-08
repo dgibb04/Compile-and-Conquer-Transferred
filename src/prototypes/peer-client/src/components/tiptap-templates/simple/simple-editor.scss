@@ -2,11 +2,7 @@
 
 body {
   --tt-toolbar-height: 44px;
-  --tt-theme-text: var(--tt-gray-light-900);
-
-  .dark & {
-    --tt-theme-text: var(--tt-gray-dark-900);
-  }
+  --tt-theme-text: var(--color-text);
 }
 
 body {
@@ -29,7 +25,7 @@ body,
 #root,
 #app {
   height: 100%;
-  background-color: var(--tt-bg-color);
+  background-color: var(--color-bg);
 }
 
 ::-webkit-scrollbar {
@@ -38,11 +34,11 @@ body,
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--tt-scrollbar-color) transparent;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--tt-scrollbar-color);
+  background-color: var(--color-border);
   border-radius: 9999px;
 }
 
@@ -58,7 +54,7 @@ body,
   width: 100%;
   min-height: calc(100vh - 65px);
   overflow: auto;
-  background: #f5f5f7;
+  background: var(--color-bg);
   display: flex;
   justify-content: center;
   padding: 20px 0 32px;
@@ -67,10 +63,10 @@ body,
 .simple-editor-shell {
   width: min(1100px, 100%);
   margin: 0 20px;
-  background: #fbfbfd;
-  border: 1px solid #e1e4ea;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -81,7 +77,7 @@ body,
   align-items: center;
   justify-content: space-between;
   padding: 18px 20px 10px;
-  border-bottom: 1px solid #e1e4ea;
+  border-bottom: 1px solid var(--color-border);
   gap: 12px;
 }
 
@@ -89,36 +85,36 @@ body,
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #6b7280;
+  color: var(--color-text-muted);
   margin: 0 0 4px;
 }
 
 .simple-editor-title {
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
   margin: 0;
 }
 
 .simple-editor-subtitle {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--color-text-muted);
   margin: 4px 0 0;
 }
 
 .simple-editor-leave {
   padding: 10px 14px;
   border-radius: 10px;
-  border: 1px solid #e1e4ea;
-  background: #fff;
-  color: #0f172a;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-button);
+  color: var(--color-text);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .simple-editor-leave:hover {
-  background: #f1f5f9;
+  background: var(--color-bg-button-hover);
 }
 
 .simple-editor-toolbar {
@@ -126,8 +122,9 @@ body,
   top: 0;
   z-index: 10;
   border-radius: 0;
-  border-bottom: 1px solid #e1e4ea;
+  border-bottom: 1px solid var(--color-border);
   padding: 10px 12px;
+  background: var(--color-bg);
 }
 
 .simple-editor-content {
