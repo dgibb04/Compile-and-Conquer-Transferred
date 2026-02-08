@@ -1,275 +1,279 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
 
 body {
-  --tt-toolbar-height: 44px;
-  --tt-theme-text: var(--color-text);
+    --tt-toolbar-height: 44px;
+    --tt-theme-text: var(--color-text);
 }
 
 body {
-  font-family: "Inter", sans-serif;
-  color: var(--tt-theme-text);
-  font-optical-sizing: auto;
-  font-weight: 400;
-  font-style: normal;
-  padding: 0;
-  overscroll-behavior-y: none;
+    font-family: "Inter", sans-serif;
+    color: var(--tt-theme-text);
+    font-optical-sizing: auto;
+    font-weight: 400;
+    font-style: normal;
+    padding: 0;
+    overscroll-behavior-y: none;
 }
 
 html,
 body {
-  overscroll-behavior-x: none;
+    overscroll-behavior-x: none;
 }
 
 html,
 body,
 #root,
 #app {
-  height: 100%;
-  background-color: var(--color-bg);
+    height: 100%;
+    background-color: var(--color-bg);
 }
 
 ::-webkit-scrollbar {
-  width: 0.25rem;
+    width: 0.25rem;
 }
 
 * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--color-border);
-  border-radius: 9999px;
+    background-color: var(--color-border);
+    border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+    background: transparent;
 }
 
 .tiptap.ProseMirror {
-  font-family: "DM Sans", sans-serif;
+    font-family: "DM Sans", sans-serif;
 }
 
 .simple-editor-wrapper {
-  width: 100%;
-  min-height: calc(100vh - 65px);
-  overflow: auto;
-  background: var(--color-bg);
-  display: flex;
-  justify-content: center;
-  padding: 20px 0 32px;
+    width: 100%;
+    min-height: calc(100vh - 65px);
+    overflow: auto;
+    background: var(--color-bg);
+    display: flex;
+    justify-content: center;
+    padding: 20px 0 32px;
 }
 
 .simple-editor-shell {
-  width: min(1100px, 100%);
-  margin: 0 20px;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+    position: relative;
+    width: min(1100px, calc(100% - 40px));
+    margin: 0 20px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .simple-editor-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 20px 10px;
-  border-bottom: 1px solid var(--color-border);
-  gap: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 10px;
+    border-bottom: 1px solid var(--color-border);
+    gap: 12px;
 }
 
 .simple-editor-kicker {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  margin: 0 0 4px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin: 0 0 4px;
 }
 
 .simple-editor-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
 }
 
 .simple-editor-subtitle {
-  font-size: 13px;
-  color: var(--color-text-muted);
-  margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    margin: 4px 0 0;
 }
 
 .simple-editor-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
 .simple-editor-leave {
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-button);
-  color: var(--color-text);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-button);
+    color: var(--color-text);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
 .simple-editor-leave:hover {
-  background: var(--color-bg-button-hover);
+    background: var(--color-bg-button-hover);
 }
 
 .simple-editor-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  border-radius: 0;
-  border-bottom: 1px solid var(--color-border);
-  padding: 10px 12px;
-  background: var(--color-bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-radius: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: 10px 12px;
+    background: var(--color-bg);
 }
 
 .simple-editor-content {
-  padding: 8px 16px 32px;
-  display: flex;
-  flex-direction: column;
+    padding: 8px 16px 32px;
+    display: flex;
+    flex-direction: column;
 }
 
 .simple-editor-prose {
-  max-width: 760px;
-  width: 100%;
-  margin: 0 auto;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
 }
 
 .simple-editor-prose.tiptap.ProseMirror.simple-editor {
-  flex: 1;
-  padding: 28px 24px 30vh;
-  min-height: 70vh;
-  background: transparent;
+    flex: 1;
+    padding: 28px 24px 30vh;
+    min-height: 70vh;
+    background: transparent;
 }
 
 .simple-editor-modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 15, 20, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  z-index: 50;
-  backdrop-filter: blur(4px);
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 15, 20, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 50;
+    backdrop-filter: blur(4px);
 }
 
 .simple-editor-modal-card {
-  width: min(640px, 100%);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 18px 18px 20px;
+    width: min(640px, 100%);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 18px 20px;
 }
 
 .simple-editor-modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
 }
 
 .simple-editor-modal-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
 }
 
 .simple-editor-modal-subtitle {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--color-text-muted);
+    margin: 4px 0 0;
 }
 
 .simple-editor-modal-close {
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-button);
-  color: var(--color-text);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-button);
+    color: var(--color-text);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
 .simple-editor-modal-close:hover {
-  background: var(--color-bg-button-hover);
+    background: var(--color-bg-button-hover);
 }
 
 .simple-editor-modal-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 /* Improved button grid for mobile */
 .file-operations-grid {
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: repeat(2, 1fr);
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(2, 1fr);
 }
 
 @media screen and (min-width: 640px) {
-  .file-operations-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+    .file-operations-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
 }
 
 @media screen and (min-width: 1024px) {
-  .file-operations-grid {
-    grid-template-columns: repeat(5, 1fr);
-  }
+    .file-operations-grid {
+        grid-template-columns: repeat(5, 1fr);
+    }
 }
 
 @media screen and (max-width: 640px) {
-  .simple-editor-shell {
-    margin: 0 12px;
-  }
+    
+    .simple-editor-shell {
+        margin: 0 12px;
+        /* Subtract the mobile margin (12px left + 12px right = 24px) */
+        width: min(1100px, calc(100% - 24px));
+    }
 
-  .simple-editor-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+    .simple-editor-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 
-  .simple-editor-header-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
+    .simple-editor-header-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
 
-  .simple-editor-toolbar {
-    position: sticky;
-    top: 0;
-  }
+    .simple-editor-toolbar {
+        position: sticky;
+        bottom: 0;
+    }
 
-  .simple-editor-prose.tiptap.ProseMirror.simple-editor {
-    padding: 18px 14px 30vh;
-  }
+    .simple-editor-prose.tiptap.ProseMirror.simple-editor {
+        padding: 18px 14px 30vh;
+    }
 
-  /* Make file operations grid more compact on mobile */
-  .file-operations-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.375rem;
-  }
+    /* Make file operations grid more compact on mobile */
+    .file-operations-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.375rem;
+    }
 
-  .simple-editor-modal {
-    padding: 16px;
-  }
+    .simple-editor-modal {
+        padding: 16px;
+    }
 }

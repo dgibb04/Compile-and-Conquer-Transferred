@@ -532,7 +532,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                     </div>
                     <div className="simple-editor-header-actions">
                         <button
-                            className="simple-editor-leave"
+                            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
                             onClick={() => setActivePopup("file")}
                             disabled={!editor}
                         >
@@ -540,13 +540,13 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                         </button>
                         {isGroupSession && (
                             <button
-                                className="simple-editor-leave"
+                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors ml-2"
                                 onClick={() => setActivePopup("metadata")}
                             >
                                 Metadata
                             </button>
                         )}
-                        <button className="simple-editor-leave" onClick={onLeave}>
+                        <button className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors ml-2" onClick={onLeave}>
                             Leave
                         </button>
                     </div>
