@@ -18,9 +18,26 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     const [channel, ...omit] = args
     return ipcRenderer.invoke(channel, ...omit)
   },
-
   // You can expose other APTs you need here.
   // ...
-})
+});
+
+contextBridge.exposeInMainWorld("ccLocal", {
+  db: {
+    listLocalFiles: () => ipcRenderer.invoke("db:localFiles:list"),
+    getLocalFile: (filePath) => ipcRenderer.invoke("db:localFiles:get", filePath),
+    addTransferQueue: (payload) =>
+      ipcRenderer.invoke("db:transferQueue:add", payload),
+  },
+  files: {
+    readText: (relativePath) =>
+      ipcRenderer.invoke("files:readText", relativePath),
+    readBuffer: (relativePath) =>
+      ipcRenderer.invoke("files:readBuffer", relativePath),
+    stat: (relativePath) => ipcRenderer.invoke("files:stat", relativePath),
+  },
+});
+
+
 
 

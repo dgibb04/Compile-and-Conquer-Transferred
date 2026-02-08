@@ -1,39 +1,75 @@
-import { defineConfig } from 'vite'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import electron from 'vite-plugin-electron/simple'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from "vite";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const __dirname = fileURLToPath(new URL('.', import.meta.url))
+import electron from "vite-plugin-electron/simple";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
-// https://vitejs.dev/config/
+const __dirname = fileURLToPath(new URL(".", import.meta.url));
+
 export default defineConfig({
-    plugins: [
-        react(),
-        tailwindcss(),
-        electron({
-            main: {
-                // Shortcut of `build.lib.entry`.
-                entry: 'electron/main.js',
+  plugins: [
+    react(),
+    tailwindcss(),
+
+    electron({
+      main: {
+        entry: "electron/main.js",
+        vite: {
+          build: {
+            outDir: "dist-electron",
+            emptyOutDir: true,
+            rollupOptions: {
+              external: [
+                "electron",
+
+                // native module (CRITICAL)
+                "better-sqlite3",
+
+                // native module loaders (CRITICAL)
+                "bindings",
+                "node-gyp-build",
+                "file-uri-to-path",
+
+                // keep node builtins external
+                "node:fs",
+                "node:path",
+                "node:crypto",
+                "node:os",
+              ],
+              output: {
+                format: "es",
+              },
             },
-            preload: {
-                // Shortcut of `build.rollupOptions.input`.
-                // Preload scripts may contain Web assets, so use the `build.rollupOptions.input` instead `build.lib.entry`.
-                input: path.join(__dirname, 'electron/preload.js'),
-            },
-            // Ployfill the Electron and Node.js API for Renderer process.
-            // If you want use Node.js in Renderer process, the `nodeIntegration` needs to be enabled in the Main process.
-            // See 👉 https://github.com/electron-vite/vite-plugin-electron-renderer
-            renderer: process.env.NODE_ENV === 'test'
-                // https://github.com/electron-vite/vite-plugin-electron-renderer/issues/78#issuecomment-2053600808
-                ? undefined
-                : {},
-        }),
-    ],
-    resolve: {
-        alias: {
-            '@': path.resolve(__dirname, './src'),
+          },
         },
+      },
+
+      preload: {
+        input: path.join(__dirname, "electron/preload.js"),
+        vite: {
+          build: {
+            rollupOptions: {
+              external: ["electron"],
+              output: {
+                format: "es",
+              },
+            },
+          },
+        },
+      },
+
+      renderer:
+        process.env.NODE_ENV === "test"
+          ? undefined
+          : {},
+    }),
+  ],
+
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
     },
-})
+  },
+});
