@@ -78,6 +78,9 @@ import "@/components/tiptap-templates/simple/simple-editor.scss"
 import { ActiveUsersDropdown } from "../../ActiveUsersDropdown"
 
 const signalingUrl = import.meta.env.VITE_SIGNALING_URL || "ws://localhost:4444"
+const turnUrl = import.meta.env.VITE_TURN_URL
+const turnUsername = import.meta.env.VITE_TURN_UN
+const turnPassword = import.meta.env.VITE_TURN_PW
 
 const MainToolbarContent = ({
     onHighlighterClick,
@@ -416,9 +419,9 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                             urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
                         },
                         {
-                            urls: 'turn:152.42.146.59:3478',
-                            username: 'admin',
-                            credential: 'password123'
+                            urls: turnUrl,
+                            username: turnUsername,
+                            credential: turnPassword
                         }
                     ]
                 }
@@ -526,9 +529,8 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             <div className="simple-editor-shell">
                 <div className="simple-editor-header">
                     <div>
-                        <p className="simple-editor-kicker">Collaborative Editor</p>
+                        <p className="simple-editor-kicker">Collaborative Editor - Room: {roomName}</p>
                         <h2 className="simple-editor-title">{headerTitle}</h2>
-                        <p className="simple-editor-subtitle">Room: {roomName}</p>
                     </div>
                     <div className="simple-editor-header-actions">
                         <button
@@ -739,7 +741,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                 )}
 
                 <EditorContext.Provider value={{ editor }}>
-                    <Toolbar ref={toolbarRef} className="simple-editor-toolbar shadow bg-white">
+                    <Toolbar ref={toolbarRef} className="simple-editor-toolbar">
                         {mobileView === "main" ? (
                             <MainToolbarContent
                                 onHighlighterClick={() => setMobileView("highlighter")}
