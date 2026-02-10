@@ -760,7 +760,14 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                     </Toolbar>
 
                     {editor && (
-                        <div className="simple-editor-content">
+                        <div 
+                            className="simple-editor-content"
+                            onClick={() => {
+                                if (editor && !editor.isFocused) {
+                                    editor.commands.focus()
+                                }
+                            }}
+                        >
                             <EditorContent editor={editor} className="simple-editor-prose" />
                         </div>
                     )}

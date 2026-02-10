@@ -140,18 +140,23 @@ body,
     flex-direction: column;
     flex: 1;
     overflow-y: auto;
+    cursor: text;
 }
 
 .simple-editor-prose {
     max-width: 760px;
     width: 100%;
     margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
 }
 
-.simple-editor-prose.tiptap.ProseMirror.simple-editor {
+.simple-editor-prose .tiptap.ProseMirror {
     flex: 1;
-    padding: 28px 24px 30vh;
-    min-height: 70vh;
+    padding: 28px 24px 40vh;
+    min-height: 100%;
+    outline: none;
     background: transparent;
 }
 
