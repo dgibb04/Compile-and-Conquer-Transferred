@@ -132,13 +132,13 @@ export default function Header() {
                     >
                         Public Editor
                     </button>
-                    <button
+                    {/*<button
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("groups")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "groups" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Groups
-                    </button>
+                    </button>*/}
                     <button
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("help")}
@@ -293,7 +293,7 @@ export default function Header() {
 
             {/* Mobile dropdown */}
             {menuOpen && (
-                <div ref={menuRef} className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
+                <div ref={menuRef} className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-b border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
                     {isLoggedIn && (
                         <div className="flex items-center gap-3 px-1 py-2">
                             <div className="w-9 h-9 rounded-full bg-(--color-bg-button) text-(--color-text) font-semibold flex items-center justify-center uppercase">
