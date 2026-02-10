@@ -529,7 +529,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             <div className="simple-editor-shell">
                 <div className="simple-editor-header">
                     <div>
-                        <p className="simple-editor-kicker">Collaborative Editor - Room: {roomName}</p>
+                        {/*<p className="simple-editor-kicker">Collaborative Editor - Room: {roomName}</p>*/}
                         <h2 className="simple-editor-title">{headerTitle}</h2>
                     </div>
                     <div className="simple-editor-header-actions">
