@@ -1,5 +1,18 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
 
+:root {
+    --tt-editor-bg: #f1f5f9;
+    --tt-page-bg: #ffffff;
+    --tt-page-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+:root[class~="dark"],
+:root[class~="new-dark"] {
+    --tt-editor-bg: #0f172a;
+    --tt-page-bg: #1e293b;
+    --tt-page-shadow: none;
+}
+
 body {
     --tt-toolbar-height: 44px;
     --tt-header-height: 77px;
@@ -135,26 +148,30 @@ body,
 }
 
 .simple-editor-content {
-    padding: 8px 16px 32px;
+    padding: 32px 16px;
     display: flex;
     flex-direction: column;
     flex: 1;
     overflow-y: auto;
     cursor: text;
+    background-color: var(--tt-editor-bg);
 }
 
 .simple-editor-prose {
-    max-width: 760px;
+    max-width: 816px; /* 760px content + padding approximation */
     width: 100%;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     flex: 1;
+    background-color: var(--tt-page-bg);
+    box-shadow: var(--tt-page-shadow);
+    min-height: 100%;
 }
 
 .simple-editor-prose .tiptap.ProseMirror {
     flex: 1;
-    padding: 28px 24px 40vh;
+    padding: 48px 56px 40vh;
     min-height: 100%;
     outline: none;
     background: transparent;
@@ -267,10 +284,21 @@ body,
         z-index: 20;
         border-radius: 0;
         border-top: 1px solid var(--color-border);
+        padding: 8px;
     }
 
-    .simple-editor-prose.tiptap.ProseMirror.simple-editor {
-        padding: 18px 14px 30vh;
+    .simple-editor-content {
+        padding: 0;
+        background-color: var(--tt-page-bg);
+    }
+
+    .simple-editor-prose {
+        box-shadow: none;
+        max-width: 100%;
+    }
+
+    .simple-editor-prose .tiptap.ProseMirror {
+        padding: 18px 14px 100px;
     }
 
     /* Make file operations grid more compact on mobile */
