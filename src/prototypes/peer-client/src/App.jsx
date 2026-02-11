@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Header from "./components/Header";
 import MainPage from "./components/pages/MainPage";
 import LoginPage from "./components/pages/LoginPage";
@@ -15,7 +16,7 @@ import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 import CollaborativeEditor from "./components/pages/CollaborativeEditor";
 
 const PageRouter = () => {
-    const { currentPage, isLoggedIn, userRole } = useNavigation();
+    const { currentPage, isLoggedIn, userRole, navigateTo, isAuthChecking } = useNavigation();
 
     const pages = {
         home: {
@@ -89,7 +90,19 @@ const PageRouter = () => {
     };
 
     const page = pages[currentPage] || pages.home;
-    return canAccess(page.auth) ? page.component : <LoginPage />;
+    const hasAccess = canAccess(page.auth);
+
+    useEffect(() => {
+        if (!isAuthChecking && !hasAccess && currentPage !== "login") {
+            navigateTo("login");
+        }
+    }, [isAuthChecking, hasAccess, currentPage, navigateTo]);
+
+    if (isAuthChecking) {
+        return null;
+    }
+
+    return hasAccess ? page.component : <LoginPage />;
 };
 function AppInner() {
     useBackendAuth();

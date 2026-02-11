@@ -9,6 +9,7 @@ export const NavigationProvider = ({ children }) => {
     
     
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [isAuthChecking, setIsAuthChecking] = useState(true);
     const [userRole, setUserRole] = useState("public");
     const [currentUser, setCurrentUser] = useState(null);
     const [editorSession, setEditorSession] = useState(null);
@@ -62,6 +63,8 @@ export const NavigationProvider = ({ children }) => {
                 currentParams,
                 isLoggedIn,
                 setIsLoggedIn,
+                isAuthChecking,
+                setIsAuthChecking,
                 userRole,
                 setUserRole,
                 currentUser,
