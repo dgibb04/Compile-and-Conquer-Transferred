@@ -194,6 +194,13 @@ export default function Header() {
                         Groups
                     </button>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleNavClick("help")}
+                        className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "help" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
+                    >
+                        Support
+                    </button>
+                    <button
                         className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => navigateTo("upload")}
@@ -203,6 +210,7 @@ export default function Header() {
                 </>
             ) : (
                 <>
+                    {/*
                     <button
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("editor")}
@@ -210,13 +218,20 @@ export default function Header() {
                     >
                         Public Editor
                     </button>
-                    {/*<button
+                    <button
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("groups")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "groups" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Groups
                     </button>*/}
+                    <button
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleNavClick("register")}
+                        className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "groups" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
+                    >
+                        Register
+                    </button>
                     <button
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("help")}

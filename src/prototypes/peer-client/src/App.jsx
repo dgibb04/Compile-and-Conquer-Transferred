@@ -9,8 +9,6 @@ import DownloadPage from "./components/pages/DownloadPage";
 import UploadPage from "./components/pages/UploadPageEnhanced";
 import GroupsPage from "./components/pages/GroupsPage";
 import GroupInviteAccept from "./components/pages/GroupInviteAccept";
-import TestPage from "./components/pages/TestPage";
-import { GROUP_ROUTES } from "./constants/routes";
 import { useBackendAuth } from "./api/useBackendAuth";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
@@ -44,11 +42,6 @@ const PageRouter = () => {
             path: "download",
             auth: "public",
             component: <DownloadPage />,
-        },
-        files: {
-            path: "files",
-            auth: "user",
-            component: <MyFilesPage />,
         },
         shared: {
             path: "shared",
