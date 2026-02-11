@@ -467,6 +467,15 @@ export default function GroupsPage({ initialView = "list" }) {
   };
 
   const startGroupEditor = (group) => {
+    // If it's a confirmed backend group, use the URL param to let the editor fetch fresh data.
+    // This allows deep linking and "Open in new tab".
+    if (group.source === "backend") {
+        setEditorSession(null);
+        navigateTo(`editor?groupId=${group.id}`);
+        return;
+    }
+
+    // If it's a test group, use a room with the same name
     const displayName = getDisplayName(currentUser);
     setEditorSession({
       room: group.id,

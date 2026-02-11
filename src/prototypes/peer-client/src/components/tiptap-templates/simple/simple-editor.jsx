@@ -89,6 +89,8 @@ const MainToolbarContent = ({
     peers,
     onLeave,
     providerRef,
+    onSave,
+    editor,
 }) => {
     return (
         <>
@@ -176,7 +178,7 @@ const MobileToolbarContent = ({
     </>
 )
 
-export function SimpleEditor({ roomName, userName, userColor, onLeave, title, groupId }) {
+export function SimpleEditor({ roomName, userName, userColor, onLeave, title, groupId, initialContent }) {
     const isMobile = useIsBreakpoint()
     const [mobileView, setMobileView] = useState("main")
     const toolbarRef = useRef(null)
@@ -522,6 +524,12 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         return () => window.removeEventListener("keydown", handleKeyDown)
     }, [activePopup])
 
+    useEffect(() => {
+        if (editor && initialContent) {
+            editor.commands.setContent(initialContent)
+        }
+    }, [editor, initialContent])
+
     const headerTitle = title || `Editor • ${roomName}`
 
     return (
@@ -752,6 +760,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                                 peers={peers}
                                 onLeave={onLeave}
                                 providerRef={providerRef}
+                                editor={editor}
                             />
                         ) : (
                             <MobileToolbarContent
