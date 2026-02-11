@@ -2,6 +2,92 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigation } from "../context/NavigationContext";
 import { GROUP_ROUTES } from "../constants/routes";
 
+function UserDropdown({ user, onLogout, showName = true, isMobile = false }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const menuRef = useRef(null);
+    const toggleRef = useRef(null);
+
+    const displayName = user?.full_name || user?.name || user?.email || "User";
+    const userInitial = displayName?.charAt(0)?.toUpperCase() || "?";
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!isOpen) return;
+            // If clicked toggle button, ignore (it handles its own click)
+            if (toggleRef.current?.contains(event.target)) {
+                return;
+            }
+            // If clicked inside menu, ignore (unless we want to close on selection, handled by handlers)
+            if (menuRef.current?.contains(event.target)) {
+                return;
+            }
+            setIsOpen(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, [isOpen]);
+
+    return (
+        <div className={isMobile ? "static" : "relative"}>
+            <button
+                ref={toggleRef}
+                onClick={() => setIsOpen(!isOpen)}
+                onMouseDown={(e) => e.preventDefault()}
+                className="flex items-center gap-2 p-1 pr-2 rounded-lg hover:bg-(--color-bg-button-hover) transition-colors border border-transparent hover:border-(--color-border-muted)"
+            >
+                <div className="w-8 h-8 rounded-full bg-(--color-bg-button) text-(--color-text) font-semibold flex items-center justify-center uppercase border border-(--color-border-muted)">
+                    {userInitial}
+                </div>
+                {showName && (
+                   <p className="text-(--color-text) text-sm font-semibold max-w-[150px] truncate">{displayName}</p>
+                )}
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    height="18" 
+                    viewBox="0 -960 960 960" 
+                    width="18" 
+                    fill="currentColor"
+                    className={`text-(--color-text-muted) transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                >
+                    <path d="M480-360 280-560h400L480-360Z"/>
+                </svg>
+            </button>
+            
+            {isOpen && (
+                <div 
+                    ref={menuRef} 
+                    className={
+                        isMobile 
+                        ? "absolute left-0 top-full w-full bg-(--color-bg) border-t border-b border-(--color-border-muted) shadow-lg z-50 flex flex-col py-2"
+                        : "absolute right-0 top-full mt-2 w-56 bg-(--color-bg) border border-(--color-border-muted) rounded-lg shadow-xl py-1 z-50"
+                    }
+                >
+                    <div className={`${isMobile ? "px-5" : "px-4"} py-3 ${isMobile ? "" : "border-b border-(--color-border-muted)"}`}>
+                        <p className="text-xs text-(--color-text-muted)">Signed in as</p>
+                        <p className="text-sm font-bold text-(--color-text) truncate">{displayName}</p>
+                    </div>
+                    <button
+                         onClick={() => {
+                             onLogout();
+                             setIsOpen(false);
+                         }}
+                         className={`w-full text-left font-medium text-(--color-text) hover:bg-(--color-bg-button-hover) flex items-center gap-2 transition-colors ${
+                             isMobile 
+                             ? "px-5 py-3 text-base border-t border-(--color-border-muted)" 
+                             : "px-4 py-2 text-sm"
+                         }`}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor">
+                           <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/>
+                        </svg>
+                        Sign out
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function Header() {
     const getInitialTheme = () => {
         if (typeof window === "undefined") return false;
@@ -17,14 +103,6 @@ export default function Header() {
     const menuRef = useRef(null);
     const { navigateTo, currentPage, isLoggedIn, setIsLoggedIn, currentUser, setCurrentUser } = useNavigation();
     const toggleRef = useRef(null);
-
-    const displayName =
-        currentUser?.full_name ||
-        currentUser?.name ||
-        currentUser?.email ||
-        "Signed in user";
-
-    const userInitial = displayName?.charAt(0)?.toUpperCase() || "?";
 
     // For mobile / small devices: if menu is open and click is outside menu, close it
     useEffect(() => {
@@ -95,25 +173,36 @@ export default function Header() {
             {isLoggedIn ? (
                 <>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("myfiles")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "myfiles" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         My Files
                     </button>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("sharedfiles")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "sharedfiles" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Shared Files
                     </button>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick(GROUP_ROUTES.list)}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === GROUP_ROUTES.list ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Groups
                     </button>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleNavClick("help")}
+                        className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "help" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
+                    >
+                        Support
+                    </button>
+                    <button
                         className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => navigateTo("upload")}
                      >
                         Upload
@@ -121,19 +210,30 @@ export default function Header() {
                 </>
             ) : (
                 <>
+                    {/*
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("editor")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "features" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Public Editor
                     </button>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("groups")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "groups" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
                         Groups
+                    </button>*/}
+                    <button
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleNavClick("register")}
+                        className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "groups" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
+                    >
+                        Register
                     </button>
                     <button
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("help")}
                         className={`text-sm font-medium p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors ${currentPage === "help" ? "font-bold" : ""} ${isMobile ? "px-3 py-2" : ""}`}
                     >
@@ -148,6 +248,7 @@ export default function Header() {
         <header className="sticky top-0 z-50 bg-(--color-bg) border-b border-(--color-border-muted) px-4 md:px-10 py-3 flex items-center justify-between">
             {/* Logo */}
             <button
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => navigateTo("home")}
                 className="
                     flex items-center gap-4
@@ -178,6 +279,7 @@ export default function Header() {
             <div className="hidden md:flex items-center gap-4">
                 {/* Dark toggle always leftmost */}
                 <button
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={toggleDark}
                     className="p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors"
                     aria-label="Toggle dark mode"
@@ -189,15 +291,7 @@ export default function Header() {
 
                 <div className="flex items-center gap-2">
                     {isLoggedIn && (
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--color-bg-button) text-left">
-                            <div className="w-9 h-9 rounded-full bg-(--color-bg) text-(--color-text) font-semibold flex items-center justify-center uppercase">
-                                {userInitial}
-                            </div>
-                            <div className="leading-tight">
-                                <p className="text-(--color-text-muted) text-xs">Logged in as</p>
-                                <p className="text-(--color-text) text-sm font-semibold">{displayName}</p>
-                            </div>
-                        </div>
+                        <UserDropdown user={currentUser} onLogout={handleLogout} showName={true} />
                     )}
 
                     {/* Public user buttons */}
@@ -205,27 +299,19 @@ export default function Header() {
                         <div className="flex gap-2">
                             <button
                                 onClick={() => navigateTo("download")}
+                                onMouseDown={(e) => e.preventDefault()}
                                 className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
                             >
                                 Download
                             </button>
                             <button
                                 className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                                onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => navigateTo("login")}
                             >
                                 Login
                             </button>
                         </div>
-                    )}
-
-                    {/* Logged-in user logout */}
-                    {isLoggedIn && (
-                        <button
-                            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
-                            onClick={handleLogout}
-                        >
-                            Logout
-                        </button>
                     )}
                 </div>
 
@@ -235,6 +321,7 @@ export default function Header() {
             <div className="md:hidden flex items-center gap-2">
                 {/* Dark toggle always leftmost */}
                 <button
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={toggleDark}
                     className="p-2 h-10 rounded-md hover:bg-(--color-bg-button-hover) transition-colors"
                     aria-label="Toggle dark mode"
@@ -242,10 +329,15 @@ export default function Header() {
                     {isDark ? <LightIcon /> : <DarkIcon />}
                 </button>
 
+                {isLoggedIn && (
+                     <UserDropdown user={currentUser} onLogout={handleLogout} showName={false} isMobile={true} />
+                )}
+
                 {/* Login always visible */}
                 {!isLoggedIn && (
                     <button
                         className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleNavClick("login")}
                     >
                         Login
@@ -255,6 +347,7 @@ export default function Header() {
                 {/* Hamburger */}
                 <button
                     ref={toggleRef}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setMenuOpen(!menuOpen)}
                     className="p-2 rounded-md hover:bg-(--color-bg-button-hover) transition-colors"
                     aria-label="Toggle menu"
@@ -278,18 +371,7 @@ export default function Header() {
 
             {/* Mobile dropdown */}
             {menuOpen && (
-                <div ref={menuRef} className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
-                    {isLoggedIn && (
-                        <div className="flex items-center gap-3 px-1 py-2">
-                            <div className="w-9 h-9 rounded-full bg-(--color-bg-button) text-(--color-text) font-semibold flex items-center justify-center uppercase">
-                                {userInitial}
-                            </div>
-                            <div className="leading-tight">
-                                <p className="text-(--color-text-muted) text-xs">Logged in as</p>
-                                <p className="text-(--color-text) text-sm font-semibold">{displayName}</p>
-                            </div>
-                        </div>
-                    )}
+                <div ref={menuRef} className="absolute top-full left-0 w-full bg-(--color-bg) border-t border-b border-(--color-border-muted) md:hidden flex flex-col px-4 py-2 shadow-lg">
                     <NavLinks isMobile />
                     {!isLoggedIn && (
                         <button
@@ -300,14 +382,6 @@ export default function Header() {
                             }}
                         >
                             Download
-                        </button>
-                    )}
-                    {isLoggedIn && (
-                        <button
-                            className="flex items-center justify-center rounded-lg h-10 px-4 mt-2 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
-                            onClick={handleLogout}
-                        >
-                            Logout
                         </button>
                     )}
                 </div>

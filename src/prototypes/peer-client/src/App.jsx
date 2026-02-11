@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Header from "./components/Header";
 import MainPage from "./components/pages/MainPage";
 import LoginPage from "./components/pages/LoginPage";
@@ -9,15 +10,13 @@ import DownloadPage from "./components/pages/DownloadPage";
 import UploadPage from "./components/pages/UploadPageEnhanced";
 import GroupsPage from "./components/pages/GroupsPage";
 import GroupInviteAccept from "./components/pages/GroupInviteAccept";
-import TestPage from "./components/pages/TestPage";
-import { GROUP_ROUTES } from "./constants/routes";
 import { useBackendAuth } from "./api/useBackendAuth";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 import CollaborativeEditor from "./components/pages/CollaborativeEditor";
 
 const PageRouter = () => {
-    const { currentPage, isLoggedIn, userRole } = useNavigation();
+    const { currentPage, isLoggedIn, userRole, navigateTo, isAuthChecking } = useNavigation();
 
     const pages = {
         home: {
@@ -44,11 +43,6 @@ const PageRouter = () => {
             path: "download",
             auth: "public",
             component: <DownloadPage />,
-        },
-        files: {
-            path: "files",
-            auth: "user",
-            component: <MyFilesPage />,
         },
         shared: {
             path: "shared",
@@ -96,7 +90,19 @@ const PageRouter = () => {
     };
 
     const page = pages[currentPage] || pages.home;
-    return canAccess(page.auth) ? page.component : <LoginPage />;
+    const hasAccess = canAccess(page.auth);
+
+    useEffect(() => {
+        if (!isAuthChecking && !hasAccess && currentPage !== "login") {
+            navigateTo("login");
+        }
+    }, [isAuthChecking, hasAccess, currentPage, navigateTo]);
+
+    if (isAuthChecking) {
+        return null;
+    }
+
+    return hasAccess ? page.component : <LoginPage />;
 };
 function AppInner() {
     useBackendAuth();

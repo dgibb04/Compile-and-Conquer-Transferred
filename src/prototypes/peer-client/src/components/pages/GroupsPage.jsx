@@ -265,25 +265,32 @@ export default function GroupsPage({ initialView = "list" }) {
     try {
       const mine = await fetchMyGroups();
       const mapped = mine.map(mapBackendGroup);
-      setGroups(mapped);
+      const hasBackendGroups = groups.some((group) => group.source === "backend");
+      const shouldApplyBackend = mapped.length > 0 || hasBackendGroups;
+      const nextGroups = shouldApplyBackend ? mapped : groups;
+
+      if (shouldApplyBackend) {
+        setGroups(mapped);
+      }
+
       setAdvertisedRooms(
-        mapped
+        nextGroups
           .filter((g) => g.is_public && !g.password_protected)
           .map((g) => ({
             id: g.id,
             name: g.name,
           }))
       );
-      if (mapped.length && !mapped.some((g) => g.id === selectedGroupId)) {
-        setSelectedGroupId(mapped[0].id);
-        void loadMembers(mapped[0].id);
+      if (nextGroups.length && !nextGroups.some((g) => g.id === selectedGroupId)) {
+        setSelectedGroupId(nextGroups[0].id);
+        void loadMembers(nextGroups[0].id);
       } else if (selectedGroupId) {
         void loadMembers(selectedGroupId);
       }
     } catch (err) {
       console.error("Failed to refresh groups:", err);
     }
-  }, [selectedGroupId]);
+  }, [groups, selectedGroupId]);
 
   useEffect(() => {
     const name = getDisplayName(currentUser);
@@ -460,6 +467,15 @@ export default function GroupsPage({ initialView = "list" }) {
   };
 
   const startGroupEditor = (group) => {
+    // If it's a confirmed backend group, use the URL param to let the editor fetch fresh data.
+    // This allows deep linking and "Open in new tab".
+    if (group.source === "backend") {
+        setEditorSession(null);
+        navigateTo(`editor?groupId=${group.id}`);
+        return;
+    }
+
+    // If it's a test group, use a room with the same name
     const displayName = getDisplayName(currentUser);
     setEditorSession({
       room: group.id,

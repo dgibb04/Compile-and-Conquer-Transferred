@@ -194,7 +194,7 @@ export default function SharedFilesPage() {
                         )}
 
                         <div className="px-4 py-3 @container">
-                            <div className="flex overflow-hidden rounded-lg border border-(--color-border) bg-(--color-bg)">
+                            <div className="flex overflow-x-auto rounded-lg border border-(--color-border) bg-(--color-bg)">
                                 <table className="flex-1">
                                     <thead>
                                         <tr className="bg-(--color-bg)">
@@ -273,20 +273,6 @@ export default function SharedFilesPage() {
                                     </tbody>
                                 </table>
                             </div>
-                            <style>
-                                {`
-                                    @container(max-width:120px){.table-shared-column-120{display: none;}}
-                                    @container(max-width:300px){.table-shared-column-300{display: none;}}
-                                    @container(max-width:240px){.table-shared-column-240{display: none;}}
-                                    @container(max-width:360px){.table-shared-column-360{display: none;}}
-                                    @container(max-width:420px){.table-shared-column-420{display: none;}}
-                                    @container(max-width:480px){.table-shared-column-480{display: none;}}
-                                    @container(max-width:660px){.table-shared-column-660{display: none;}}
-                                    @container(max-width:720px){.table-shared-column-720{display: none;}}
-                                    @container(max-width:780px){.table-shared-column-780{display: none;}}
-                                    @container(max-width:840px){.table-shared-column-840{display: none;}}
-                                `}
-                            </style>
                         </div>
                     </div>
                 </div>

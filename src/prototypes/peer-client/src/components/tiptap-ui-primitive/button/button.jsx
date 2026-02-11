@@ -39,11 +39,18 @@ export const Button = forwardRef((
     showTooltip = true,
     shortcutKeys,
     "aria-label": ariaLabel,
+    onMouseDown,
     ...props
   },
   ref
 ) => {
   const shortcuts = useMemo(() => parseShortcutKeys({ shortcutKeys }), [shortcutKeys])
+
+  const handleMouseDown = (e) => {
+    // Prevent the button from taking focus, so the editor stays focused
+    e.preventDefault()
+    onMouseDown?.(e)
+  }
 
   if (!tooltip || !showTooltip) {
     return (
@@ -51,6 +58,7 @@ export const Button = forwardRef((
         className={cn("tiptap-button", className)}
         ref={ref}
         aria-label={ariaLabel}
+        onMouseDown={handleMouseDown}
         {...props}>
         {children}
       </button>
@@ -63,6 +71,7 @@ export const Button = forwardRef((
         className={cn("tiptap-button", className)}
         ref={ref}
         aria-label={ariaLabel}
+        onMouseDown={handleMouseDown}
         {...props}>
         {children}
       </TooltipTrigger>
