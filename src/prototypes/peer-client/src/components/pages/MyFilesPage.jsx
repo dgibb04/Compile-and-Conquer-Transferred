@@ -226,7 +226,7 @@ export default function MyFilesPage() {
                         )}
 
                         <div className="px-4 py-3 @container">
-                            <div className="flex overflow-hidden rounded-lg border border-(--color-border) bg-(--color-bg)">
+                            <div className="flex overflow-x-auto rounded-lg border border-(--color-border) bg-(--color-bg)">
                                 <table className="flex-1">
                                     <thead>
                                         <tr className="bg-(--color-bg)">
@@ -312,20 +312,6 @@ export default function MyFilesPage() {
                                     </tbody>
                                 </table>
                             </div>
-                            <style>
-                                {`
-                                    @container(max-width:120px){.table-myfiles-column-120{display: none;}}
-                                    @container(max-width:240px){.table-myfiles-column-240{display: none;}}
-                                    @container(max-width:300px){.table-myfiles-column-300{display: none;}}
-                                    @container(max-width:360px){.table-myfiles-column-360{display: none;}}
-                                    @container(max-width:480px){.table-myfiles-column-480{display: none;}}
-                                    @container(max-width:600px){.table-myfiles-column-600{display: none;}}
-                                    @container(max-width:660px){.table-myfiles-column-660{display: none;}}
-                                    @container(max-width:720px){.table-myfiles-column-720{display: none;}}
-                                    @container(max-width:780px){.table-myfiles-column-780{display: none;}}
-                                    @container(max-width:840px){.table-myfiles-column-840{display: none;}}
-                                `}
-                            </style>
                         </div>
                     </div>
                 </div>
