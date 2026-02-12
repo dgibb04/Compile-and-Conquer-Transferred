@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('member', 'student', 'ta', 'instructor', 'admin')),
+    mfa_enabled BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -189,3 +190,9 @@ CREATE TABLE IF NOT EXISTS active_sessions (
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Insert Test User
+INSERT INTO users (full_name, email, password_hash, role, mfa_enabled)
+VALUES ('Test User', 'test@example.com', '$2b$10$yUvDMfDPfNTFSLFaPNNgqe7IcDKTZfZPQcPIHYL/8AKl7sHfUOmx2', 'student', FALSE)
+ON CONFLICT (email) DO UPDATE 
+SET mfa_enabled = FALSE;

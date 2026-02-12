@@ -25,3 +25,7 @@
     - src/prototypes/peer-client
     - src/prototypes/backend
     - src/prototypes/signalling-server
+
+### Test Credentials (No MFA)
+- Email: test@example.com
+- Password: password123

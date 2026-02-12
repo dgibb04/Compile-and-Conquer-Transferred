@@ -37,6 +37,15 @@ export default function LoginPage() {
                 setStep("mfa");   // Switch to MFA screen
                 return;
             }
+
+            // MFA Bypass success
+            if (res.ok) {
+                setIsLoggedIn(true);
+                setUserRole(res.user?.role || "user");
+                setCurrentUser(res.user || null);
+                navigateTo("testpage");
+                return;
+            }
         } catch (err) {
             setError(err.message);
         }

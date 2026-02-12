@@ -140,6 +140,20 @@ export async function login(req, res) {
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
 
+    // CHECK FOR MFA BYPASS (e.g. test accounts)
+    if (user.mfa_enabled === false) {
+      req.session.user = {
+        id: user.id,
+        full_name: user.full_name,
+        email: user.email,
+        role: user.role
+      };
+
+      await applyAcceptedGroupInvites(req.session.user);
+
+      return res.json({ ok: true, user: req.session.user });
+    }
+
     // Generate MFA code
     const code = String(Math.floor(100000 + Math.random() * 900000));
     const codeHash = await bcrypt.hash(code, 10);
