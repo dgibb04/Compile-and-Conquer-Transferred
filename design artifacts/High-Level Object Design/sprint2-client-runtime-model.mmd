@@ -1,0 +1,64 @@
+classDiagram
+  class NavigationContext {
+    +currentPage
+    +currentUser
+    +editorSession
+    +navigateTo(url)
+  }
+
+  class ApiClient {
+    +api(path, options, controls)
+  }
+
+  class GroupsApi
+  class FilesApi
+  class UploadPageEnhanced
+  class GroupsPage
+  class MyFilesPage
+  class SharedFilesPage
+  class CollaborativeEditor
+  class SimpleEditor
+
+  class YDocStore {
+    +getYDoc(roomName)
+  }
+
+  class WebrtcProvider
+  class P2PConnectionManager
+  class P2PFileTransfer
+
+  class ElectronMain
+  class PreloadBridge
+  class LocalFileManager
+  class DbHandlers
+  class FileHandlers
+  class LocalSQLite
+
+  UploadPageEnhanced --> NavigationContext
+  GroupsPage --> NavigationContext
+  MyFilesPage --> NavigationContext
+  SharedFilesPage --> NavigationContext
+  CollaborativeEditor --> NavigationContext
+  CollaborativeEditor --> SimpleEditor
+
+  UploadPageEnhanced --> GroupsApi
+  GroupsPage --> GroupsApi
+  MyFilesPage --> ApiClient
+  SharedFilesPage --> ApiClient
+  GroupsApi --> ApiClient
+  FilesApi --> ApiClient
+
+  SimpleEditor --> YDocStore
+  SimpleEditor --> WebrtcProvider
+  SimpleEditor --> ApiClient
+
+  P2PFileTransfer --> P2PConnectionManager
+  P2PConnectionManager --> ApiClient : signaling_calls
+
+  ElectronMain --> LocalFileManager
+  ElectronMain --> DbHandlers
+  ElectronMain --> FileHandlers
+  DbHandlers --> LocalSQLite
+  LocalFileManager --> LocalSQLite
+  PreloadBridge --> DbHandlers
+  PreloadBridge --> FileHandlers
