@@ -67,6 +67,8 @@ const PERMISSION_KEYS = [
   "can_delete_group",
 ];
 
+export const GROUP_PERMISSION_KEYS = [...PERMISSION_KEYS];
+
 export function getDefaultRolePermissions(role) {
   return DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.member;
 }
@@ -131,8 +133,27 @@ export async function resolveGroupPermission({
   fileId = null,
   permission,
 }) {
+  const all = await resolveGroupPermissions({ groupId, userId, fileId });
+  const key = PERMISSION_KEYS.includes(permission) ? permission : null;
+  if (!key) return { allowed: false, role: all.role };
+  return { allowed: all.permissions[key], role: all.role };
+}
+
+export async function resolveGroupPermissions({
+  groupId,
+  userId,
+  fileId = null,
+}) {
   const role = await getGroupRole(groupId, userId);
-  if (!role) return { allowed: false, role: null };
+  if (!role) {
+    return {
+      role: null,
+      permissions: PERMISSION_KEYS.reduce((acc, key) => {
+        acc[key] = false;
+        return acc;
+      }, {}),
+    };
+  }
 
   const defaultRole = DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.member;
   const groupOverrides = await getGroupOverrides(groupId, userId, role);
@@ -146,15 +167,15 @@ export async function resolveGroupPermission({
   const userOverride = fileOverrides?.userOverride || groupOverrides.userOverride;
   const roleOverride = fileOverrides?.roleOverride || groupOverrides.roleOverride;
 
-  const key = PERMISSION_KEYS.includes(permission) ? permission : null;
-  if (!key) return { allowed: false, role };
+  const permissions = PERMISSION_KEYS.reduce((acc, key) => {
+    acc[key] = resolvePermissionValue({
+      userOverride,
+      roleOverride,
+      defaultRole,
+      key,
+    });
+    return acc;
+  }, {});
 
-  const allowed = resolvePermissionValue({
-    userOverride,
-    roleOverride,
-    defaultRole,
-    key,
-  });
-
-  return { allowed, role };
+  return { role, permissions };
 }

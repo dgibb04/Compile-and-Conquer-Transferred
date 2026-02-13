@@ -12,6 +12,9 @@ import {
   getOnlinePeers,
   getUserPeers,
   getPeerFiles,
+  getPeerAvailabilityForFiles,
+  replacePeerInventory,
+  searchPeerInventory,
 } from './peers.service.js';
 
 /**
@@ -139,7 +142,7 @@ export async function removePeerFileController(req, res) {
  */
 export async function getPeersWithFileController(req, res) {
   try {
-    const { fileId } = req.params;
+    const fileId = req.params.fileId || req.params.id;
 
     if (!fileId) {
       return res.status(400).json({ error: 'fileId is required' });
@@ -204,5 +207,90 @@ export async function getPeerFilesController(req, res) {
   } catch (error) {
     console.error('getPeerFiles error:', error);
     return res.status(500).json({ error: 'Failed to fetch peer files' });
+  }
+}
+
+/**
+ * POST /api/peers/:peerId/inventory
+ * Replace announced local/shared inventory for a peer
+ */
+export async function replacePeerInventoryController(req, res) {
+  try {
+    const userId = req.session?.user?.id;
+    const { peerId } = req.params;
+    const { items = [] } = req.body || {};
+
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    if (!peerId) {
+      return res.status(400).json({ error: "peerId is required" });
+    }
+
+    await replacePeerInventory(peerId, userId, Array.isArray(items) ? items : []);
+    return res.json({ success: true, count: Array.isArray(items) ? items.length : 0 });
+  } catch (error) {
+    if (error.message === "Unauthorized peer inventory update") {
+      return res.status(403).json({ error: "Insufficient permissions" });
+    }
+    if (error.message === "Peer not found") {
+      return res.status(404).json({ error: "Peer not found" });
+    }
+    console.error("replacePeerInventory error:", error);
+    return res.status(500).json({ error: "Failed to update peer inventory" });
+  }
+}
+
+/**
+ * GET /api/peers/inventory/search
+ * Search live peer inventory scoped by public/group visibility
+ */
+export async function searchPeerInventoryController(req, res) {
+  try {
+    const userId = req.session?.user?.id;
+    const {
+      q = "",
+      group_id = null,
+      limit = 100,
+      offset = 0,
+      include_public = "true",
+      exclude_peer_id = "",
+    } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const files = await searchPeerInventory(userId, {
+      q,
+      groupId: group_id,
+      limit: Number(limit) || 100,
+      offset: Number(offset) || 0,
+      includePublic: include_public !== "false",
+      excludePeerId: exclude_peer_id || null,
+    });
+
+    return res.json({ files, count: files.length });
+  } catch (error) {
+    console.error("searchPeerInventory error:", error);
+    return res.status(500).json({ error: "Failed to search peer inventory" });
+  }
+}
+
+/**
+ * POST /api/files/peers/availability
+ * Batch peer availability by file ID
+ */
+export async function getPeerAvailabilityBatchController(req, res) {
+  try {
+    const { fileIds = [], excludePeerId = null } = req.body || {};
+    const availability = await getPeerAvailabilityForFiles(
+      Array.isArray(fileIds) ? fileIds : [],
+      excludePeerId || null
+    );
+    return res.json({ availability });
+  } catch (error) {
+    console.error("getPeerAvailabilityBatch error:", error);
+    return res.status(500).json({ error: "Failed to fetch peer availability" });
   }
 }

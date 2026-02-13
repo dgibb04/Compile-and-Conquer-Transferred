@@ -2,7 +2,11 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { pool } from '../../database/index.js';
 import { sendGroupInviteEmail } from '../../config/mailer.js';
-import { resolveGroupPermission, getDefaultRolePermissions } from './groupPermissions.js';
+import {
+  resolveGroupPermission,
+  resolveGroupPermissions,
+  getDefaultRolePermissions,
+} from './groupPermissions.js';
 
 function handleError(res, error) {
   console.error("Groups service error:", error);
@@ -810,6 +814,27 @@ export async function getGroupRolePermissions(req, res) {
       [groupId, role]
     );
     return res.json(result.rows[0] || null);
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+export async function getMyGroupPermissions(req, res) {
+  const userId = getSessionUser(req)?.id;
+  const groupId = req.params.groupId;
+
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!groupId) return res.status(400).json({ error: "groupId is required" });
+
+  try {
+    const resolved = await resolveGroupPermissions({ groupId, userId });
+    if (!resolved.role) {
+      return res.status(403).json({ error: "Not a member of this group" });
+    }
+    return res.json({
+      role: resolved.role,
+      ...resolved.permissions,
+    });
   } catch (error) {
     return handleError(res, error);
   }

@@ -1,5 +1,9 @@
 import { ipcRenderer, contextBridge } from 'electron'
 
+console.log('[Preload] script loaded');
+
+contextBridge.exposeInMainWorld('__ccPreloadLoaded', true);
+
 // --------- Expose some API to the Renderer process ---------
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(...args) {
@@ -26,8 +30,14 @@ contextBridge.exposeInMainWorld("ccLocal", {
   db: {
     listLocalFiles: () => ipcRenderer.invoke("db:localFiles:list"),
     getLocalFile: (filePath) => ipcRenderer.invoke("db:localFiles:get", filePath),
+    updateLocalFileMetadata: (payload) => ipcRenderer.invoke("db:localFiles:updateMetadata", payload),
     addTransferQueue: (payload) =>
       ipcRenderer.invoke("db:transferQueue:add", payload),
+    getWatchFolder: () => ipcRenderer.invoke("db:watchFolder:get"),
+    setWatchFolder: (folderPath) => ipcRenderer.invoke("db:watchFolder:set", folderPath),
+    listShareRules: () => ipcRenderer.invoke("db:shareRules:list"),
+    upsertShareRule: (payload) => ipcRenderer.invoke("db:shareRules:upsert", payload),
+    deleteShareRule: (targetPath) => ipcRenderer.invoke("db:shareRules:delete", targetPath),
   },
   files: {
     readText: (relativePath) =>
@@ -36,8 +46,8 @@ contextBridge.exposeInMainWorld("ccLocal", {
       ipcRenderer.invoke("files:readBuffer", relativePath),
     stat: (relativePath) => ipcRenderer.invoke("files:stat", relativePath),
   },
+  system: {
+    pickWatchFolder: () => ipcRenderer.invoke("local:watchFolder:pick"),
+    saveTextFile: (payload) => ipcRenderer.invoke("local:file:saveText", payload),
+  },
 });
-
-
-
-

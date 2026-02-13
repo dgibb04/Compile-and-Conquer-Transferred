@@ -25,10 +25,16 @@ import {
   setGroupRolePermissions,
   setGroupUserPermissions,
   getGroupRolePermissions,
+  getMyGroupPermissions,
   getGroupUserPermissions,
   getDefaultRolePermissions,
 } from "../../api/groups";
 import { API_BASE_URL } from "../../api/config";
+import {
+  downloadFileViaPeerHybrid,
+  downloadFileViaServerHybrid,
+} from "../../services/hybridFileService";
+import { getPeerAvailabilityBatch, searchPeerInventory } from "../../api/peerFileService";
 import { FilePermissionsPanel } from "../groups/FilePermissionsPanel";
 import { deleteFile } from "../../api/files";
 
@@ -200,7 +206,7 @@ function LocalGroupCard({ group, onJoin }) {
 }
 
 export default function GroupsPage({ initialView = "list" }) {
-  const { navigateTo, setEditorSession, editorPeers, currentUser } = useNavigation();
+  const { navigateTo, setEditorSession, editorPeers, currentUser, currentPeerId } = useNavigation();
 
   const initialMyGroups = useMemo(() => MOCK_MEMBER_GROUPS.map(normalizeGroup), []);
   const [groups, setGroups] = useState(initialMyGroups);
@@ -232,6 +238,9 @@ export default function GroupsPage({ initialView = "list" }) {
   const [localDisplayName, setLocalDisplayName] = useState("");
   const [membersByGroup, setMembersByGroup] = useState({});
   const [groupFilesByGroup, setGroupFilesByGroup] = useState({});
+  const [groupPeerAvailability, setGroupPeerAvailability] = useState({});
+  const [groupLivePeerFilesByGroup, setGroupLivePeerFilesByGroup] = useState({});
+  const [groupCapabilitiesByGroup, setGroupCapabilitiesByGroup] = useState({});
   const [rolePermissionRole, setRolePermissionRole] = useState("member");
   const [rolePermissions, setRolePermissions] = useState({
     can_view: false,
@@ -374,6 +383,15 @@ export default function GroupsPage({ initialView = "list" }) {
     const ydoc = new Y.Doc();
     const provider = new WebrtcProvider("c2c-group-discovery", ydoc, {
       signaling: [signalingUrl],
+      peerOpts: {
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun2.l.google.com:19302" },
+          ],
+        },
+      },
     });
 
     const updateLocalState = () => {
@@ -697,10 +715,17 @@ export default function GroupsPage({ initialView = "list" }) {
 
   const loadMembers = async (groupId) => {
     try {
-      const [details, members, files] = await Promise.all([
+      const [details, members, files, livePeerInventory, capabilities] = await Promise.all([
         getGroupDetails(groupId),
         getGroupMembers(groupId),
         getGroupFiles(groupId),
+        searchPeerInventory({
+          groupId,
+          includePublic: false,
+          limit: 300,
+          excludePeerId: currentPeerId || null,
+        }).catch(() => ({ files: [] })),
+        getMyGroupPermissions(groupId).catch(() => null),
       ]);
       setMembersByGroup((prev) => ({
         ...prev,
@@ -710,6 +735,85 @@ export default function GroupsPage({ initialView = "list" }) {
         ...prev,
         [groupId]: files || [],
       }));
+      const fileList = files || [];
+      const availabilityResponse = await getPeerAvailabilityBatch(
+        fileList.map((file) => file.id),
+        { excludePeerId: currentPeerId || null }
+      ).catch(() => ({ availability: {} }));
+      const availabilityMap = availabilityResponse?.availability || {};
+      const peerEntries = fileList.map((file) => {
+        const count = Number(availabilityMap[String(file.id)] || 0);
+        return [file.id, { livePeers: [], count }];
+      });
+      setGroupPeerAvailability((prev) => ({
+        ...prev,
+        [groupId]: Object.fromEntries(peerEntries),
+      }));
+      setGroupLivePeerFilesByGroup((prev) => ({
+        ...prev,
+        [groupId]: (() => {
+          const filtered = (livePeerInventory.files || []).filter((entry) => {
+            const sameUser = String(entry.user_id || "") === String(currentUser?.id || "");
+            const samePeer = currentPeerId && String(entry.peer_id || "") === String(currentPeerId);
+            return !sameUser && !samePeer;
+          });
+
+          const aggregated = new Map();
+          for (const entry of filtered) {
+            const key = `${entry.relative_path || entry.filename}::${entry.visibility || "group"}`;
+            const owner = entry.owner_name || "Peer";
+            if (!aggregated.has(key)) {
+              aggregated.set(key, {
+                id: `peer-share:${entry.peer_id}:${entry.share_id}`,
+                share_id: entry.share_id,
+                peer_id: entry.peer_id,
+                peer_only: true,
+                relative_path: entry.relative_path,
+                filename: entry.filename,
+                mime_type: entry.mime_type || "application/octet-stream",
+                owner_name: owner,
+                owner_email: entry.owner_email || null,
+                group_name: "Group scoped",
+                tags: Array.isArray(entry.metadata?.tags) ? entry.metadata.tags : [],
+                course_id: entry.metadata?.course_id || null,
+                project_id: entry.metadata?.project_id || null,
+                size_bytes: entry.size_bytes ?? null,
+                updated_at: entry.updated_at,
+                visibility: "group",
+                peerCount: 1,
+                _owners: new Set([owner]),
+              });
+              continue;
+            }
+
+            const existing = aggregated.get(key);
+            existing.peerCount += 1;
+            if (entry.updated_at && (!existing.updated_at || new Date(entry.updated_at) > new Date(existing.updated_at))) {
+              existing.updated_at = entry.updated_at;
+            }
+            existing._owners.add(owner);
+          }
+
+          return Array.from(aggregated.values()).map((item) => {
+            const owners = Array.from(item._owners);
+            const ownerLabel =
+              owners.length <= 2
+                ? owners.join(", ")
+                : `${owners.slice(0, 2).join(", ")} +${owners.length - 2}`;
+            return {
+              ...item,
+              owner_name: ownerLabel || item.owner_name,
+              peerCount: Number(item.peerCount || 1),
+            };
+          });
+        })(),
+      }));
+      if (capabilities) {
+        setGroupCapabilitiesByGroup((prev) => ({
+          ...prev,
+          [groupId]: capabilities,
+        }));
+      }
 
       setGroups((prev) =>
         prev.map((g) =>
@@ -727,6 +831,28 @@ export default function GroupsPage({ initialView = "list" }) {
       );
     } catch (err) {
       console.error("Failed to load members", err);
+    }
+  };
+
+  const downloadGroupFileServer = async (file) => {
+    try {
+      if (file?.peer_only) {
+        throw new Error("Peer-only files cannot be downloaded from the server.");
+      }
+      await downloadFileViaServerHybrid(file);
+    } catch (err) {
+      setStatusMessage(err?.message || "Server download failed.");
+    }
+  };
+
+  const downloadGroupFilePeer = async (file) => {
+    try {
+      if (!file?.peer_only && (peerAvailability[file.id]?.count || 0) === 0) {
+        throw new Error("No live peers available for this file.");
+      }
+      await downloadFileViaPeerHybrid(file);
+    } catch (err) {
+      setStatusMessage(err?.message || "Peer download failed.");
     }
   };
 
@@ -1221,9 +1347,21 @@ export default function GroupsPage({ initialView = "list" }) {
     if (!selectedGroup) return null;
 
     const isLeader = selectedGroup.role === "leader";
+    const capabilities = groupCapabilitiesByGroup[selectedGroup.id] || {};
+    const canManageMembers = Boolean(capabilities.can_manage_members) || isLeader;
+    const canInviteMembers = Boolean(capabilities.can_invite) || isLeader;
+    const canDeleteFiles = Boolean(capabilities.can_delete_file) || isLeader;
+    const canDeleteCurrentGroup = Boolean(capabilities.can_delete_group) || isLeader;
     const memberRecords = membersByGroup[selectedGroup.id] || [];
     const memberOptions = buildMemberOptions(selectedGroup.id);
     const groupFiles = groupFilesByGroup[selectedGroup.id] || [];
+    const peerAvailability = groupPeerAvailability[selectedGroup.id] || {};
+    const inventoryLivePeerFiles = groupLivePeerFilesByGroup[selectedGroup.id] || [];
+    const livePeerFiles = inventoryLivePeerFiles.map((file) => ({
+      ...file,
+      cardKey: `inventory:${file.id}`,
+      peerCount: Number(file.peerCount || (file.peer_id ? 1 : Number(peerAvailability[file.id]?.count || 0))),
+    }));
     const membersFallback = selectedGroup.members || [];
     const activeNames = new Set(
       (editorPeers || []).map((p) => (p?.name ? p.name.toString().toLowerCase() : ""))
@@ -1313,7 +1451,7 @@ export default function GroupsPage({ initialView = "list" }) {
                     <span className="text-(--color-text-muted) text-xs font-semibold">
                       {member.role === "owner" ? "Leader" : member.role}
                     </span>
-                    {isLeader && member.role !== "owner" && memberRecords.length > 0 && (
+                    {canManageMembers && member.role !== "owner" && memberRecords.length > 0 && (
                       <>
                         <select
                           value={member.role}
@@ -1348,7 +1486,7 @@ export default function GroupsPage({ initialView = "list" }) {
                 {selectedGroup.invites.length} pending
               </span>
             </div>
-            {isLeader ? (
+            {canInviteMembers ? (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-2">
                   <label className="text-(--color-text) text-sm font-semibold">Invite by email</label>
@@ -1399,13 +1537,15 @@ export default function GroupsPage({ initialView = "list" }) {
                 </div>
               </div>
             ) : (
-              <p className="text-(--color-text-muted) text-sm">Only group leaders can send invites.</p>
+              <p className="text-(--color-text-muted) text-sm">
+                You do not currently have permission to invite members.
+              </p>
             )}
           </div>
         </div>
 
-        {isLeader && (
-          <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+        {canManageMembers && (
+            <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-(--color-text) text-lg font-bold leading-tight">Permissions</p>
               <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
@@ -1691,7 +1831,7 @@ export default function GroupsPage({ initialView = "list" }) {
                 </p>
               </div>
             </div>
-          </div>
+            </div>
         )}
 
         <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
@@ -1721,7 +1861,14 @@ export default function GroupsPage({ initialView = "list" }) {
                     >
                       Download
                     </a>
-                    {isLeader && (
+                    <button
+                      type="button"
+                      onClick={() => downloadGroupFileServer(file)}
+                      className="text-xs text-(--color-text-muted) hover:text-(--color-text)"
+                    >
+                      Server
+                    </button>
+                    {canDeleteFiles && (
                       <button
                         type="button"
                         onClick={() => handleDeleteFile(file.id)}
@@ -1730,7 +1877,7 @@ export default function GroupsPage({ initialView = "list" }) {
                         Delete
                       </button>
                     )}
-                    {isLeader && (
+                    {canManageMembers && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1747,6 +1894,46 @@ export default function GroupsPage({ initialView = "list" }) {
                       </button>
                     )}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-(--color-text) text-lg font-bold leading-tight">Live Peer Files</p>
+            <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+              {livePeerFiles.length} available
+            </span>
+          </div>
+          {livePeerFiles.length === 0 ? (
+            <p className="text-(--color-text-muted) text-sm">
+              No group files currently seeded by live peers.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {livePeerFiles.map((file) => (
+                <div
+                  key={`live-${file.cardKey || file.id}`}
+                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text)"
+                >
+                  <div>
+                    <p className="font-semibold">{file.filename}</p>
+                    <p className="text-(--color-text-muted) text-xs">
+                      {file.peerCount || 0} live peer(s)
+                    </p>
+                    <p className="text-(--color-text-muted) text-xs">
+                      Owner: {file.owner_name || "Unknown"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => downloadGroupFilePeer(file)}
+                    className="flex items-center justify-center rounded-lg h-8 px-3 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-xs font-semibold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                  >
+                    Download via Peer
+                  </button>
                 </div>
               ))}
             </div>
@@ -1794,13 +1981,15 @@ export default function GroupsPage({ initialView = "list" }) {
                   Transfer & leave
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={handleDeleteGroup}
-                className="flex items-center justify-center rounded-lg h-10 px-4 bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors"
-              >
-                Delete group
-              </button>
+              {canDeleteCurrentGroup && (
+                <button
+                  type="button"
+                  onClick={handleDeleteGroup}
+                  className="flex items-center justify-center rounded-lg h-10 px-4 bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors"
+                >
+                  Delete group
+                </button>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-3">
@@ -1814,6 +2003,15 @@ export default function GroupsPage({ initialView = "list" }) {
               >
                 Leave group
               </button>
+              {canDeleteCurrentGroup && (
+                <button
+                  type="button"
+                  onClick={handleDeleteGroup}
+                  className="flex items-center justify-center rounded-lg h-10 px-4 bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors"
+                >
+                  Delete group
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1838,8 +2036,28 @@ export default function GroupsPage({ initialView = "list" }) {
       );
     }
 
+    const capabilities = groupCapabilitiesByGroup[selectedGroup.id] || {};
+    const canManageMembers = Boolean(capabilities.can_manage_members) || selectedGroup.role === "leader";
     const memberOptions = buildMemberOptions(selectedGroup.id);
     const fallbackView = previousView && previousView !== "file-permissions" ? previousView : "detail";
+
+    if (!canManageMembers) {
+      return (
+        <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
+          <p className="text-(--color-text) text-lg font-bold">File permissions</p>
+          <p className="text-(--color-text-muted) text-sm">
+            Access denied. You do not currently have permission to manage file permissions.
+          </p>
+          <button
+            type="button"
+            onClick={() => setView(fallbackView)}
+            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+          >
+            Back to group
+          </button>
+        </div>
+      );
+    }
 
     return (
       <FilePermissionsPanel

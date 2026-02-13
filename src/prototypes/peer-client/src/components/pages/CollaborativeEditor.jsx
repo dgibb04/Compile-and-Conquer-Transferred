@@ -2,6 +2,8 @@ import { useState, useEffect } from "react"
 import { SimpleEditor } from "../tiptap-templates/simple/simple-editor"
 import { useNavigation } from "../../context/NavigationContext"
 import { API_BASE_URL } from "../../api/config"
+import { WebrtcProvider } from "y-webrtc"
+import * as Y from "yjs"
 
 export default function CollaborativeEditor() {
     const { 
@@ -182,6 +184,44 @@ export default function CollaborativeEditor() {
             : activeSession
                 ? `Public Editor: ${activeSession.room}`
                 : "";
+
+    useEffect(() => {
+        if (!activeSession?.room || activeSession?.isFileMode) {
+            return;
+        }
+
+        const signalingUrl = import.meta.env.VITE_SIGNALING_URL || "ws://localhost:4444";
+        const ydoc = new Y.Doc();
+        const provider = new WebrtcProvider("c2c-group-discovery", ydoc, {
+            signaling: [signalingUrl],
+            peerOpts: {
+                config: {
+                    iceServers: [
+                        { urls: "stun:stun.l.google.com:19302" },
+                        { urls: "stun:stun1.l.google.com:19302" },
+                        { urls: "stun:stun2.l.google.com:19302" },
+                    ],
+                },
+            },
+        });
+
+        provider.awareness.setLocalStateField("rooms", [
+            {
+                id: String(activeSession.room),
+                name: activeSession.groupName || String(activeSession.room),
+            },
+        ]);
+
+        return () => {
+            try {
+                provider.awareness.setLocalStateField("rooms", []);
+            } catch (_) {
+                // Ignore awareness teardown race.
+            }
+            provider.destroy();
+            ydoc.destroy();
+        };
+    }, [activeSession?.room, activeSession?.groupName, activeSession?.isFileMode]);
 
     if (isLoading) {
         return <div className="p-10 text-center">Loading...</div>;

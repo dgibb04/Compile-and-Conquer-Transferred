@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../../api/client';
+import { getPeerAvailabilityBatch, searchPeerInventory } from '../../api/peerFileService';
+import {
+    downloadFileHybrid,
+    downloadFileViaPeerHybrid,
+    downloadFileViaServerHybrid,
+    listSharedFilesHybrid,
+} from '../../services/hybridFileService';
+import { useNavigation } from '../../context/NavigationContext';
 
 const formatBytes = (bytes) => {
     if (bytes === null || bytes === undefined) return '—';
@@ -18,6 +25,7 @@ const formatDate = (value) => {
 };
 
 export default function SharedFilesPage() {
+    const { currentUser, currentPeerId } = useNavigation();
     const [searchTerm, setSearchTerm] = useState('');
     const [tagFilter, setTagFilter] = useState('');
     const [groupFilter, setGroupFilter] = useState('');
@@ -27,25 +35,200 @@ export default function SharedFilesPage() {
     const [allFiles, setAllFiles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [sourceMode, setSourceMode] = useState('remote');
+    const [enablePublicPeerDiscovery, setEnablePublicPeerDiscovery] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        return window.localStorage.getItem('cc_shared_peer_public_lookup') === 'true';
+    });
 
     useEffect(() => {
+        let cancelled = false;
         const fetchFiles = async () => {
             setLoading(true);
             setError('');
             try {
-                const response = await api('/api/files/search?scope=shared', {}, { useLock: false });
-                const results = response.files || [];
-                setAllFiles(results);
+                const [result, inventoryResult] = await Promise.all([
+                    listSharedFilesHybrid(),
+                    searchPeerInventory({
+                        includePublic: enablePublicPeerDiscovery,
+                        limit: 300,
+                        excludePeerId: currentPeerId || null,
+                    }).catch(() => ({ files: [] })),
+                ]);
+                const files = result.files || [];
+                const peerInventory = (inventoryResult.files || [])
+                    .filter((entry) => String(entry.user_id || '') !== String(currentUser?.id || ''))
+                    .map((entry) => ({
+                    id: `peer-share:${entry.peer_id}:${entry.share_id}`,
+                    share_id: entry.share_id,
+                    peer_id: entry.peer_id,
+                    peer_only: true,
+                    relative_path: entry.relative_path,
+                    filename: entry.filename,
+                    mime_type: entry.mime_type || 'application/octet-stream',
+                    owner_name: entry.owner_name || 'Peer',
+                    owner_email: entry.owner_email || null,
+                    group_name: entry.visibility === 'group' ? 'Group scoped' : null,
+                    tags: Array.isArray(entry.metadata?.tags) ? entry.metadata.tags : [],
+                    course_id: entry.metadata?.course_id || null,
+                    project_id: entry.metadata?.project_id || null,
+                    size_bytes: entry.size_bytes ?? null,
+                    file_hash: entry.file_hash || null,
+                    updated_at: entry.updated_at,
+                    visibility: entry.visibility || 'public',
+                    accessLabel: entry.visibility === 'group' ? 'Group' : 'Public',
+                    peerStatus: '1 live peer(s)',
+                    peerCount: 1,
+                    peerDiscoveryEnabled: true,
+                }));
+
+                const inventoryKeys = new Set(
+                    peerInventory.map((entry) => `${entry.filename}::${entry.file_hash || entry.relative_path}`)
+                );
+                const withAccessLabels = files.map((file) => ({
+                    ...file,
+                    accessLabel:
+                        file.visibility === 'group'
+                            ? `Group: ${file.group_name || 'Unknown group'}`
+                            : file.visibility === 'public'
+                            ? 'Public'
+                            : file.visibility === 'private'
+                            ? 'Private'
+                            : 'Unknown',
+                    peerStatus: 'unchecked',
+                    peerCount: 0,
+                    peerDiscoveryEnabled:
+                        file.visibility === 'group' ? true : enablePublicPeerDiscovery,
+                }));
+
+                const candidates = withAccessLabels.filter(
+                    (file) => !file.isLocal && (file.visibility === 'group' || enablePublicPeerDiscovery)
+                );
+                let availability = {};
+                if (candidates.length > 0) {
+                    try {
+                        const availabilityResponse = await getPeerAvailabilityBatch(
+                            candidates.map((file) => file.id),
+                            { excludePeerId: currentPeerId || null }
+                        );
+                        availability = availabilityResponse?.availability || {};
+                    } catch {
+                        availability = {};
+                    }
+                }
+
+                const peerEnriched = withAccessLabels.map((file) => {
+                    const shouldLookupPeers =
+                        !file.isLocal &&
+                        (file.visibility === 'group' || enablePublicPeerDiscovery);
+
+                    if (!shouldLookupPeers) {
+                        return {
+                            ...file,
+                            peerStatus:
+                                file.visibility === 'public'
+                                    ? 'Public peer lookup disabled'
+                                    : file.visibility === 'group'
+                                    ? 'unchecked'
+                                    : 'Not applicable',
+                            peerDiscoveryEnabled: false,
+                        };
+                    }
+
+                    const liveCount = Number(availability[String(file.id)] || 0);
+                    return {
+                        ...file,
+                        peerCount: liveCount,
+                        peerStatus: liveCount > 0 ? `${liveCount} live peer(s)` : 'No live peers',
+                        peerDiscoveryEnabled: true,
+                    };
+                });
+
+                const serverOnly = peerEnriched.filter(
+                    (file) =>
+                        !inventoryKeys.has(`${file.filename}::${file.file_hash || file.id}`)
+                );
+                if (!cancelled) {
+                    setAllFiles([...serverOnly, ...peerInventory]);
+                    setSourceMode(result.source || 'remote');
+                }
             } catch (err) {
                 console.error('Failed to load shared files:', err);
-                setError(err.message || 'Failed to load shared files');
+                if (!cancelled) {
+                    setError(err.message || 'Failed to load shared files');
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchFiles();
-    }, []);
+
+        const interval = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') return;
+            fetchFiles();
+        }, 45000);
+        const onFocus = () => fetchFiles();
+        const onInventoryPublished = () => {
+            if (document.visibilityState !== 'visible') return;
+            fetchFiles();
+        };
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') fetchFiles();
+        };
+        window.addEventListener('focus', onFocus);
+        window.addEventListener('cc:peer-inventory-published', onInventoryPublished);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+            window.removeEventListener('focus', onFocus);
+            window.removeEventListener('cc:peer-inventory-published', onInventoryPublished);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
+    }, [enablePublicPeerDiscovery, currentPeerId, currentUser?.id]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        window.localStorage.setItem(
+            'cc_shared_peer_public_lookup',
+            enablePublicPeerDiscovery ? 'true' : 'false'
+        );
+    }, [enablePublicPeerDiscovery]);
+
+    const handleDownload = async (file) => {
+        try {
+            if (file.peer_only) {
+                await downloadFileViaPeerHybrid(file);
+                return;
+            }
+            await downloadFileHybrid(file);
+        } catch (err) {
+            alert(err.message || 'Failed to download file');
+        }
+    };
+
+    const handleServerDownload = async (file) => {
+        try {
+            if (file?.peer_only) {
+                throw new Error('Peer-only files cannot be downloaded from the server');
+            }
+            await downloadFileViaServerHybrid(file);
+        } catch (err) {
+            alert(err.message || 'Failed to download via server');
+        }
+    };
+
+    const handlePeerDownload = async (file) => {
+        try {
+            await downloadFileViaPeerHybrid(file);
+        } catch (err) {
+            alert(err.message || 'Failed to download via peer');
+        }
+    };
 
     const normalizedTagFilters = useMemo(
         () =>
@@ -127,6 +310,23 @@ export default function SharedFilesPage() {
                                 <p className="text-(--color-text) tracking-light text-[32px] font-bold leading-tight">Shared Files</p>
                                 <p className="text-(--color-text-muted) text-sm font-normal leading-normal">Files shared with you from groups and collaborators</p>
                             </div>
+                        </div>
+                        {sourceMode !== 'remote' && (
+                            <div className="px-4 pb-2 text-(--color-text-muted) text-sm">
+                                Backend unavailable. Showing local Electron file index.
+                            </div>
+                        )}
+                        <div className="px-4 pb-2">
+                            <label className="inline-flex items-center gap-2 text-sm text-(--color-text-muted)">
+                                <input
+                                    type="checkbox"
+                                    checked={enablePublicPeerDiscovery}
+                                    onChange={(e) =>
+                                        setEnablePublicPeerDiscovery(e.target.checked)
+                                    }
+                                />
+                                Check live peers for public files (off by default to reduce load)
+                            </label>
                         </div>
 
                         <div className="px-4 py-3">
@@ -225,6 +425,12 @@ export default function SharedFilesPage() {
                                             <th className="table-shared-column-780 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
                                                 Shared On
                                             </th>
+                                            <th className="table-shared-column-840 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
+                                                Access
+                                            </th>
+                                            <th className="table-shared-column-900 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
+                                                Peer Status
+                                            </th>
                                             <th className="table-shared-column-840 px-4 py-3 text-left w-60 text-(--color-text-muted) text-sm font-medium leading-normal">
                                                 Actions
                                             </th>
@@ -260,12 +466,38 @@ export default function SharedFilesPage() {
                                                 <td className="table-shared-column-780 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
                                                     {formatDate(file.updated_at)}
                                                 </td>
+                                                <td className="table-shared-column-840 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
+                                                    {file.accessLabel || '—'}
+                                                </td>
+                                                <td className="table-shared-column-900 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
+                                                    {file.peerStatus || '—'}
+                                                </td>
                                                 <td className="table-shared-column-840 h-[72px] px-4 py-2 w-60 text-(--color-text-muted) text-sm font-bold leading-normal tracking-[0.015em]">
                                                     <button
-                                                        onClick={() => (window.location.href = `/api/files/${file.id}`)}
+                                                        onClick={() => handleDownload(file)}
                                                         className="hover:underline cursor-pointer"
                                                     >
-                                                        Download
+                                                        Download Auto
+                                                    </button>
+                                                    {' | '}
+                                                    <button
+                                                        onClick={() => handleServerDownload(file)}
+                                                        disabled={!!file.peer_only}
+                                                        className="hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        Server
+                                                    </button>
+                                                    {' | '}
+                                                    <button
+                                                        onClick={() => handlePeerDownload(file)}
+                                                        disabled={
+                                                            file.peer_only
+                                                                ? !file.peer_id
+                                                                : !!file.isLocal
+                                                        }
+                                                        className="hover:underline cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        Peer
                                                     </button>
                                                 </td>
                                             </tr>

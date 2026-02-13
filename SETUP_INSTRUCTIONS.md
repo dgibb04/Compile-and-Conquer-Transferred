@@ -29,3 +29,8 @@
 ### Test Credentials (No MFA)
 - Email: test@example.com
 - Password: password123
+
+### If test login still fails
+- Your local DB may have been initialized before the seeded password was fixed.
+- Reset the seeded test user password directly:
+  - `docker compose exec -T postgres psql -U postgres -d compileconquer -c "UPDATE users SET password_hash='\$2b\$10\$80olDXvbSgh554o7YW0m5OAW83WUj2cbC6nbwzNdtp.hMFaIa2NqO', mfa_enabled=FALSE WHERE email='test@example.com';"`

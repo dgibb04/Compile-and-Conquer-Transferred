@@ -49,14 +49,19 @@ export async function api(
   if (useLock) globalRequestLock = true;
 
   try {
+    const method = String(options.method || "GET").toUpperCase();
+    const hasBody = options.body !== undefined && options.body !== null;
+    const shouldSetJsonContentType = hasBody && method !== "GET" && method !== "HEAD";
+    const headers = {
+      ...(shouldSetJsonContentType ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {}),
+    };
+
     const response = await timeoutFetch(
       `${API_BASE_URL}${path}`,
       {
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          ...(options.headers || {}),
-        },
+        headers,
         ...options,
       },
       timeoutMs

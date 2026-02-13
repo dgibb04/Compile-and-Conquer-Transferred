@@ -13,6 +13,7 @@ import {
   getFileVersion,
   addTagToFile,
   removeTagFromFile,
+  updateFileMetadata,
 } from "./files.service.js";
 
 /**
@@ -217,7 +218,7 @@ export async function deleteFileController(req, res) {
       return res.status(404).json({ error: "File not found" });
     }
 
-    if (file.visibility === "group") {
+    if (file.visibility === "group" && file.owner_id !== userId) {
       const groupRes = await pool.query(
         "SELECT group_id FROM group_files WHERE file_id = $1",
         [id]
@@ -402,5 +403,46 @@ export async function removeTagController(req, res) {
     }
     console.error("Remove Tag Error:", error);
     return res.status(500).json({ error: "Failed to remove tag" });
+  }
+}
+
+/**
+ * Update file metadata
+ */
+export async function updateFileMetadataController(req, res) {
+  try {
+    const { id } = req.params;
+    const userId = req.session?.user?.id;
+    const { tags, courseId, projectId } = req.body || {};
+
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const normalizedTags = Array.isArray(tags)
+      ? tags
+      : typeof tags === "string"
+      ? tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      : null;
+
+    const updated = await updateFileMetadata(id, userId, {
+      tags: normalizedTags,
+      courseId,
+      projectId,
+    });
+
+    return res.json({ success: true, file: updated });
+  } catch (error) {
+    if (error.message === "Insufficient permissions") {
+      return res.status(403).json({ error: "Insufficient permissions" });
+    }
+    if (error.message === "File not found") {
+      return res.status(404).json({ error: "File not found" });
+    }
+    console.error("Update Metadata Error:", error);
+    return res.status(500).json({ error: "Failed to update file metadata" });
   }
 }

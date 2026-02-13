@@ -193,6 +193,10 @@ CREATE TABLE IF NOT EXISTS active_sessions (
 
 -- Insert Test User
 INSERT INTO users (full_name, email, password_hash, role, mfa_enabled)
-VALUES ('Test User', 'test@example.com', '$2b$10$yUvDMfDPfNTFSLFaPNNgqe7IcDKTZfZPQcPIHYL/8AKl7sHfUOmx2', 'student', FALSE)
+VALUES ('Test User', 'test@example.com', '$2b$10$80olDXvbSgh554o7YW0m5OAW83WUj2cbC6nbwzNdtp.hMFaIa2NqO', 'student', FALSE)
 ON CONFLICT (email) DO UPDATE 
-SET mfa_enabled = FALSE;
+SET
+  full_name = EXCLUDED.full_name,
+  password_hash = EXCLUDED.password_hash,
+  role = EXCLUDED.role,
+  mfa_enabled = FALSE;

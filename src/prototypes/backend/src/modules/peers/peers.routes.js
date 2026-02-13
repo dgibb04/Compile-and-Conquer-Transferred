@@ -9,6 +9,8 @@ import {
   getOnlinePeersController,
   getUserPeersController,
   getPeerFilesController,
+  replacePeerInventoryController,
+  searchPeerInventoryController,
 } from './peers.controller.js';
 import { requireAuth } from '../../middleware/rolePermissions.js';
 
@@ -57,6 +59,20 @@ router.get('/', getOnlinePeersController);
  * Requires: authentication
  */
 router.get('/my-peers', requireAuth, getUserPeersController);
+
+/**
+ * GET /api/peers/inventory/search
+ * Search peer-announced file inventory
+ * Requires: authentication
+ */
+router.get('/inventory/search', requireAuth, searchPeerInventoryController);
+
+/**
+ * POST /api/peers/:peerId/inventory
+ * Replace peer-announced file inventory
+ * Requires: authentication
+ */
+router.post('/:peerId/inventory', requireAuth, replacePeerInventoryController);
 
 /**
  * GET /api/peers/:peerId/files
