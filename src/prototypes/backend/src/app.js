@@ -15,6 +15,11 @@ import sessionRoutes from './modules/sessions/sessions.routes.js';
 import signalingRoutes from './modules/signaling/signaling.routes.js';
 
 const app = express();
+
+// Trust proxy is required for secure cookies behind Nginx
+// This allows req.protocol to be 'https' when X-Forwarded-Proto is set
+app.set('trust proxy', 1);
+
 // ----------------------------------------------------
 // DEBUG: Log every request (path, method, body, query)
 // ----------------------------------------------------

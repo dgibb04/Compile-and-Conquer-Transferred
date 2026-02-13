@@ -89,6 +89,9 @@ services:
       args:
         VITE_API_URL: https://study-share.app
         VITE_SIGNALING_URL: wss://study-share.app/ws
+        VITE_TURN_URL: ${VITE_TURN_URL}
+        VITE_TURN_UN: ${VITE_TURN_UN}
+        VITE_TURN_PW: ${VITE_TURN_PW}
     container_name: compile-conquer-frontend
     expose:
       - "80"
