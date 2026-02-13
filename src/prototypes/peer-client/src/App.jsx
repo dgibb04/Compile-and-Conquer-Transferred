@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Header from "./components/Header";
 import MainPage from "./components/pages/MainPage";
 import LoginPage from "./components/pages/LoginPage";
@@ -11,6 +11,8 @@ import UploadPage from "./components/pages/UploadPageEnhanced";
 import GroupsPage from "./components/pages/GroupsPage";
 import GroupInviteAccept from "./components/pages/GroupInviteAccept";
 import { useBackendAuth } from "./api/useBackendAuth";
+import { startPeerPresence } from "./api/peerFileService";
+import { startPeerTransferBridge, stopPeerTransferBridge } from "./api/peerTransferBridge";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 import CollaborativeEditor from "./components/pages/CollaborativeEditor";
@@ -106,6 +108,51 @@ const PageRouter = () => {
 };
 function AppInner() {
     useBackendAuth();
+    const { isLoggedIn, setCurrentPeerId } = useNavigation();
+    const presenceRef = useRef(null);
+
+    useEffect(() => {
+        if (!presenceRef.current) {
+            presenceRef.current = startPeerPresence();
+        }
+
+        const peerIdKey = "cc_peer_id";
+        const existingPeerId = window.sessionStorage.getItem(peerIdKey);
+        const generatedPeerId = typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `peer-${Date.now()}`;
+        const peerId = existingPeerId || generatedPeerId;
+
+        if (!existingPeerId) {
+            window.sessionStorage.setItem(peerIdKey, peerId);
+        }
+        setCurrentPeerId(peerId);
+
+        if (isLoggedIn) {
+            presenceRef.current.start(peerId).catch((err) => {
+                console.warn("Peer presence start failed:", err?.message || err);
+            });
+            try {
+                startPeerTransferBridge(peerId);
+            } catch (err) {
+                console.warn("Peer transfer bridge start failed:", err?.message || err);
+            }
+        } else {
+            presenceRef.current.stop().catch(() => {});
+            stopPeerTransferBridge();
+        }
+
+        const handleBeforeUnload = () => {
+            stopPeerTransferBridge();
+            presenceRef.current?.stop?.().catch(() => {});
+        };
+        window.addEventListener("beforeunload", handleBeforeUnload);
+
+        return () => {
+            stopPeerTransferBridge();
+            window.removeEventListener("beforeunload", handleBeforeUnload);
+        };
+    }, [isLoggedIn, setCurrentPeerId]);
 
     return (
         <>

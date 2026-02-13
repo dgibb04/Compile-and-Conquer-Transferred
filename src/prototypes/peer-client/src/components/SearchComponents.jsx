@@ -165,7 +165,7 @@ export function FilterSidebar({ onFilterChange, courses = [], projects = [] }) {
  * FileCard Component
  * Displays individual file with metadata
  */
-export function FileCard({ file, onOpen, onDelete, onShare }) {
+export function FileCard({ file, onOpen, onDelete, onShare, onEdit }) {
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
@@ -186,6 +186,13 @@ export function FileCard({ file, onOpen, onDelete, onShare }) {
         <h4 className="file-name">{file.filename}</h4>
         <span className="visibility-badge">{getVisibilityBadge(file.visibility)}</span>
       </div>
+      {file.availabilityLabel && (
+        <div className="source-badge-row">
+          <span className={`source-badge source-${file.availabilityLabel.toLowerCase().replace(/\s+/g, '-')}`}>
+            {file.availabilityLabel}
+          </span>
+        </div>
+      )}
 
       <div className="file-metadata">
         <div className="metadata-item">
@@ -227,11 +234,14 @@ export function FileCard({ file, onOpen, onDelete, onShare }) {
         <button onClick={() => onOpen(file.id)} className="btn-primary">
           Open
         </button>
+        <button onClick={() => onEdit(file)} className="btn-secondary">
+          Edit
+        </button>
         <button onClick={() => onShare(file.id)} className="btn-secondary">
           Share
         </button>
-        <button onClick={() => onDelete(file.id)} className="btn-danger">
-          Delete
+        <button onClick={() => onDelete(file)} className="btn-danger">
+          {file.isLocal ? "Local" : "Delete"}
         </button>
       </div>
     </div>
@@ -249,6 +259,7 @@ export function FileResultsList({
   onOpen,
   onDelete,
   onShare,
+  onEdit,
   onPaginationChange,
   totalCount,
   pageSize = 20,
@@ -288,6 +299,7 @@ export function FileResultsList({
             onOpen={onOpen}
             onDelete={onDelete}
             onShare={onShare}
+            onEdit={onEdit}
           />
         ))}
       </div>

@@ -28,9 +28,9 @@ router.delete('/:roomId', requireAuth, endSessionController);
 
 /**
  * GET /api/sessions
- * Get all active sessions
+ * Get current user's sessions (resource scoped)
  */
-router.get('/', getAllSessionsController);
+router.get('/', requireAuth, getAllSessionsController);
 
 /**
  * GET /api/sessions/my-sessions
@@ -43,13 +43,13 @@ router.get('/my-sessions', requireAuth, getUserSessionsController);
  * GET /api/sessions/room/:roomId
  * Get participants in a room
  */
-router.get('/room/:roomId', getSessionsByRoomController);
+router.get('/room/:roomId', requireAuth, getSessionsByRoomController);
 
 /**
  * GET /api/sessions/stats
- * Get room statistics
+ * Get current user's room statistics
  */
-router.get('/stats', getRoomStatsController);
+router.get('/stats', requireAuth, getRoomStatsController);
 
 /**
  * POST /api/sessions/:roomId/activity

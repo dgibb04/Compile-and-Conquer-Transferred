@@ -1,9 +1,10 @@
 export function requireRole(...allowed) {
   return (req, res, next) => {
-    if (!req.session.user) {
+    const user = req.session?.user || req.user;
+    if (!user) {
       return res.status(401).json({ error: "Unauthorized" });
     }
-    if (!allowed.includes(req.session.user.role)) {
+    if (!allowed.includes(user.role)) {
       return res.status(403).json({ error: "Forbidden: insufficient role" });
     }
     next();

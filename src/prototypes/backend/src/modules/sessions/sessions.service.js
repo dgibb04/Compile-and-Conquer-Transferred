@@ -155,6 +155,42 @@ export async function getRoomDetails(roomId) {
 }
 
 /**
+ * Check whether user can access room presence details.
+ * Access is allowed if user currently has a session in the room
+ * or is a member of a group with the same id as roomId.
+ */
+export async function canAccessRoom(roomId, userId) {
+  try {
+    const activeSession = await pool.query(
+      `
+        SELECT 1
+        FROM active_sessions
+        WHERE room_id = $1 AND user_id = $2
+        LIMIT 1
+      `,
+      [roomId, userId]
+    );
+    if (activeSession.rowCount > 0) {
+      return true;
+    }
+
+    const groupMembership = await pool.query(
+      `
+        SELECT 1
+        FROM group_members
+        WHERE group_id = $1 AND user_id = $2
+        LIMIT 1
+      `,
+      [roomId, userId]
+    );
+    return groupMembership.rowCount > 0;
+  } catch (error) {
+    console.error('canAccessRoom error:', error);
+    return false;
+  }
+}
+
+/**
  * Update session activity timestamp
  */
 export async function updateSessionActivity(roomId, userId) {
@@ -212,6 +248,36 @@ export async function getRoomStats() {
     return result.rows[0];
   } catch (error) {
     console.error('getRoomStats error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get session statistics scoped to the current user.
+ */
+export async function getUserRoomStats(userId) {
+  try {
+    const query = `
+      SELECT
+        COUNT(DISTINCT room_id) as active_rooms,
+        COUNT(*) as total_sessions,
+        MIN(started_at) as oldest_session,
+        MAX(last_activity) as latest_activity
+      FROM active_sessions
+      WHERE user_id = $1
+    `;
+
+    const result = await pool.query(query, [userId]);
+    const row = result.rows[0] || {};
+    return {
+      active_rooms: Number(row.active_rooms || 0),
+      active_users: 1,
+      total_sessions: Number(row.total_sessions || 0),
+      oldest_session: row.oldest_session || null,
+      latest_activity: row.latest_activity || null,
+    };
+  } catch (error) {
+    console.error('getUserRoomStats error:', error);
     throw error;
   }
 }

@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import chokidar from "chokidar";
 
 import { getDb } from "../db/index.js";
-import { getWatchFolder } from "../util/paths.js";
+import { getConfiguredWatchFolder } from "./watchConfig.js";
 
 function isIgnored(filePath) {
   const name = path.basename(filePath);
@@ -25,13 +25,13 @@ function hashFile(fullPath) {
 }
 
 function relativeToWatch(fullPath) {
-  const base = getWatchFolder();
+  const base = getConfiguredWatchFolder();
   return path.relative(base, fullPath).replaceAll("\\", "/");
 }
 
 export function startLocalFileManager() {
   const db = getDb();
-  const watchDir = getWatchFolder();
+  const watchDir = getConfiguredWatchFolder();
 
   const upsert = db.prepare(`
     INSERT INTO local_files (path, hash, size, mtime_ms, metadata_json, last_seen_at)

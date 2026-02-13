@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
+import { fetchMyGroups } from '../../api/groups';
+import { publishPeerInventoryNow } from '../../api/peerFileService';
+import { downloadFileHybrid, listMyFilesHybrid, updateFileMetadataHybrid } from '../../services/hybridFileService';
 
 const formatBytes = (bytes) => {
     if (bytes === null || bytes === undefined) return '—';
@@ -17,6 +20,51 @@ const formatDate = (value) => {
     return date.toLocaleDateString();
 };
 
+const hasLocalBridge = () =>
+    typeof window !== 'undefined' &&
+    !!window.ccLocal;
+
+const hasLocalDbBridge = () =>
+    typeof window !== 'undefined' &&
+    !!window.ccLocal?.db;
+
+const hasFolderPicker = () =>
+    typeof window !== 'undefined' &&
+    !!window.ccLocal?.system &&
+    typeof window.ccLocal.system.pickWatchFolder === 'function';
+
+const getFolderFromPath = (relativePath) => {
+    if (!relativePath || !relativePath.includes('/')) return '';
+    return relativePath.split('/').slice(0, -1).join('/');
+};
+
+const toFolderLabel = (folderPath) => folderPath || '(root)';
+
+const getFolderAncestors = (folderPath = '') => {
+    const normalized = String(folderPath || '').replaceAll('\\', '/');
+    if (!normalized) return [''];
+    const parts = normalized.split('/').filter(Boolean);
+    const ancestors = [];
+    for (let i = parts.length; i >= 0; i -= 1) {
+        ancestors.push(parts.slice(0, i).join('/'));
+    }
+    return ancestors;
+};
+
+const resolveFolderRule = (folderPath, rules = []) => {
+    const ancestors = getFolderAncestors(folderPath);
+    for (const candidate of ancestors) {
+        const rule = rules.find((item) => {
+            if (item.target_type !== 'folder') return false;
+            if (item.target_path !== candidate) return false;
+            if (candidate === folderPath) return true;
+            return !!item.include_children;
+        });
+        if (rule) return rule;
+    }
+    return null;
+};
+
 export default function MyFilesPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [tagFilter, setTagFilter] = useState('');
@@ -29,25 +77,198 @@ export default function MyFilesPage() {
     const [allFiles, setAllFiles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [sourceMode, setSourceMode] = useState('remote');
+    const [watchFolder, setWatchFolder] = useState('');
+    const [localFiles, setLocalFiles] = useState([]);
+    const [shareRules, setShareRules] = useState([]);
+    const [groupOptions, setGroupOptions] = useState([]);
+    const [localError, setLocalError] = useState('');
+    const [editingFolder, setEditingFolder] = useState(null);
+    const [ruleVisibility, setRuleVisibility] = useState('private');
+    const [ruleAllGroups, setRuleAllGroups] = useState(true);
+    const [ruleGroupIds, setRuleGroupIds] = useState([]);
+    const [groupToAdd, setGroupToAdd] = useState('');
+    const [localBridgeAvailable, setLocalBridgeAvailable] = useState(false);
+    const [localDbAvailable, setLocalDbAvailable] = useState(false);
+    const [folderPickerAvailable, setFolderPickerAvailable] = useState(false);
+    const [preloadLoaded, setPreloadLoaded] = useState(false);
+    const [tagEditorFile, setTagEditorFile] = useState(null);
+    const [tagDraft, setTagDraft] = useState([]);
+    const [tagInput, setTagInput] = useState('');
+    const [inventoryStatus, setInventoryStatus] = useState('');
+
+    const reloadHybridFiles = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const result = await listMyFilesHybrid();
+            setAllFiles(result.files || []);
+            setSourceMode(result.source || 'remote');
+        } catch (err) {
+            console.error('Failed to load files:', err);
+            setError(err.message || 'Failed to load files');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const publishInventoryNow = async () => {
+        const peerId =
+            typeof window !== 'undefined'
+                ? window.localStorage.getItem('cc_peer_id')
+                : null;
+        if (!peerId) return;
+
+        try {
+            const result = await publishPeerInventoryNow(peerId, {
+                announceServerFiles: false,
+            });
+            setInventoryStatus(
+                `Broadcasted ${result.announcedLocalCount} local file(s) to peer registry.`
+            );
+        } catch (err) {
+            setInventoryStatus(`Peer broadcast failed: ${err.message || err}`);
+        }
+    };
 
     useEffect(() => {
-        const fetchFiles = async () => {
-            setLoading(true);
-            setError('');
+        setLocalBridgeAvailable(hasLocalBridge());
+        setLocalDbAvailable(hasLocalDbBridge());
+        setFolderPickerAvailable(hasFolderPicker());
+        setPreloadLoaded(typeof window !== 'undefined' && !!window.__ccPreloadLoaded);
+        reloadHybridFiles();
+    }, []);
+
+    const refreshLocalState = async () => {
+        if (!hasLocalDbBridge()) return;
+        const [watchResult, localRows, rules] = await Promise.all([
+            window.ccLocal.db.getWatchFolder(),
+            window.ccLocal.db.listLocalFiles(),
+            window.ccLocal.db.listShareRules(),
+        ]);
+        setWatchFolder(watchResult?.path || '');
+        setLocalFiles(localRows || []);
+        setShareRules(rules || []);
+    };
+
+    useEffect(() => {
+        if (!hasLocalDbBridge()) return;
+
+        const loadLocal = async () => {
+            setLocalError('');
             try {
-                const response = await api('/api/files/search?scope=mine', {}, { useLock: false });
-                const results = response.files || [];
-                setAllFiles(results);
+                await refreshLocalState();
             } catch (err) {
-                console.error('Failed to load files:', err);
-                setError(err.message || 'Failed to load files');
-            } finally {
-                setLoading(false);
+                setLocalError(err.message || 'Failed to load local file settings');
             }
         };
 
-        fetchFiles();
+        const loadGroups = async () => {
+            try {
+                const response = await fetchMyGroups();
+                const groups = Array.isArray(response) ? response : response?.groups || [];
+                const normalized = groups
+                    .map((group) => ({
+                        id: group.id || group.group_id || group.groupId || '',
+                        name: group.name || group.group_name || group.groupName || 'Unnamed Group',
+                    }))
+                    .filter((group) => !!group.id);
+                setGroupOptions(normalized);
+            } catch {
+                setGroupOptions([]);
+            }
+        };
+
+        loadLocal();
+        loadGroups();
     }, []);
+
+    useEffect(() => {
+        if (!localDbAvailable) return;
+        publishInventoryNow().catch(() => {});
+    }, [localDbAvailable]);
+
+    const handlePickWatchFolder = async () => {
+        if (!folderPickerAvailable) return;
+        setLocalError('');
+        try {
+            const selected = await window.ccLocal.system.pickWatchFolder();
+            if (!selected) return;
+            await window.ccLocal.db.setWatchFolder(selected);
+            await refreshLocalState();
+            await reloadHybridFiles();
+            await publishInventoryNow();
+            window.dispatchEvent(new CustomEvent('cc:watch-folder-changed', { detail: { path: selected } }));
+        } catch (err) {
+            setLocalError(err.message || 'Failed to update watch folder');
+        }
+    };
+
+    const beginEditRule = (folderPath) => {
+        const directRule = shareRules.find(
+            (rule) => rule.target_type === 'folder' && rule.target_path === folderPath
+        );
+        const effectiveRule = resolveFolderRule(folderPath, shareRules);
+        setEditingFolder(folderPath);
+        if (!directRule && !effectiveRule) {
+            setRuleVisibility('private');
+            setRuleAllGroups(true);
+            setRuleGroupIds([]);
+            setGroupToAdd('');
+            return;
+        }
+
+        const seedRule = directRule || effectiveRule;
+        setRuleVisibility(seedRule.visibility || 'private');
+        setRuleAllGroups(!!seedRule.all_groups);
+        setRuleGroupIds(seedRule.groups || []);
+        setGroupToAdd('');
+    };
+
+    const handleAddGroupToRule = () => {
+        if (!groupToAdd) return;
+        if (ruleGroupIds.includes(groupToAdd)) return;
+        setRuleGroupIds((prev) => [...prev, groupToAdd]);
+        setGroupToAdd('');
+    };
+
+    const handleRemoveGroupFromRule = (groupId) => {
+        setRuleGroupIds((prev) => prev.filter((id) => id !== groupId));
+    };
+
+    const saveRule = async () => {
+        if (!hasLocalBridge() || editingFolder === null) return;
+        try {
+            await window.ccLocal.db.upsertShareRule({
+                targetPath: editingFolder,
+                targetType: 'folder',
+                visibility: ruleVisibility,
+                allGroups: ruleVisibility === 'group' ? ruleAllGroups : false,
+                groupIds: ruleVisibility === 'group' && !ruleAllGroups ? ruleGroupIds : [],
+                includeChildren: true,
+            });
+            await refreshLocalState();
+            await publishInventoryNow();
+        } catch (err) {
+            setLocalError(err.message || 'Failed to save sharing rule');
+        }
+    };
+
+    const deleteRule = async () => {
+        if (!hasLocalBridge() || editingFolder === null) return;
+        try {
+            await window.ccLocal.db.deleteShareRule(editingFolder);
+            await refreshLocalState();
+            await publishInventoryNow();
+        } catch (err) {
+            setLocalError(err.message || 'Failed to remove sharing rule');
+        }
+    };
+
+    const folderRows = useMemo(() => {
+        const folders = new Set(localFiles.map((localFile) => getFolderFromPath(localFile.path)));
+        return Array.from(folders).sort((a, b) => a.localeCompare(b));
+    }, [localFiles]);
 
     const normalizedTagFilters = useMemo(
         () =>
@@ -127,9 +348,62 @@ export default function MyFilesPage() {
         if (!window.confirm('Delete this file? This cannot be undone.')) return;
         try {
             await api(`/api/files/${fileId}`, { method: 'DELETE' });
-            setFiles((prev) => prev.filter((file) => file.id !== fileId));
+            setAllFiles((prev) => prev.filter((file) => file.id !== fileId));
         } catch (err) {
             alert(err.message || 'Failed to delete file');
+        }
+    };
+
+    const handleDownload = async (file) => {
+        try {
+            await downloadFileHybrid(file);
+        } catch (err) {
+            alert(err.message || 'Failed to download file');
+        }
+    };
+
+    const openTagEditor = (file) => {
+        setTagEditorFile(file);
+        setTagDraft(Array.isArray(file.tags) ? [...file.tags] : []);
+        setTagInput('');
+    };
+
+    const addDraftTag = () => {
+        const next = tagInput.trim();
+        if (!next) return;
+        if (tagDraft.some((tag) => tag.toLowerCase() === next.toLowerCase())) {
+            setTagInput('');
+            return;
+        }
+        setTagDraft((prev) => [...prev, next]);
+        setTagInput('');
+    };
+
+    const removeDraftTag = (tagToRemove) => {
+        setTagDraft((prev) => prev.filter((tag) => tag !== tagToRemove));
+    };
+
+    const saveTags = async () => {
+        if (!tagEditorFile) return;
+        try {
+            await updateFileMetadataHybrid(tagEditorFile, {
+                tags: tagDraft,
+                courseId: tagEditorFile.course_id || null,
+                projectId: tagEditorFile.project_id || null,
+                visibility: tagEditorFile.visibility || 'private',
+            });
+            setAllFiles((prev) =>
+                prev.map((file) =>
+                    file.id === tagEditorFile.id
+                        ? { ...file, tags: [...tagDraft] }
+                        : file
+                )
+            );
+            setTagEditorFile(null);
+            setTagDraft([]);
+            setTagInput('');
+        } catch (err) {
+            alert(err.message || 'Failed to update tags');
         }
     };
 
@@ -150,6 +424,241 @@ export default function MyFilesPage() {
                                 <span className="truncate">Sort by: {sortBy}</span>
                             </button>
                         </div>
+                        {sourceMode !== 'remote' && (
+                            <div className="px-4 pb-2 text-(--color-text-muted) text-sm">
+                                Showing local files from Electron fallback storage.
+                            </div>
+                        )}
+                        {!localBridgeAvailable ? (
+                            <div className="px-4 pb-4">
+                                <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) p-4">
+                                    <p className="text-(--color-text) text-base font-semibold">Web Reduced Mode</p>
+                                    <p className="pt-1 text-(--color-text-muted) text-sm">
+                                        Local folder indexing, subfolder sharing rules, and local DB features are Electron-only.
+                                        Web users can still search, filter, and download server-shared files.
+                                    </p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="px-4 pb-4">
+                                <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) p-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <p className="text-(--color-text) text-base font-semibold">Local Storage Access Control</p>
+                                            {localDbAvailable ? (
+                                                <p className="text-(--color-text-muted) text-sm">
+                                                    Watch folder: <span className="font-mono">{watchFolder || 'Not configured'}</span>
+                                                </p>
+                                            ) : (
+                                                <p className="text-(--color-text-muted) text-sm">
+                                                    Local DB bridge is unavailable in this renderer process.
+                                                </p>
+                                            )}
+                                        </div>
+                                        <button
+                                            onClick={handlePickWatchFolder}
+                                            disabled={!folderPickerAvailable}
+                                            className="rounded-lg bg-(--color-bg-button-primary) px-3 py-2 text-sm font-medium text-(--color-text-on-primary)"
+                                        >
+                                            Select Folder
+                                        </button>
+                                    </div>
+
+                                    {localError && (
+                                        <p className="pt-3 text-sm text-red-500">{localError}</p>
+                                    )}
+                                    {inventoryStatus && (
+                                        <p className="pt-2 text-xs text-(--color-text-muted)">{inventoryStatus}</p>
+                                    )}
+
+                                    {!localBridgeAvailable && (
+                                        <p className="pt-3 text-sm text-red-500">
+                                            Electron preload bridge not detected (`window.ccLocal` missing).
+                                            {preloadLoaded
+                                                ? ' Preload loaded, but ccLocal was not exposed.'
+                                                : ' Preload may not have loaded in this window.'}
+                                        </p>
+                                    )}
+
+                                    {localBridgeAvailable && !localDbAvailable && (
+                                        <p className="pt-3 text-sm text-red-500">
+                                            Electron bridge loaded but DB APIs are missing (`window.ccLocal.db`).
+                                        </p>
+                                    )}
+
+                                    {localDbAvailable && (
+                                    <div className="pt-4">
+                                        <p className="pb-2 text-(--color-text) text-sm font-medium">Subfolder Access Rules</p>
+                                        <div className="max-h-48 overflow-auto rounded border border-(--color-border)">
+                                            <table className="w-full text-left text-sm">
+                                                <thead className="bg-(--color-bg)">
+                                                    <tr>
+                                                        <th className="px-3 py-2 text-(--color-text)">Folder</th>
+                                                        <th className="px-3 py-2 text-(--color-text)">Current Access</th>
+                                                        <th className="px-3 py-2 text-(--color-text)">Rule</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {folderRows.map((folderPath) => {
+                                                        const rule = resolveFolderRule(folderPath, shareRules);
+                                                        const directRule = shareRules.find(
+                                                            (item) => item.target_type === 'folder' && item.target_path === folderPath
+                                                        );
+                                                        const scopeLabel = directRule ? 'direct' : rule ? 'inherited' : '';
+                                                        const ruleLabel = !rule
+                                                            ? 'private'
+                                                            : rule.visibility === 'group'
+                                                            ? rule.all_groups
+                                                                ? 'group: all groups'
+                                                                : `group: ${(rule.groups || []).length} selected`
+                                                            : rule.visibility;
+                                                        return (
+                                                            <tr key={folderPath || '(root)'} className="border-t border-(--color-border)">
+                                                                <td className="px-3 py-2 text-(--color-text-muted)">{toFolderLabel(folderPath)}</td>
+                                                                <td className="px-3 py-2 text-(--color-text-muted)">
+                                                                    {ruleLabel}
+                                                                    {scopeLabel ? ` (${scopeLabel})` : ''}
+                                                                </td>
+                                                                <td className="px-3 py-2">
+                                                                    <button
+                                                                        onClick={() => beginEditRule(folderPath)}
+                                                                        className="text-(--color-text) underline"
+                                                                    >
+                                                                        Configure
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                    {folderRows.length === 0 && (
+                                                        <tr>
+                                                            <td className="px-3 py-2 text-(--color-text-muted)" colSpan={3}>
+                                                                No local subfolders indexed yet.
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    )}
+
+                                    {localDbAvailable && editingFolder !== null && (
+                                        <div className="mt-4 rounded border border-(--color-border) bg-(--color-bg) p-3">
+                                            <p className="text-(--color-text) text-sm font-medium">
+                                                Configure access for subfolder <span className="font-mono">{toFolderLabel(editingFolder)}</span>
+                                            </p>
+                                            <div className="mt-3 flex flex-wrap gap-3">
+                                                <label className="text-sm text-(--color-text-muted)">
+                                                    Baseline access
+                                                    <select
+                                                        value={ruleVisibility}
+                                                        onChange={(e) => setRuleVisibility(e.target.value)}
+                                                        className="ml-2 rounded bg-(--color-bg-button) px-2 py-1 text-(--color-text)"
+                                                    >
+                                                        <option value="private">Private (nobody)</option>
+                                                        <option value="public">Public (any live user)</option>
+                                                        <option value="group">Group based</option>
+                                                    </select>
+                                                </label>
+                                            </div>
+
+                                            {ruleVisibility === 'group' && (
+                                                <div className="mt-3 flex flex-col gap-2">
+                                                    <label className="text-sm text-(--color-text-muted)">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={ruleAllGroups}
+                                                            onChange={(e) => setRuleAllGroups(e.target.checked)}
+                                                            className="mr-2"
+                                                        />
+                                                        Allow all groups
+                                                    </label>
+                                                    {!ruleAllGroups && (
+                                                        <div className="flex flex-col gap-2">
+                                                            <div className="flex items-center gap-2">
+                                                                <select
+                                                                    value={groupToAdd}
+                                                                    onChange={(e) => setGroupToAdd(e.target.value)}
+                                                                    disabled={groupOptions.length === 0}
+                                                                    className="rounded bg-(--color-bg-button) px-2 py-1 text-(--color-text)"
+                                                                >
+                                                                    <option value="">Select group</option>
+                                                                    {groupOptions
+                                                                        .filter((group) => !ruleGroupIds.includes(group.id))
+                                                                        .map((group) => (
+                                                                            <option key={group.id} value={group.id}>
+                                                                                {group.name}
+                                                                            </option>
+                                                                        ))}
+                                                                </select>
+                                                                <button
+                                                                    onClick={handleAddGroupToRule}
+                                                                    disabled={!groupToAdd}
+                                                                    className="rounded bg-(--color-bg-button-primary) px-3 py-1 text-sm font-medium text-(--color-text-on-primary)"
+                                                                >
+                                                                    Add Group
+                                                                </button>
+                                                            </div>
+                                                            {groupOptions.length === 0 && (
+                                                                <span className="text-xs text-(--color-text-muted)">
+                                                                    You are not currently in any groups.
+                                                                </span>
+                                                            )}
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {ruleGroupIds.map((groupId) => {
+                                                                    const group = groupOptions.find((item) => item.id === groupId);
+                                                                    return (
+                                                                        <div
+                                                                            key={groupId}
+                                                                            className="flex items-center gap-2 rounded bg-(--color-bg-button) px-2 py-1 text-sm text-(--color-text)"
+                                                                        >
+                                                                            <span>{group?.name || groupId}</span>
+                                                                            <button
+                                                                                onClick={() => handleRemoveGroupFromRule(groupId)}
+                                                                                className="text-(--color-text-muted)"
+                                                                            >
+                                                                                Remove
+                                                                            </button>
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                                {ruleGroupIds.length === 0 && (
+                                                                    <span className="text-sm text-(--color-text-muted)">
+                                                                        No groups selected.
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            <div className="mt-3 flex gap-3">
+                                                <button
+                                                    onClick={saveRule}
+                                                    className="rounded bg-(--color-bg-button-primary) px-3 py-2 text-sm font-medium text-(--color-text-on-primary)"
+                                                >
+                                                    Save Rule
+                                                </button>
+                                                <button
+                                                    onClick={deleteRule}
+                                                    className="rounded bg-(--color-bg-button) px-3 py-2 text-sm font-medium text-(--color-text)"
+                                                >
+                                                    Remove Rule
+                                                </button>
+                                                <button
+                                                    onClick={() => setEditingFolder(null)}
+                                                    className="rounded bg-(--color-bg-button) px-3 py-2 text-sm font-medium text-(--color-text)"
+                                                >
+                                                    Close
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
                         <div className="px-4 py-3">
                             <label className="flex flex-col min-w-40 h-12 w-full">
@@ -224,6 +733,60 @@ export default function MyFilesPage() {
                         {error && (
                             <div className="px-4 text-red-500 text-sm">{error}</div>
                         )}
+                        {tagEditorFile && (
+                            <div className="mx-4 mb-3 rounded-lg border border-(--color-border) bg-(--color-bg-button) p-3">
+                                <p className="text-(--color-text) text-sm font-semibold">
+                                    Edit tags for <span className="font-medium">{tagEditorFile.filename}</span>
+                                </p>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {tagDraft.map((tag) => (
+                                        <button
+                                            key={tag}
+                                            onClick={() => removeDraftTag(tag)}
+                                            className="rounded bg-(--color-bg) px-2 py-1 text-xs text-(--color-text)"
+                                        >
+                                            {tag} ×
+                                        </button>
+                                    ))}
+                                    {tagDraft.length === 0 && (
+                                        <span className="text-xs text-(--color-text-muted)">No tags yet.</span>
+                                    )}
+                                </div>
+                                <div className="mt-2 flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        value={tagInput}
+                                        onChange={(e) => setTagInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addDraftTag();
+                                            }
+                                        }}
+                                        placeholder="Add tag"
+                                        className="rounded bg-(--color-bg) px-2 py-1 text-sm text-(--color-text)"
+                                    />
+                                    <button
+                                        onClick={addDraftTag}
+                                        className="rounded bg-(--color-bg-button-primary) px-3 py-1 text-sm font-medium text-(--color-text-on-primary)"
+                                    >
+                                        Add
+                                    </button>
+                                    <button
+                                        onClick={saveTags}
+                                        className="rounded bg-(--color-bg-button-primary) px-3 py-1 text-sm font-medium text-(--color-text-on-primary)"
+                                    >
+                                        Save Tags
+                                    </button>
+                                    <button
+                                        onClick={() => setTagEditorFile(null)}
+                                        className="rounded bg-(--color-bg) px-3 py-1 text-sm text-(--color-text)"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="px-4 py-3 @container">
                             <div className="flex overflow-x-auto rounded-lg border border-(--color-border) bg-(--color-bg)">
@@ -294,17 +857,25 @@ export default function MyFilesPage() {
                                                 </td>
                                                 <td className="table-myfiles-column-840 h-[72px] px-4 py-2 w-60 text-(--color-text-muted) text-sm font-bold leading-normal tracking-[0.015em]">
                                                     <button
-                                                        onClick={() => (window.location.href = `/api/files/${file.id}`)}
+                                                        onClick={() => handleDownload(file)}
                                                         className="hover:underline cursor-pointer"
                                                     >
                                                         Download
                                                     </button>
                                                     {' | '}
                                                     <button
-                                                        onClick={() => handleDelete(file.id)}
+                                                        onClick={() => openTagEditor(file)}
                                                         className="hover:underline cursor-pointer"
                                                     >
-                                                        Delete
+                                                        Tags
+                                                    </button>
+                                                    {' | '}
+                                                    <button
+                                                        onClick={() => handleDelete(file.id)}
+                                                        disabled={file.isLocal}
+                                                        className="hover:underline cursor-pointer"
+                                                    >
+                                                        {file.isLocal ? 'Local' : 'Delete'}
                                                     </button>
                                                 </td>
                                             </tr>

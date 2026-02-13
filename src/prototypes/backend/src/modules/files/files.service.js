@@ -448,7 +448,7 @@ export async function searchFiles(userId, searchTerm = '', filters = {}, limit =
 
     let query = `
       SELECT f.id, f.filename, f.mime_type, f.owner_id, f.course_id, f.project_id,
-             f.visibility, f.created_at, f.updated_at,
+             f.visibility, f.created_at, f.updated_at, f.file_hash,
              u.full_name as owner_name, u.email as owner_email,
              g.id as group_id, g.name as group_name,
              ARRAY_AGG(DISTINCT ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags,
@@ -639,6 +639,86 @@ export async function removeTagFromFile(fileId, userId, tag) {
     return true;
   } catch (error) {
     console.error('removeTagFromFile error:', error);
+    throw error;
+  }
+}
+
+/**
+ * Update file metadata (tags, course, project)
+ */
+export async function updateFileMetadata(fileId, userId, metadata = {}) {
+  const { tags, courseId, projectId } = metadata;
+
+  try {
+    await pool.query("BEGIN");
+
+    const checkResult = await pool.query(
+      "SELECT id, owner_id FROM files WHERE id = $1",
+      [fileId]
+    );
+    const file = checkResult.rows[0];
+
+    if (!file) {
+      throw new Error("File not found");
+    }
+    if (file.owner_id !== userId) {
+      throw new Error("Insufficient permissions");
+    }
+
+    const updates = [];
+    const params = [];
+    let paramCount = 1;
+
+    if (courseId !== undefined) {
+      updates.push(`course_id = $${paramCount++}`);
+      params.push(courseId || null);
+    }
+
+    if (projectId !== undefined) {
+      updates.push(`project_id = $${paramCount++}`);
+      params.push(projectId || null);
+    }
+
+    if (updates.length > 0) {
+      updates.push("updated_at = NOW()");
+      params.push(fileId);
+      await pool.query(
+        `UPDATE files SET ${updates.join(", ")} WHERE id = $${paramCount}`,
+        params
+      );
+    }
+
+    if (Array.isArray(tags)) {
+      await pool.query("DELETE FROM file_tags WHERE file_id = $1", [fileId]);
+      for (const rawTag of tags) {
+        const tag = String(rawTag || "").trim().toLowerCase();
+        if (!tag) continue;
+        await pool.query(
+          `INSERT INTO file_tags (file_id, tag) VALUES ($1, $2)
+           ON CONFLICT (file_id, tag) DO NOTHING`,
+          [fileId, tag]
+        );
+      }
+    }
+
+    const result = await pool.query(
+      `
+        SELECT f.id, f.filename, f.mime_type, f.owner_id, f.course_id, f.project_id,
+               f.visibility, f.created_at, f.updated_at, f.file_hash,
+               ARRAY_AGG(ft.tag) FILTER (WHERE ft.tag IS NOT NULL) as tags
+        FROM files f
+        LEFT JOIN file_tags ft ON f.id = ft.file_id
+        WHERE f.id = $1
+        GROUP BY f.id
+      `,
+      [fileId]
+    );
+
+    await pool.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await pool.query("ROLLBACK");
+    console.error("updateFileMetadata error:", error);
     throw error;
   }
 }

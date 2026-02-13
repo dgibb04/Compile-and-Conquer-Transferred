@@ -40,7 +40,7 @@ export const textAlignLabels = {
  * Checks if text alignment can be performed in the current editor state
  */
 export function canSetTextAlign(editor, align) {
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   if (
     !isExtensionAvailable(editor, "textAlign") ||
     isNodeTypeSelected(editor, ["image", "horizontalRule"])
@@ -58,7 +58,7 @@ export function hasSetTextAlign(commands) {
  * Checks if the text alignment is currently active
  */
 export function isTextAlignActive(editor, align) {
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   return editor.isActive({ textAlign: align });
 }
 
@@ -66,7 +66,7 @@ export function isTextAlignActive(editor, align) {
  * Sets text alignment in the editor
  */
 export function setTextAlign(editor, align) {
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   if (!canSetTextAlign(editor, align)) return false
 
   const chain = editor.chain().focus()
@@ -83,7 +83,7 @@ export function setTextAlign(editor, align) {
 export function shouldShowButton(props) {
   const { editor, hideWhenUnavailable, align } = props
 
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   if (!isExtensionAvailable(editor, "textAlign")) return false
 
   if (hideWhenUnavailable && !editor.isActive("code")) {

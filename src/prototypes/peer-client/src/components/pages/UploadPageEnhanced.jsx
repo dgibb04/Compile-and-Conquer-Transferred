@@ -133,6 +133,7 @@ export default function UploadPage() {
       xhr.addEventListener("load", () => {
         if (xhr.status === 200) {
           const response = JSON.parse(xhr.responseText);
+          window.dispatchEvent(new CustomEvent("cc:peer-inventory-dirty"));
           setUploadStatus({
             success: true,
             message: `File uploaded successfully! (ID: ${response.fileId})`,

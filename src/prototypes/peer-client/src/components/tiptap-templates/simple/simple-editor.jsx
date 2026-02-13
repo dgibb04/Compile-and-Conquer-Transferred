@@ -200,7 +200,40 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
     const isGroupSession = !!groupId
 
-    const supportedExtensions = ["txt", "md", "html", "json"]
+    const supportedExtensions = [
+        "txt",
+        "md",
+        "html",
+        "json",
+        "js",
+        "jsx",
+        "ts",
+        "tsx",
+        "c",
+        "h",
+        "cpp",
+        "hpp",
+        "cc",
+        "java",
+        "py",
+        "rb",
+        "go",
+        "rs",
+        "php",
+        "swift",
+        "kt",
+        "sql",
+        "sh",
+        "bash",
+        "zsh",
+        "yml",
+        "yaml",
+        "xml",
+        "css",
+        "scss",
+    ]
+    const supportedGroupOpenExtensions = new Set(supportedExtensions)
+    const supportedExtensionsLabel = supportedExtensions.join(", ")
 
     const getExportPayload = (format, editorInstance) => {
         if (!editorInstance) return ""
@@ -248,15 +281,39 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         editorInstance.commands.setContent(format === "html" ? content : safeHtml)
     }
 
+    const safePrompt = (message, defaultValue) => {
+        try {
+            if (typeof window?.prompt !== "function") return defaultValue
+            return window.prompt(message, defaultValue)
+        } catch (err) {
+            console.warn("Prompt unavailable, using default:", err?.message || err)
+            return defaultValue
+        }
+    }
+
     const promptForFormat = () => {
-        const input = window.prompt("Save format: txt, md, html, json", "txt")
+        const input = safePrompt(`Save format: ${supportedExtensionsLabel}`, "txt")
         if (!input) return null
         const format = input.trim().toLowerCase()
-        if (!supportedExtensions.includes(format)) return null
+        if (!supportedExtensions.includes(format)) {
+            window.alert(`Unsupported format. Use one of: ${supportedExtensionsLabel}.`)
+            return null
+        }
         return format
     }
 
-    const downloadFile = (filename, content, type = "text/plain") => {
+    const downloadFile = async (filename, content, type = "text/plain") => {
+        if (window?.ccLocal?.system?.saveTextFile) {
+            const extension = filename.split(".").pop()?.toLowerCase() || "txt"
+            const result = await window.ccLocal.system.saveTextFile({
+                defaultName: filename,
+                content: String(content),
+                extension,
+            })
+            if (result?.canceled) return
+            return
+        }
+
         const blob = new Blob([content], { type })
         const url = URL.createObjectURL(blob)
         const anchor = document.createElement("a")
@@ -268,12 +325,12 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         URL.revokeObjectURL(url)
     }
 
-    const saveLocal = () => {
+    const saveLocal = async () => {
         if (!editor) return
         const format = promptForFormat()
         if (!format) return
         const defaultName = `editor-${roomName}.${format}`
-        const filename = window.prompt("Filename", defaultName)
+        const filename = safePrompt("Filename", defaultName)
         if (!filename) return
         const payload = getExportPayload(format, editor)
         const mime =
@@ -282,7 +339,12 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                 : format === "json"
                 ? "application/json"
                 : "text/plain"
-        downloadFile(filename, payload, mime)
+        try {
+            await downloadFile(filename, payload, mime)
+        } catch (err) {
+            console.error("Failed to save local file:", err)
+            window.alert(err?.message || "Failed to save local file.")
+        }
     }
 
     const saveGroup = async () => {
@@ -294,7 +356,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         const format = promptForFormat()
         if (!format) return
         const defaultName = `group-${roomName}.${format}`
-        const filename = window.prompt("Filename", defaultName)
+        const filename = safePrompt("Filename", defaultName)
         if (!filename) return
         const payload = getExportPayload(format, editor)
         const mime =
@@ -337,8 +399,18 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                 response = await attemptUpload(true)
             }
             if (!response.ok) {
-                const errorData = await response.json().catch(() => null)
-                throw new Error(errorData?.error || "Failed to upload file")
+                const errorText = await response.text().catch(() => "")
+                let errorData = null
+                try {
+                    errorData = errorText ? JSON.parse(errorText) : null
+                } catch {
+                    errorData = null
+                }
+                const baseMessage = errorData?.error || errorData?.message || errorText || "Failed to upload file"
+                if (response.status === 401) {
+                    throw new Error(`Not authenticated in this client (${response.status}). Please log in again.`)
+                }
+                throw new Error(`${baseMessage} (${response.status})`)
             }
             setShowGroupFiles(true)
             await loadGroupFiles()
@@ -373,7 +445,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         if (!file || !editor) return
         const extension = file.name.split(".").pop()?.toLowerCase() || "txt"
         if (!supportedExtensions.includes(extension)) {
-            window.alert("Unsupported file format.")
+            window.alert(`Unsupported file format. Supported: ${supportedExtensionsLabel}.`)
             return
         }
         const content = await file.text()
@@ -383,6 +455,11 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
     const openGroupFile = async (file) => {
         if (!file || !editor) return
+        const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
+        if (!supportedGroupOpenExtensions.has(extension)) {
+            window.alert(`Unsupported group file format for editor open. Supported: ${supportedExtensionsLabel}.`)
+            return
+        }
         setFileBusy(true)
         try {
             const response = await fetch(`${API_BASE_URL}/api/files/${file.id}`, {
@@ -393,7 +470,6 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             }
             const blob = await response.blob()
             const content = await blob.text()
-            const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
             applyContentToEditor(extension, content, editor)
         } catch (err) {
             console.error("Failed to open group file:", err)
@@ -405,9 +481,10 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
     const ydocRef = useRef(null)
     const providerRef = useRef(null)
+    const editorReady = Boolean(editor && !editor.isDestroyed && editor.view)
 
     useEffect(() => {
-        if (editor || providerRef.current) return;
+        if (providerRef.current) return;
 
         const ydoc = getYDoc(roomName)
         ydocRef.current = ydoc
@@ -502,6 +579,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             provider.awareness.off("change", updatePeers)
             provider.destroy();
             instance.destroy();
+            setEditor(null)
             setEditorPeers([]);
             providerRef.current = null;
         };
@@ -567,7 +645,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                     ref={localFileInputRef}
                     type="file"
                     className="hidden"
-                    accept=".txt,.md,.html,.json"
+                    accept={supportedExtensions.map((ext) => `.${ext}`).join(",")}
                     onChange={handleLocalFileChange}
                 />
                 {/* Group Files Section */}
@@ -586,20 +664,29 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                             <p className="text-(--color-text-muted) text-sm">No group files yet.</p>
                         ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                                {groupFiles.map((file) => (
+                                {groupFiles.map((file) => {
+                                    const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
+                                    const supported = supportedGroupOpenExtensions.has(extension)
+                                    return (
                                     <button
                                         key={file.id}
                                         type="button"
                                         onClick={() => openGroupFile(file)}
                                         className="flex items-center justify-between rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text) text-sm hover:bg-(--color-bg-button-hover) transition-colors"
-                                        disabled={fileBusy}
+                                        disabled={fileBusy || !supported}
+                                        title={
+                                            supported
+                                                ? "Open this file in the editor"
+                                                : `Unsupported for editor open (${supportedExtensionsLabel})`
+                                        }
                                     >
                                         <span className="truncate mr-2">{file.filename}</span>
                                         <span className="text-xs text-(--color-text-muted) whitespace-nowrap">
-                                            {fileBusy ? 'Loading...' : 'Open'}
+                                            {!supported ? "Unsupported" : fileBusy ? 'Loading...' : 'Open'}
                                         </span>
                                     </button>
-                                ))}
+                                    )
+                                })}
                             </div>
                         )}
                     </div>
@@ -750,9 +837,9 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                     </div>
                 )}
 
-                <EditorContext.Provider value={{ editor }}>
+                <EditorContext.Provider value={{ editor: editorReady ? editor : null }}>
                     <Toolbar ref={toolbarRef} className="simple-editor-toolbar">
-                        {mobileView === "main" ? (
+                        {editorReady && mobileView === "main" ? (
                             <MainToolbarContent
                                 onHighlighterClick={() => setMobileView("highlighter")}
                                 onLinkClick={() => setMobileView("link")}
@@ -762,20 +849,24 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                                 providerRef={providerRef}
                                 editor={editor}
                             />
-                        ) : (
+                        ) : editorReady ? (
                             <MobileToolbarContent
                                 type={mobileView === "highlighter" ? "highlighter" : "link"}
                                 onBack={() => setMobileView("main")}
                             />
-                        )}
+                        ) : null
+                        }
                     </Toolbar>
 
-                    {editor && (
+                    {editorReady && (
                         <div 
                             className="simple-editor-content"
                             onClick={() => {
-                                if (editor && !editor.isFocused) {
-                                    editor.commands.focus()
+                                if (!editor || editor.isDestroyed) return;
+                                const hasView = !!editor.view;
+                                if (!hasView) return;
+                                if (!editor.view.hasFocus()) {
+                                    editor.commands.focus();
                                 }
                             }}
                         >

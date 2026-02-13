@@ -1,13 +1,15 @@
 export class LocalFileProvider {
   async listFiles() {
-    return window.db.all(`
-      SELECT path, hash, metadata, updated_at
-      FROM local_files
-      ORDER BY updated_at DESC
-    `);
+    if (!window?.ccLocal?.db?.listLocalFiles) {
+      return [];
+    }
+    return window.ccLocal.db.listLocalFiles();
   }
 
   async readFile(path) {
-    return window.fs.readFile(path);
+    if (!window?.ccLocal?.files?.readBuffer) {
+      throw new Error("Local file bridge unavailable");
+    }
+    return window.ccLocal.files.readBuffer(path);
   }
 }

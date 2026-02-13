@@ -39,7 +39,7 @@ export const MARK_SHORTCUT_KEYS = {
  * Checks if a mark can be toggled in the current editor state
  */
 export function canToggleMark(editor, type) {
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   if (!isMarkInSchema(type, editor) || isNodeTypeSelected(editor, ["image"]))
     return false
 
@@ -50,7 +50,7 @@ export function canToggleMark(editor, type) {
  * Checks if a mark is currently active
  */
 export function isMarkActive(editor, type) {
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   return editor.isActive(type);
 }
 
@@ -58,7 +58,7 @@ export function isMarkActive(editor, type) {
  * Toggles a mark in the editor
  */
 export function toggleMark(editor, type) {
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   if (!canToggleMark(editor, type)) return false
 
   return editor.chain().focus().toggleMark(type).run();
@@ -70,7 +70,7 @@ export function toggleMark(editor, type) {
 export function shouldShowButton(props) {
   const { editor, type, hideWhenUnavailable } = props
 
-  if (!editor || !editor.isEditable) return false
+  if (!editor || editor.isDestroyed || !editor.view || !editor.isEditable) return false
   if (!isMarkInSchema(type, editor)) return false
 
   if (hideWhenUnavailable && !editor.isActive("code")) {

@@ -5,12 +5,11 @@
 import {
   upsertSession,
   endSession,
-  getAllSessions,
-  getSessionsByRoom,
   getUserSessions,
   getRoomDetails,
+  canAccessRoom,
   updateSessionActivity,
-  getRoomStats,
+  getUserRoomStats,
 } from './sessions.service.js';
 
 /**
@@ -61,13 +60,16 @@ export async function endSessionController(req, res) {
 
 /**
  * GET /api/sessions
- * Get all active sessions (admin only for now)
+ * Get current user's active sessions
  */
 export async function getAllSessionsController(req, res) {
   try {
-    const { limit = 100, offset = 0 } = req.query;
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
 
-    const sessions = await getAllSessions(parseInt(limit), parseInt(offset));
+    const sessions = await getUserSessions(userId);
     return res.json({ sessions, count: sessions.length });
   } catch (error) {
     console.error('getAllSessions error:', error);
@@ -81,7 +83,16 @@ export async function getAllSessionsController(req, res) {
  */
 export async function getSessionsByRoomController(req, res) {
   try {
+    const userId = req.session?.user?.id;
     const { roomId } = req.params;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const allowed = await canAccessRoom(roomId, userId);
+    if (!allowed) {
+      return res.status(403).json({ error: 'Insufficient permissions to view this room.' });
+    }
 
     const roomDetails = await getRoomDetails(roomId);
     return res.json(roomDetails);
@@ -138,7 +149,12 @@ export async function updateActivityController(req, res) {
  */
 export async function getRoomStatsController(req, res) {
   try {
-    const stats = await getRoomStats();
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const stats = await getUserRoomStats(userId);
     return res.json(stats);
   } catch (error) {
     console.error('getRoomStats error:', error);

@@ -12,8 +12,13 @@ import {
   getFileVersionController,
   addTagController,
   removeTagController,
+  updateFileMetadataController,
 } from "./files.controller.js";
-import { requirePermission, requireAuth } from "../../middleware/rolePermissions.js";
+import {
+  getPeersWithFileController,
+  getPeerAvailabilityBatchController,
+} from "../peers/peers.controller.js";
+import { requireAuth } from "../../middleware/rolePermissions.js";
 
 const router = express.Router();
 
@@ -23,11 +28,12 @@ const upload = multer({ storage: multer.memoryStorage() });
 /**
  * POST /api/files/upload
  * Upload a file with metadata
- * Requires: files:upload permission
+ * Requires: authentication
+ * Group uploads are further checked with group-level can_upload permission.
  */
 router.post(
   "/upload",
-  requirePermission("files:upload"),
+  requireAuth,
   upload.single("file"),
   uploadFileController
 );
@@ -53,6 +59,18 @@ router.get("/search", requireAuth, searchFilesController);
 router.get("/my-files", requireAuth, getUserFilesController);
 
 /**
+ * POST /api/files/peers/availability
+ * Batch availability for multiple file IDs
+ */
+router.post("/peers/availability", requireAuth, getPeerAvailabilityBatchController);
+
+/**
+ * GET /api/files/:id/peers
+ * Get peers that currently announce this file
+ */
+router.get("/:id/peers", getPeersWithFileController);
+
+/**
  * GET /api/files/:id
  * Download a file by ID
  */
@@ -67,9 +85,9 @@ router.get("/:id/details", getFileDetailsController);
 /**
  * DELETE /api/files/:id
  * Delete a file
- * Requires: files:delete permission or file ownership
+ * Requires: authentication (ownership checked in controller)
  */
-router.delete("/:id", requirePermission("files:delete"), deleteFileController);
+router.delete("/:id", requireAuth, deleteFileController);
 
 /**
  * GET /api/files/:fileId/versions
@@ -96,5 +114,12 @@ router.post("/:fileId/tags", requireAuth, addTagController);
  * Requires: authentication
  */
 router.delete("/:fileId/tags/:tag", requireAuth, removeTagController);
+
+/**
+ * PUT /api/files/:id/metadata
+ * Update file metadata (tags/course/project)
+ * Requires: authentication
+ */
+router.put("/:id/metadata", requireAuth, updateFileMetadataController);
 
 export default router;
