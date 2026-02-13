@@ -113,4 +113,8 @@ The system is designed to be deployed as a hybrid cluster:
 - Email: test@example.com
 - Password: password123
 
+### Test data
+- If you want a file to test uploading and sending, there's a test .txt file in this folder
+- Any file will work though
+
 For more installation details, please refer to `SETUP_INSTRUCTIONS.md` in the root directory.
