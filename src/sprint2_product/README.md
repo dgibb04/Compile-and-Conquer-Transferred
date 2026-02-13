@@ -8,10 +8,12 @@ This increment bridges the gap between the Sprint 1 prototype and the target hyb
 ---
 
 ### Public URL:
-*   An older version of the app is deployed at `https://study-share.app`.
-    - This has most of the core features, but many of the sprint 2 updates are not reflected here (yet).
-    - For the local deployment instructions with the updates from sprint 2, see below under 'Deployment & Setup'.
+*   The app is deployed at `https://study-share.app`.
     - This uses docker compose on a Digital Ocean VM to orchestrate the services (also uses nginx)
+    - This has the core features, but some of the sprint 2 updates haven't to be tested in production, so there might be some bugs still (especially with how peer networking can change a lot between local and over internet).
+        - We plan to address this during the testing phase in the coming weeks.
+    - For the local deployment instructions with the updates from sprint 2, see below under 'Deployment & Setup'.
+    
 
 ## Core User Journey & End-to-End Flow
 
@@ -107,7 +109,7 @@ The system is designed to be deployed as a hybrid cluster:
 *   To work around this, we've implemented a way to mark a test account to not require email verification.
 *   However, you can still test the email verfication code by using your own email to register at `https://study-share.app`
 
-### Credentials (Testing only, no 2 factor auth, only locally):
+### Credentials (Testing only, no 2 factor auth):
 - Email: test@example.com
 - Password: password123
 
