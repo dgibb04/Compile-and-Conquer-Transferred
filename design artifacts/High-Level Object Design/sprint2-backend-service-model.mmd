@@ -1,0 +1,68 @@
+classDiagram
+  class App {
+    +use(middleware)
+    +mountRoutes()
+  }
+
+  class AuthRoutes
+  class AuthController
+  class AuthService
+
+  class GroupsRoutes
+  class GroupsController
+  class GroupsService
+  class GroupPermissionResolver
+
+  class FilesRoutes
+  class FilesController
+  class FilesService
+  class FileEncryptionUtil
+
+  class PeersRoutes
+  class PeersController
+  class PeersService
+
+  class SessionsRoutes
+  class SessionsController
+  class SessionsService
+
+  class SignalingRoutes
+  class RolePermissionMiddleware
+  class SessionStore
+  class Mailer
+  class PgPool
+
+  App --> AuthRoutes
+  App --> GroupsRoutes
+  App --> FilesRoutes
+  App --> PeersRoutes
+  App --> SessionsRoutes
+  App --> SignalingRoutes
+  App --> SessionStore
+  App --> RolePermissionMiddleware
+
+  AuthRoutes --> AuthController
+  GroupsRoutes --> GroupsController
+  FilesRoutes --> FilesController
+  PeersRoutes --> PeersController
+  SessionsRoutes --> SessionsController
+
+  AuthController --> AuthService
+  GroupsController --> GroupsService
+  FilesController --> FilesService
+  FilesController --> GroupPermissionResolver
+  PeersController --> PeersService
+  SessionsController --> SessionsService
+
+  AuthService --> Mailer
+  GroupsService --> Mailer
+  GroupsService --> GroupPermissionResolver
+  FilesService --> FileEncryptionUtil
+
+  AuthService --> PgPool
+  GroupsService --> PgPool
+  FilesService --> PgPool
+  PeersService --> PgPool
+  SessionsService --> PgPool
+  GroupPermissionResolver --> PgPool
+  SessionStore --> PgPool

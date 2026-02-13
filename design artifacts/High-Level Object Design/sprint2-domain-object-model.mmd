@@ -1,0 +1,171 @@
+classDiagram
+  class User {
+    +uuid id
+    +string full_name
+    +string email
+    +string role
+    +bool mfa_enabled
+    +timestamp created_at
+  }
+
+  class MfaCode {
+    +uuid id
+    +uuid user_id
+    +string purpose
+    +string code_hash
+    +timestamp expires_at
+    +bool consumed
+  }
+
+  class File {
+    +int id
+    +string filename
+    +string mime_type
+    +bytes data
+    +uuid owner_id
+    +string visibility
+    +bool encrypted
+    +string encryption_algorithm
+    +string encryption_iv
+    +string encryption_tag
+    +string file_hash
+    +timestamp created_at
+  }
+
+  class FileTag {
+    +int id
+    +int file_id
+    +string tag
+  }
+
+  class FileVersion {
+    +int id
+    +int file_id
+    +int version_number
+    +bytes data
+    +uuid created_by
+    +string change_notes
+  }
+
+  class Group {
+    +uuid id
+    +string name
+    +uuid owner_id
+    +bool is_public
+    +string password_hash
+  }
+
+  class GroupMember {
+    +uuid group_id
+    +uuid user_id
+    +string role
+    +timestamp joined_at
+  }
+
+  class GroupFile {
+    +uuid group_id
+    +int file_id
+    +timestamp added_at
+  }
+
+  class GroupInvitation {
+    +uuid id
+    +uuid group_id
+    +uuid inviter_id
+    +uuid invitee_id
+    +string invitee_email
+    +string role
+    +string status
+    +string token
+  }
+
+  class GroupRolePermission {
+    +uuid group_id
+    +string role
+    +bool can_view
+    +bool can_upload
+    +bool can_overwrite
+    +bool can_delete_file
+    +bool can_manage_members
+    +bool can_invite
+    +bool can_delete_group
+  }
+
+  class GroupUserPermission {
+    +uuid group_id
+    +uuid user_id
+    +bool can_view
+    +bool can_upload
+    +bool can_overwrite
+    +bool can_delete_file
+    +bool can_manage_members
+    +bool can_invite
+    +bool can_delete_group
+  }
+
+  class GroupFileRolePermission {
+    +int file_id
+    +string role
+    +bool can_view
+    +bool can_overwrite
+    +bool can_delete_file
+  }
+
+  class GroupFileUserPermission {
+    +int file_id
+    +uuid user_id
+    +bool can_view
+    +bool can_overwrite
+    +bool can_delete_file
+  }
+
+  class Peer {
+    +uuid id
+    +uuid user_id
+    +string peer_id
+    +bool online_status
+    +timestamp last_seen
+  }
+
+  class PeerFile {
+    +int id
+    +uuid peer_id
+    +int file_id
+    +timestamp last_updated
+  }
+
+  class ActiveSession {
+    +uuid id
+    +string room_id
+    +uuid user_id
+    +uuid peer_id
+    +timestamp started_at
+    +timestamp last_activity
+  }
+
+  User "1" --> "*" MfaCode : owns
+  User "1" --> "*" File : owns
+  File "1" --> "*" FileTag : tagged_with
+  File "1" --> "*" FileVersion : versioned_as
+
+  Group "1" --> "*" GroupMember : has_members
+  User "1" --> "*" GroupMember : joins
+  Group "1" --> "*" GroupFile : contains
+  File "1" --> "0..1" GroupFile : linked_to_group
+
+  Group "1" --> "*" GroupInvitation : issues
+  User "1" --> "*" GroupInvitation : inviter
+  User "0..1" --> "*" GroupInvitation : invitee
+
+  Group "1" --> "*" GroupRolePermission : role_overrides
+  Group "1" --> "*" GroupUserPermission : user_overrides
+  File "1" --> "*" GroupFileRolePermission : file_role_overrides
+  File "1" --> "*" GroupFileUserPermission : file_user_overrides
+  User "1" --> "*" GroupFileUserPermission : user_file_overrides
+
+  User "1" --> "*" Peer : registers
+  Peer "1" --> "*" PeerFile : advertises
+  File "1" --> "*" PeerFile : available_on
+
+  User "1" --> "*" ActiveSession : participates
+  Peer "0..1" --> "*" ActiveSession : optional_transport
