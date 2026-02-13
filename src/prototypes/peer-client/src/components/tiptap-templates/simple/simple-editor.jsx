@@ -489,20 +489,25 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         const ydoc = getYDoc(roomName)
         ydocRef.current = ydoc
 
+        const validIceServers = [
+            {
+                urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
+            }
+        ];
+
+        if (turnUrl) {
+            validIceServers.push({
+                urls: turnUrl,
+                username: turnUsername,
+                credential: turnPassword
+            });
+        }
+
         const provider = new WebrtcProvider(roomName, ydoc, {
             signaling: [signalingUrl],
             peerOpts: {
                 config: {
-                    iceServers: [
-                        {
-                            urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
-                        },
-                        {
-                            urls: turnUrl,
-                            username: turnUsername,
-                            credential: turnPassword
-                        }
-                    ]
+                    iceServers: validIceServers
                 }
             }
         })
