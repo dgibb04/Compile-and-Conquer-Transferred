@@ -503,3 +503,74 @@ export async function cleanupOfflinePeers(minutesThreshold = 30) {
     throw error;
   }
 }
+
+export async function validatePeerShareAccess({
+  requesterPeerId,
+  ownerPeerId = null,
+  shareId = null,
+  visibility = null,
+  groupIds = [],
+} = {}) {
+  const requester = await pool.query(
+    "SELECT user_id FROM peers WHERE peer_id = $1 AND online_status = TRUE",
+    [requesterPeerId]
+  );
+  if (requester.rows.length === 0) {
+    return { allowed: false, reason: "Requester peer is offline or unknown" };
+  }
+  const requesterUserId = requester.rows[0].user_id;
+
+  let resolvedVisibility = visibility ? String(visibility).toLowerCase() : null;
+  let resolvedGroupIds = Array.isArray(groupIds) ? groupIds.filter(Boolean) : [];
+
+  if ((!resolvedVisibility || !["public", "group"].includes(resolvedVisibility)) && ownerPeerId && shareId) {
+    const shareResult = await pool.query(
+      `
+        SELECT psf.visibility, psf.group_ids
+        FROM peer_shared_files psf
+        INNER JOIN peers p ON p.id = psf.peer_id
+        WHERE p.peer_id = $1 AND psf.share_id = $2
+        LIMIT 1
+      `,
+      [ownerPeerId, shareId]
+    );
+
+    if (shareResult.rows.length === 0) {
+      return { allowed: false, reason: "Share not found or no longer announced" };
+    }
+
+    resolvedVisibility = String(shareResult.rows[0].visibility || "").toLowerCase();
+    resolvedGroupIds = Array.isArray(shareResult.rows[0].group_ids)
+      ? shareResult.rows[0].group_ids
+      : [];
+  }
+
+  if (resolvedVisibility === "public") {
+    return { allowed: true, reason: "Public share" };
+  }
+
+  if (resolvedVisibility !== "group") {
+    return { allowed: false, reason: "Share is private or invalid" };
+  }
+
+  if (resolvedGroupIds.length === 0) {
+    return { allowed: false, reason: "Group share has no allowed groups" };
+  }
+
+  const membership = await pool.query(
+    `
+      SELECT 1
+      FROM group_members
+      WHERE user_id = $1
+        AND group_id = ANY($2::uuid[])
+      LIMIT 1
+    `,
+    [requesterUserId, resolvedGroupIds]
+  );
+
+  if (membership.rows.length === 0) {
+    return { allowed: false, reason: "Requester does not belong to required groups" };
+  }
+
+  return { allowed: true, reason: "Group membership verified" };
+}

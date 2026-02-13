@@ -15,6 +15,7 @@ import {
   getPeerAvailabilityForFiles,
   replacePeerInventory,
   searchPeerInventory,
+  validatePeerShareAccess,
 } from './peers.service.js';
 
 /**
@@ -292,5 +293,43 @@ export async function getPeerAvailabilityBatchController(req, res) {
   } catch (error) {
     console.error("getPeerAvailabilityBatch error:", error);
     return res.status(500).json({ error: "Failed to fetch peer availability" });
+  }
+}
+
+/**
+ * POST /api/peers/access-check
+ * Validate whether a requesting peer is currently allowed to access a share
+ */
+export async function validatePeerShareAccessController(req, res) {
+  try {
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const {
+      requesterPeerId,
+      ownerPeerId = null,
+      shareId = null,
+      visibility = null,
+      groupIds = [],
+    } = req.body || {};
+
+    if (!requesterPeerId) {
+      return res.status(400).json({ error: "requesterPeerId is required" });
+    }
+
+    const result = await validatePeerShareAccess({
+      requesterPeerId,
+      ownerPeerId,
+      shareId,
+      visibility,
+      groupIds,
+    });
+
+    return res.json(result);
+  } catch (error) {
+    console.error("validatePeerShareAccess error:", error);
+    return res.status(500).json({ error: "Failed to validate peer access" });
   }
 }

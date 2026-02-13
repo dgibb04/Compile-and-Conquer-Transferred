@@ -33,6 +33,11 @@ const hasFolderPicker = () =>
     !!window.ccLocal?.system &&
     typeof window.ccLocal.system.pickWatchFolder === 'function';
 
+const hasRescan = () =>
+    typeof window !== 'undefined' &&
+    !!window.ccLocal?.system &&
+    typeof window.ccLocal.system.rescanWatchFolder === 'function';
+
 const getFolderFromPath = (relativePath) => {
     if (!relativePath || !relativePath.includes('/')) return '';
     return relativePath.split('/').slice(0, -1).join('/');
@@ -91,7 +96,9 @@ export default function MyFilesPage() {
     const [localBridgeAvailable, setLocalBridgeAvailable] = useState(false);
     const [localDbAvailable, setLocalDbAvailable] = useState(false);
     const [folderPickerAvailable, setFolderPickerAvailable] = useState(false);
+    const [rescanAvailable, setRescanAvailable] = useState(false);
     const [preloadLoaded, setPreloadLoaded] = useState(false);
+    const [localPlatform, setLocalPlatform] = useState('none');
     const [tagEditorFile, setTagEditorFile] = useState(null);
     const [tagDraft, setTagDraft] = useState([]);
     const [tagInput, setTagInput] = useState('');
@@ -135,6 +142,8 @@ export default function MyFilesPage() {
         setLocalBridgeAvailable(hasLocalBridge());
         setLocalDbAvailable(hasLocalDbBridge());
         setFolderPickerAvailable(hasFolderPicker());
+        setRescanAvailable(hasRescan());
+        setLocalPlatform(window?.ccLocal?.platform || (hasLocalBridge() ? 'electron' : 'none'));
         setPreloadLoaded(typeof window !== 'undefined' && !!window.__ccPreloadLoaded);
         reloadHybridFiles();
     }, []);
@@ -201,6 +210,20 @@ export default function MyFilesPage() {
             window.dispatchEvent(new CustomEvent('cc:watch-folder-changed', { detail: { path: selected } }));
         } catch (err) {
             setLocalError(err.message || 'Failed to update watch folder');
+        }
+    };
+
+    const handleRescanFolder = async () => {
+        if (!rescanAvailable) return;
+        setLocalError('');
+        try {
+            await window.ccLocal.system.rescanWatchFolder();
+            await refreshLocalState();
+            await reloadHybridFiles();
+            await publishInventoryNow();
+            window.dispatchEvent(new CustomEvent('cc:watch-folder-changed'));
+        } catch (err) {
+            setLocalError(err.message || 'Failed to rescan selected folder');
         }
     };
 
@@ -426,7 +449,7 @@ export default function MyFilesPage() {
                         </div>
                         {sourceMode !== 'remote' && (
                             <div className="px-4 pb-2 text-(--color-text-muted) text-sm">
-                                Showing local files from Electron fallback storage.
+                                Showing local files from {localPlatform === 'web' ? 'browser-local' : 'desktop-local'} storage.
                             </div>
                         )}
                         {!localBridgeAvailable ? (
@@ -434,8 +457,8 @@ export default function MyFilesPage() {
                                 <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) p-4">
                                     <p className="text-(--color-text) text-base font-semibold">Web Reduced Mode</p>
                                     <p className="pt-1 text-(--color-text-muted) text-sm">
-                                        Local folder indexing, subfolder sharing rules, and local DB features are Electron-only.
-                                        Web users can still search, filter, and download server-shared files.
+                                        Local bridge is unavailable in this browser/environment.
+                                        You can still search, filter, and download server-shared files.
                                     </p>
                                 </div>
                             </div>
@@ -462,6 +485,13 @@ export default function MyFilesPage() {
                                         >
                                             Select Folder
                                         </button>
+                                        <button
+                                            onClick={handleRescanFolder}
+                                            disabled={!rescanAvailable}
+                                            className="rounded-lg bg-(--color-bg-button) px-3 py-2 text-sm font-medium text-(--color-text)"
+                                        >
+                                            Rescan
+                                        </button>
                                     </div>
 
                                     {localError && (
@@ -480,7 +510,7 @@ export default function MyFilesPage() {
                                         </p>
                                     )}
 
-                                    {localBridgeAvailable && !localDbAvailable && (
+                                    {localBridgeAvailable && localPlatform === 'electron' && !localDbAvailable && (
                                         <p className="pt-3 text-sm text-red-500">
                                             Electron bridge loaded but DB APIs are missing (`window.ccLocal.db`).
                                         </p>

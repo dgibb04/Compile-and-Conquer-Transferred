@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { getDbPath } from "../util/paths.js";
 
@@ -10,7 +11,21 @@ function loadSqlFile(filePath) {
 }
 
 function getMigrationsDir() {
-  return path.join(process.cwd(), "electron", "db", "migrations");
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    process.env.APP_ROOT
+      ? path.join(process.env.APP_ROOT, "electron", "db", "migrations")
+      : null,
+    path.join(moduleDir, "migrations"),
+    path.join(process.cwd(), "electron", "db", "migrations"),
+  ].filter(Boolean);
+
+  const existing = candidates.find((candidate) => fs.existsSync(candidate));
+  if (existing) return existing;
+
+  throw new Error(
+    `Unable to locate SQLite migrations directory. Checked: ${candidates.join(", ")}`
+  );
 }
 
 /**
