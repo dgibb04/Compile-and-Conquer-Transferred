@@ -1,5 +1,7 @@
 import { API_BASE_URL } from "./config";
 import { P2PConnectionManager, P2PFileTransfer } from "./p2pConnectionManager";
+import { api } from "./client";
+import { fetchMyGroups } from "./groups";
 
 let activeBridge = null;
 
@@ -40,6 +42,105 @@ function waitForPeerConnection(manager, peerId, timeoutMs = 15000) {
   });
 }
 
+function getFolderFromPath(relativePath = "") {
+  if (!relativePath.includes("/")) return "";
+  return relativePath.split("/").slice(0, -1).join("/");
+}
+
+function getFolderAncestors(folderPath = "") {
+  const normalized = String(folderPath || "").replaceAll("\\", "/");
+  if (!normalized) return [""];
+  const parts = normalized.split("/").filter(Boolean);
+  const ancestors = [];
+  for (let i = parts.length; i >= 0; i -= 1) {
+    ancestors.push(parts.slice(0, i).join("/"));
+  }
+  return ancestors;
+}
+
+function resolveFolderRule(folderPath, rules = []) {
+  const ancestors = getFolderAncestors(folderPath);
+  for (const candidate of ancestors) {
+    const rule = rules.find((item) => {
+      if (item.target_type !== "folder") return false;
+      if (item.target_path !== candidate) return false;
+      if (candidate === folderPath) return true;
+      return !!item.include_children;
+    });
+    if (rule) return rule;
+  }
+  return null;
+}
+
+async function getCurrentLocalShareAccess(relativePath) {
+  if (!window?.ccLocal?.db?.listShareRules) {
+    return { visibility: "private", groupIds: [] };
+  }
+
+  const rules = await window.ccLocal.db.listShareRules();
+  const folderPath = getFolderFromPath(relativePath || "");
+  const rule = resolveFolderRule(folderPath, rules || []);
+  const visibility = rule?.visibility || "private";
+  if (visibility !== "group") {
+    return { visibility, groupIds: [] };
+  }
+
+  if (rule?.all_groups) {
+    const groupsResponse = await fetchMyGroups().catch(() => []);
+    const groups = Array.isArray(groupsResponse)
+      ? groupsResponse
+      : groupsResponse?.groups || [];
+    return {
+      visibility: "group",
+      groupIds: groups.map((group) => group.id).filter(Boolean),
+    };
+  }
+
+  return {
+    visibility: "group",
+    groupIds: Array.isArray(rule?.groups) ? rule.groups : [],
+  };
+}
+
+async function verifyRequesterAccess({
+  localPeerId,
+  requesterPeerId,
+  shareId,
+  requestPath = null,
+}) {
+  if (!requestPath) {
+    // For server-backed files, keep current behavior and rely on transfer confirmation.
+    return { allowed: true, reason: "No local path provided" };
+  }
+
+  const access = await getCurrentLocalShareAccess(requestPath);
+  if (!access || access.visibility === "private") {
+    return { allowed: false, reason: "Local rule currently private" };
+  }
+
+  return api(
+    "/api/peers/access-check",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        requesterPeerId,
+        ownerPeerId: localPeerId,
+        shareId: shareId || null,
+        visibility: access.visibility,
+        groupIds: access.groupIds || [],
+      }),
+    },
+    { useLock: false, timeoutMs: 8000 }
+  );
+}
+
+async function shouldApproveTransferRequest({ requesterPeerId, fileName, requestPath }) {
+  const label = fileName || requestPath || "requested file";
+  return window.confirm(
+    `Peer ${requesterPeerId} requested "${label}". Send this file now?`
+  );
+}
+
 async function fetchFileBlob(fileId) {
   const response = await fetch(`${API_BASE_URL}/api/files/${fileId}`, {
     credentials: "include",
@@ -75,6 +176,25 @@ function createTransferBridge(peerId) {
     if (!fileId) return;
 
     try {
+      const accessResult = await verifyRequesterAccess({
+        localPeerId: peerId,
+        requesterPeerId: remotePeerId,
+        shareId: fileId,
+        requestPath,
+      });
+      if (!accessResult?.allowed) {
+        throw new Error(accessResult?.reason || "Requester lacks permission");
+      }
+
+      const approved = await shouldApproveTransferRequest({
+        requesterPeerId: remotePeerId,
+        fileName: message.fileName,
+        requestPath,
+      });
+      if (!approved) {
+        throw new Error("Transfer declined by sender");
+      }
+
       const blob = requestPath
         ? await readLocalBlob(requestPath, message.mimeType || undefined)
         : await fetchFileBlob(fileId);

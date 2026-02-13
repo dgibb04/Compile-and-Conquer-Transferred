@@ -11,6 +11,7 @@ import {
   getPeerFilesController,
   replacePeerInventoryController,
   searchPeerInventoryController,
+  validatePeerShareAccessController,
 } from './peers.controller.js';
 import { requireAuth } from '../../middleware/rolePermissions.js';
 
@@ -66,6 +67,13 @@ router.get('/my-peers', requireAuth, getUserPeersController);
  * Requires: authentication
  */
 router.get('/inventory/search', requireAuth, searchPeerInventoryController);
+
+/**
+ * POST /api/peers/access-check
+ * Validate whether a requester peer can access a share right now
+ * Requires: authentication
+ */
+router.post('/access-check', requireAuth, validatePeerShareAccessController);
 
 /**
  * POST /api/peers/:peerId/inventory
