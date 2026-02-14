@@ -1,0 +1,1 @@
+This is some test data. You can send this file and other files between peers, store it on the centralized server, and open it in the editor.
