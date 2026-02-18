@@ -84,190 +84,139 @@ export default function RegisterPage() {
         }
     };
 
-    const handleSSORegister = () => console.log('University SSO signup');
-    const handleGitHubRegister = () => console.log('GitHub signup');
-
     return (
-        <div
-            className="relative flex min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) overflow-x-hidden"
-            style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
-        >
-            <div className="flex flex-col items-center justify-start md:justify-center flex-1 px-4 sm:px-10 md:px-20 lg:px-40 pt-8 md:pt-16 pb-10">
-                <div className="w-full max-w-md bg-transparent flex flex-col py-4 sm:py-6">
+        <>
+            <div className="w-full max-w-md mx-auto px-6 py-12">
+                <div className="bg-(--color-bg-card) border border-(--color-border) p-8 shadow-sm rounded-sm">
+                    
                     {/* STEP 1 — REGISTER FORM */}
                     {step === "register" && (
                         <>
-                            <h2 className="text-(--color-text) text-2xl sm:text-[28px] font-bold leading-tight text-center pb-3">
-                                Create Account
-                            </h2>
+                            <div className="mb-8 text-center">
+                                <h2 className="text-3xl font-medium tracking-tight text-(--color-text-strong) mb-2">
+                                    Register
+                                </h2>
+                            </div>
+
                             {/* Error message */}
-                            {error && <p className="text-red-500 text-center">{error}</p>}
-                            {notice && <p className="text-green-500 text-center text-sm">{notice}</p>}
-                            <form onSubmit={handleRegister} className="flex flex-col">
+                            {error && (
+                                <div className="mb-6 p-3 bg-red-500/10 border border-red-500/20 rounded-sm text-center">
+                                    <p className="text-red-500 text-xs font-bold uppercase tracking-wide">{error}</p>
+                                </div>
+                            )}
+                            {notice && (
+                                <div className="mb-6 p-3 bg-green-500/10 border border-green-500/20 rounded-sm text-center">
+                                    <p className="text-green-500 text-xs font-bold uppercase tracking-wide">{notice}</p>
+                                </div>
+                            )}
+
+                            <form onSubmit={handleRegister} className="flex flex-col gap-5">
                                 {/* Name */}
-                                <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
-                                    <label className="flex flex-col w-full">
-                                        <p className="text-(--color-text) text-base font-medium pb-2">
-                                            Full Name
-                                        </p>
-                                        <input
-                                            type="text"
-                                            placeholder="John Doe"
-                                            className="form-input w-full rounded-lg border border-(--color-border)
-                             bg-(--color-bg) text-(--color-text)
-                             placeholder:text-(--color-text-muted)
-                             focus:outline-none focus:border-(--color-border)
-                             h-12 sm:h-14 p-3 text-base"
-                                            value={name}
-                                            onChange={(e) => setName(e.target.value)}
-                                        />
+                                <div>
+                                    <label className="block text-(--color-text-muted) text-xs font-bold uppercase tracking-widest mb-2">
+                                        Full Name
                                     </label>
+                                    <input
+                                        type="text"
+                                        placeholder="John Smith"
+                                        className="w-full px-4 py-3 bg-(--color-bg-muted) border border-(--color-border) text-(--color-text-strong) rounded-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-(--color-text-tertiary)"
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                    />
                                 </div>
 
                                 {/* Email */}
-                                <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
-                                    <label className="flex flex-col w-full">
-                                        <p className="text-(--color-text) text-base font-medium pb-2">
-                                            Email
-                                        </p>
-                                        <input
-                                            type="email"
-                                            placeholder="your.email@university.edu"
-                                            className="form-input w-full rounded-lg border border-(--color-border)
-                             bg-(--color-bg) text-(--color-text)
-                             placeholder:text-(--color-text-muted)
-                             focus:outline-none focus:border-(--color-border)
-                             h-12 sm:h-14 p-3 text-base"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                        />
+                                <div>
+                                    <label className="block text-(--color-text-muted) text-xs font-bold uppercase tracking-widest mb-2">
+                                        Email Address
                                     </label>
+                                    <input
+                                        type="email"
+                                        placeholder="you@institution.edu"
+                                        className="w-full px-4 py-3 bg-(--color-bg-muted) border border-(--color-border) text-(--color-text-strong) rounded-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-(--color-text-tertiary)"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                    />
                                 </div>
 
                                 {/* Password */}
-                                <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
-                                    <label className="flex flex-col w-full">
-                                        <p className="text-(--color-text) text-base font-medium pb-2">
-                                            Password
-                                        </p>
-                                        <div className="relative">
-                                            <input
-                                                type={showPassword ? "text" : "password"}
-                                                placeholder="Enter a secure password"
-                                                className="form-input w-full rounded-lg border border-(--color-border)
-                             bg-(--color-bg) text-(--color-text)
-                             placeholder:text-(--color-text-muted)
-                             focus:outline-none focus:border-(--color-border)
-                             h-12 sm:h-14 p-3 pr-10 text-base"
-                                                value={password}
-                                                onChange={(e) => setPassword(e.target.value)}
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-(--color-text-muted) hover:text-(--color-text) cursor-pointer"
-                                            >
-                                                {showPassword ? (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-                                                    </svg>
-                                                ) : (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    </svg>
-                                                )}
-                                            </button>
-                                        </div>
+                                <div>
+                                    <label className="block text-(--color-text-muted) text-xs font-bold uppercase tracking-widest mb-2">
+                                        Password
                                     </label>
-                                    <p className="text-(--color-text-muted) text-xs px-1">
-                                        Must be 12+ chars with uppercase, lowercase, number, and special character.
+                                    <div className="relative">
+                                        <input
+                                            type={showPassword ? "text" : "password"}
+                                            placeholder="Create a strong passphrase"
+                                            className="w-full px-4 py-3 bg-(--color-bg-muted) border border-(--color-border) text-(--color-text-strong) rounded-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-(--color-text-tertiary)"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-3 top-7 -translate-y-1/2 text-(--color-text-tertiary) hover:text-accent transition-colors cursor-pointer"
+                                        >
+                                            {showPassword ? (
+                                                <span className="material-symbols-rounded text-[18px]">visibility_off</span>
+                                            ) : (
+                                                <span className="material-symbols-rounded text-[18px]">visibility</span>
+                                            )}
+                                        </button>
+                                    </div>
+                                    <p className="text-(--color-text-tertiary) text-[12px] mt-2 font-mono">
+                                        Required: 12+ characters, mix of case, numbers & symbols.
                                     </p>
                                 </div>
 
                                 {/* Confirm Password */}
-                                <div className="flex flex-col gap-2 px-2 sm:px-4 py-2">
-                                    <label className="flex flex-col w-full">
-                                        <p className="text-(--color-text) text-base font-medium pb-2">
-                                            Confirm Password
-                                        </p>
-                                        <div className="relative">
-                                            <input
-                                                type={showConfirmPassword ? "text" : "password"}
-                                                placeholder="Re-enter your password"
-                                                className="form-input w-full rounded-lg border border-(--color-border)
-                             bg-(--color-bg) text-(--color-text)
-                             placeholder:text-(--color-text-muted)
-                             focus:outline-none focus:border-(--color-border)
-                             h-12 sm:h-14 p-3 pr-10 text-base"
-                                                value={confirmPassword}
-                                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-(--color-text-muted) hover:text-(--color-text) cursor-pointer"
-                                            >
-                                                {showConfirmPassword ? (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-                                                    </svg>
-                                                ) : (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    </svg>
-                                                )}
-                                            </button>
-                                        </div>
+                                <div>
+                                    <label className="block text-(--color-text-muted) text-xs font-bold uppercase tracking-widest mb-2">
+                                        Confirm Password
                                     </label>
+                                    <div className="relative">
+                                        <input
+                                            type={showConfirmPassword ? "text" : "password"}
+                                            placeholder="Confirm passphrase"
+                                            className="w-full px-4 py-3 bg-(--color-bg-muted) border border-(--color-border) text-(--color-text-strong) rounded-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-(--color-text-tertiary)"
+                                            value={confirmPassword}
+                                            onChange={(e) => setConfirmPassword(e.target.value)}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                            className="absolute right-3 top-7 -translate-y-1/2 text-(--color-text-tertiary) hover:text-accent transition-colors cursor-pointer"
+                                        >
+                                            {showConfirmPassword ? (
+                                                <span className="material-symbols-rounded text-[18px]">visibility_off</span>
+                                            ) : (
+                                                <span className="material-symbols-rounded text-[18px]">visibility</span>
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {/* Submit */}
-                                <div className="flex px-2 sm:px-4 py-4">
+                                <div className="pt-2">
                                     <SmartButton
                                         type="submit"
-                                        className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
-                           bg-(--color-bg-button-primary) text-(--color-text-on-primary)
-                           text-sm font-bold tracking-wide hover:opacity-90 transition"
+                                        className="w-full py-4 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[13px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all shadow-md flex items-center justify-center gap-2"
                                     >
-                                        Sign Up
+                                        <span className="material-symbols-rounded text-[18px]">person_add</span>
+                                        Create Account
                                     </SmartButton>
                                 </div>
                             </form>
 
-                            {/* Alternative signups 
-                            <p className="text-(--color-text-muted) text-sm text-center pb-2 pt-1">
-                                Or sign up with
-                            </p>
-
-                            <div className="flex flex-wrap justify-center gap-3 px-4 py-3">
-                                <SmartButton
-                                    onClick={handleSSORegister}
-                                    className="flex-1 min-w-[140px] sm:min-w-40 rounded-lg h-12 sm:h-14
-                         bg-(--color-bg-button) text-(--color-text)
-                         text-sm font-bold tracking-wide hover:opacity-90 transition"
-                                >
-                                    University SSO
-                                </SmartButton>
-                                <SmartButton
-                                    onClick={handleGitHubRegister}
-                                    className="flex-1 min-w-[140px] sm:min-w-40 rounded-lg h-12 sm:h-14
-                         bg-(--color-bg-button) text-(--color-text)
-                         text-sm font-bold tracking-wide hover:opacity-90 transition"
-                                >
-                                    GitHub
-                                </SmartButton>
-                            </div>
-                            */}
-
                             {/* Link to login */}
-                            <SmartButton
-                                onClick={() => navigateTo('login')}
-                                className="text-(--color-text-muted) text-sm text-center underline pt-4 cursor-pointer"
-                            >
-                                Already have an account? Log in
-                            </SmartButton>
+                            <div className="mt-8 text-center pt-6 border-t border-(--color-border)">
+                                <button
+                                    onClick={() => navigateTo('login')}
+                                    className="text-(--color-text-muted) hover:text-accent text-xs font-mono transition-colors"
+                                >
+                                    ALREADY REGISTERED? <span className="underline">LOGIN</span>
+                                </button>
+                            </div>
                         </>
                     )}
                     {/* END STEP 1 — REGISTER FORM */}
@@ -275,72 +224,68 @@ export default function RegisterPage() {
                     {/* STEP 2 — VERIFY EMAIL FORM */}
                     {step === "verify" && (
                         <>
-                            <h2 className="text-(--color-text) text-2xl sm:text-[28px] font-bold leading-tight text-center pb-3 pt-2">
-                                Enter Verification Code
-                            </h2>
-
-                            <p className="text-(--color-text-muted) text-center pb-2">
-                                We sent a 6-digit code to <strong>{email}</strong>
-                            </p>
+                            <div className="mb-8 text-center">
+                                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent/10 text-accent mb-4">
+                                    <span className="material-symbols-rounded text-2xl">mark_email_read</span>
+                                </div>
+                                <h2 className="text-2xl font-bold tracking-tight text-(--color-text-strong) mb-2">
+                                    Verify Email
+                                </h2>
+                                <p className="text-(--color-text-muted) text-sm">
+                                    Sent code to <span className="text-(--color-text-strong) font-mono">{email}</span>
+                                </p>
+                            </div>
 
                             {error && (
-                                <p className="text-red-500 text-center pb-2">{error}</p>
+                                <div className="mb-6 p-3 bg-red-500/10 border border-red-500/20 rounded-sm text-center">
+                                    <p className="text-red-500 text-xs font-bold uppercase tracking-wide">{error}</p>
+                                </div>
                             )}
 
-                            <form onSubmit={(e) => { e.preventDefault(); handleVerifyCode(); }} className="flex flex-col w-full">
-                                <div className="flex flex-col gap-2 px-2 sm:px-4 py-3">
-                                    <label className="flex flex-col w-full">
-                                        <p className="text-(--color-text) text-base font-medium pb-2">
-                                            Verification Code
-                                        </p>
-                                        <input
-                                            type="text"
-                                            maxLength="6"
-                                            placeholder="123456"
-                                            className="form-input w-full rounded-lg border border-(--color-border) bg-(--color-bg)
-                                    text-(--color-text) placeholder:text-(--color-text-muted)
-                                    h-12 sm:h-14 p-3 text-base"
-                                            value={registerCode}
-                                            onChange={(e) => setRegisterCode(e.target.value)}
-                                        />
-                                    </label>
+                            <form onSubmit={(e) => { e.preventDefault(); handleVerifyCode(); }} className="flex flex-col gap-5">
+                                <div>
+                                    <input
+                                        type="text"
+                                        maxLength="6"
+                                        placeholder="000000"
+                                        className="w-full px-4 py-4 bg-(--color-bg-muted) border border-(--color-border) text-(--color-text-strong) text-center text-2xl font-mono tracking-[0.5em] rounded-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-(--color-text-tertiary)"
+                                        value={registerCode}
+                                        onChange={(e) => setRegisterCode(e.target.value)}
+                                        autoFocus
+                                    />
                                 </div>
 
-                                <div className="flex px-2 sm:px-4 py-4">
+                                <div className="pt-2">
                                     <SmartButton
                                         type="submit"
-                                        className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full
-                                bg-(--color-bg-button-primary) text-(--color-text-on-primary)
-                                text-sm font-bold tracking-wide hover:opacity-90 transition"
+                                        className="w-full py-4 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[13px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all shadow-md"
                                     >
                                         Verify & Create Account
                                     </SmartButton>
                                 </div>
                             </form>
 
-                            <div className="flex px-2 sm:px-4 pb-2">
+                            <div className="flex flex-col items-center gap-4 mt-8 pt-6 border-t border-(--color-border)">
                                 <SmartButton
                                     onClick={handleResendCode}
                                     cooldownSeconds={10}
-                                    className="flex items-center justify-center rounded-lg h-12 sm:h-14 w-full bg-(--color-bg-button)
-                                text-(--color-text) text-sm font-bold tracking-wide hover:opacity-90 transition"
+                                    className="text-(--color-text-muted) hover:text-(--color-text-strong) text-xs font-bold uppercase tracking-widest transition-colors"
                                 >
                                     Resend Code
                                 </SmartButton>
-                            </div>
 
-                            <SmartButton
-                                className="text-(--color-text-muted) text-sm text-center underline pt-2"
-                                onClick={() => setStep("register")}
-                                disableCooldown
-                            >
-                                Back to sign up
-                            </SmartButton>
+                                <button
+                                    onClick={() => setStep("register")}
+                                    className="text-(--color-text-tertiary) hover:text-(--color-text-muted) text-[10px] font-mono transition-colors"
+                                >
+                                    ← BACK TO SIGN UP
+                                </button>
+                            </div>
                         </>
                     )}
                     {/* END STEP 2 — VERIFY EMAIL FORM */}
                 </div>
             </div>
-        </div>
+        </>
     );
 }

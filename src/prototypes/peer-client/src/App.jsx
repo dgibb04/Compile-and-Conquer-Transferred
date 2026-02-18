@@ -17,6 +17,8 @@ import { startPeerTransferBridge, stopPeerTransferBridge } from "./api/peerTrans
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 import CollaborativeEditor from "./components/pages/CollaborativeEditor";
 
+import LandingPage from "./components/pages/LandingPage";
+
 const PageRouter = () => {
     const { currentPage, isLoggedIn, userRole, navigateTo, isAuthChecking } = useNavigation();
 
@@ -24,7 +26,7 @@ const PageRouter = () => {
         home: {
             path: "",
             auth: "public",
-            component: <MainPage />,
+            component: <LandingPage />,
         },
         login: {
             path: "login",
@@ -36,8 +38,8 @@ const PageRouter = () => {
             auth: "public",
             component: <RegisterPage />,
         },
-        help: {
-            path: "help",
+        support: {
+            path: "support",
             auth: "public",
             component: <SupportPage />,
         },
@@ -157,7 +159,9 @@ function AppInner() {
     return (
         <>
             <Header />
-            <PageRouter />
+            <main className="pt-20">
+                <PageRouter />
+            </main>
         </>
     );
 }

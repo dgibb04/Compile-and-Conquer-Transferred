@@ -2,70 +2,95 @@ import { useEffect, useState } from "react";
 
 export default function DownloadPage() {
     const [isMobile, setIsMobile] = useState(false);
+    const [platform, setPlatform] = useState("Unknown");
 
     useEffect(() => {
-        const mobile = /Mobi|Android|iPhone|iPad|iPod|Windows Phone/i.test(
-            navigator.userAgent
-        );
+        const userAgent = navigator.userAgent;
+        const mobile = /Mobi|Android|iPhone|iPad|iPod|Windows Phone/i.test(userAgent);
         setIsMobile(mobile);
+
+        if (userAgent.indexOf("Win") !== -1) setPlatform("Windows");
+        else if (userAgent.indexOf("Mac") !== -1) setPlatform("macOS");
+        else if (userAgent.indexOf("Linux") !== -1) setPlatform("Linux");
     }, []);
 
     const handleDownload = () => {
         // Replace with your actual file path
-        console.log("Replace with download logic here")
-        //window.location.href = "/downloads/MyAppInstaller.exe";
+        console.log("Downloading for " + platform);
+        // window.location.href = "/release/0.0.0/Compile-and-Conquer-0.0.0-mac.zip";
     };
 
     return (
-        <div
-            className="relative flex min-h-[calc(100vh-65px)] w-full flex-col items-center justify-start bg-(--color-bg) text-center pt-20 px-6 py-10"
-            style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
-        >
-            <div className="max-w-lg w-full">
-                <h1 className="text-3xl font-bold mb-4 text-(--color-text)">
-                    Download
-                </h1>
-                <p className="text-(--color-text-secondary) mb-8">
-                    Get the desktop version of our app for the best experience.
-                </p>
+        
+            <section className="relative grow flex flex-col justify-center items-center px-6 lg:px-12 border-b border-(--color-border) overflow-hidden transition-colors duration-300 py-20">
+                <div
+                    className="absolute inset-0 -z-10 transition-opacity duration-300"
+                    style={{
+                        opacity: 'var(--opacity-hero-grid)',
+                        backgroundImage: 'radial-gradient(var(--color-hero-grid) 1px, transparent 1px)',
+                        backgroundSize: '40px 40px',
+                    }}
+                />
+                
+                <div className="max-w-4xl w-full text-center">
+                    
+                    <h1 className="text-5xl md:text-7xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9] mb-8 transition-colors duration-300">
+                        Download the <span className="font-medium">Client.</span>
+                    </h1>
+                    
+                    <p className="mt-6 text-xl text-(--color-text-muted) max-w-2xl mx-auto font-light leading-relaxed transition-colors duration-300 mb-12">
+                        Install the StudyShare peer client to begin sharing and synchronizing large datasets with your institution's private network.
+                    </p>
 
-                {isMobile ? (
-                    <div className="bg-(--color-bg-secondary) border border-(--color-border) rounded-2xl p-6 shadow-sm">
-                        <p className="text-lg text-(--color-text)">
-                            The desktop app is not available on mobile devices.
-                        </p>
-                        <p className="text-sm text-(--color-text-secondary) mt-2">
-                            Please visit this page from a desktop computer to download.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="flex justify-center items-center w-full">
-
-                        <button
-                            onClick={handleDownload}
-                            className="flex items-center justify-center gap-2 bg-(--color-accent)
-                       hover:bg-(--color-bg-button-primary-hover) transition-opacity px-8 py-4 text-lg font-medium
-                       text-white rounded-2xl shadow-md focus:outline-none"
-                        >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                className="w-5 h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2}
+                    {isMobile ? (
+                        <div className="max-w-md mx-auto bg-(--color-bg-card) border border-(--color-border) rounded-sm p-8 shadow-sm">
+                            <span className="material-symbols-rounded text-accent text-3xl mb-4">smartphone</span>
+                            <h3 className="text-lg font-bold text-(--color-text-strong) mb-2">Desktop Required</h3>
+                            <p className="text-sm text-(--color-text-muted) leading-relaxed">
+                                The StudyShare node software requires a desktop environment to maintain persistent P2P connections. Please visit this page from a computer.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center gap-6">
+                            <button
+                                onClick={handleDownload}
+                                className="w-full sm:w-auto px-12 py-5 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all flex items-center justify-center gap-3 shadow-lg"
                             >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"
-                                />
-                            </svg>
-                            Download for Desktop
-                        </button>
-                    </div >
-                )}
-            </div>
-        </div>
+                                <span className="material-symbols-rounded text-[20px]">download</span>
+                                Download for {platform}
+                            </button>
+                            
+                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-mono">
+                                SHA-256 Verified • 64-bit Architecture
+                            </div>
+
+                            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-left max-w-3xl w-full border-t border-(--color-border) pt-12">
+                                <div>
+                                    <h4 className="font-bold text-(--color-text-strong) mb-2 flex items-center gap-2">
+                                        <span className="material-symbols-rounded text-accent text-sm">terminal</span>
+                                        macOS
+                                    </h4>
+                                    <p className="text-xs text-(--color-text-muted) font-mono">Universal Binary (Intel/Apple Silicon) <br/> macOS 12.0+</p>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-(--color-text-strong) mb-2 flex items-center gap-2">
+                                        <span className="material-symbols-rounded text-accent text-sm">window</span>
+                                        Windows
+                                    </h4>
+                                    <p className="text-xs text-(--color-text-muted) font-mono">MSI Installer <br/> Windows 10/11 (x64)</p>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-(--color-text-strong) mb-2 flex items-center gap-2">
+                                        <span className="material-symbols-rounded text-accent text-sm">deployed_code</span>
+                                        Linux
+                                    </h4>
+                                    <p className="text-xs text-(--color-text-muted) font-mono">AppImage / .deb <br/> Ubuntu 20.04+, Fedora 36+</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </section>
+        
     );
 }
