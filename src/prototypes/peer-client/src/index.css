@@ -33,20 +33,20 @@ body {
 
     --color-text: #0f172a;
     /* slate-900 */
-    --color-text-strong: #020617;
-    /* slate-950 */
-    --color-text-muted: #64748b;
-    /* slate-500 */
-    --color-text-tertiary: #94a3b8;
-    /* slate-400 */
+    --color-text-strong: #000000;
+    /* Black */
+    --color-text-muted: #334155;
+    /* slate-700 - Darker than slate-500 */
+    --color-text-tertiary: #64748b;
+    /* slate-500 - Darker than slate-400 */
     --color-text-inverted: #ffffff;
-    --color-text-list: #475569;
-    /* slate-600 */
+    --color-text-list: #1e293b;
+    /* slate-800 - Darker than slate-600 */
 
-    --color-border: #f1f5f9;
-    /* slate-100 */
-    --color-border-strong: #e2e8f0;
-    /* slate-200 */
+    --color-border: #e2e8f0;
+    /* slate-200 - Darker than slate-100 */
+    --color-border-strong: #cbd5e1;
+    /* slate-300 - Darker than slate-200 */
 
     --color-hero-grid: #000000;
     --opacity-hero-grid: 0.03;

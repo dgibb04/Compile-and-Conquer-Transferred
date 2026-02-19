@@ -12,7 +12,7 @@ export default function SupportPage() {
                 />
                 <div className="max-w-4xl mx-auto">
                     <h1 className="text-5xl md:text-6xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9] mb-6 transition-colors duration-300">
-                        Support & <span className="font-medium">Resources.</span>
+                        Support & Resources
                     </h1>
                     <p className="text-xl text-(--color-text-muted) font-light leading-relaxed max-w-2xl transition-colors duration-300">
                         Technical guides, troubleshooting manuals, and community resources for the StudyShare decentralized network.
