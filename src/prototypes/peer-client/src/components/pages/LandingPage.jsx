@@ -17,41 +17,41 @@ export default function LandingPage() {
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
                         </span>
                         <span className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted)">
-                            Join the Test Here
+                            Try out the demo here
                         </span>
                     </div>
                     <h1 className="text-6xl md:text-8xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9] mb-8 transition-colors duration-300">
-                        The Decentralized Backbone for <span className="font-medium">Academic Collaboration.</span>
+                        A Hybrid Environment for <span className="font-medium">Academic Collaboration.</span>
                     </h1>
                     <p className="mt-8 text-xl text-(--color-text-muted) max-w-3xl mx-auto font-light leading-relaxed transition-colors duration-300">
-                        A high-performance hybrid P2P substrate designed for institutional data exchange. Zero-trust architecture, multi-gigabit throughput, and sovereign metadata management.
+                        A high-performance P2P development platform with centralized coordination. Secure file sharing, real-time collaboration, and institutional-grade control.
                     </p>
                     <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
                         <button className="w-full sm:w-auto px-10 py-4 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all flex items-center justify-center gap-3">
-                            <span className="material-symbols-rounded text-[18px]">terminal</span>
+                            <span className="material-symbols-rounded text-[18px]">download</span>
                             Download the App
                         </button>
                         <button className="w-full sm:w-auto px-10 py-4 border border-(--color-border-strong) text-(--color-text-strong) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) transition-all flex items-center justify-center gap-3">
-                            <span className="material-symbols-rounded text-[18px]">description</span>
+                            <span className="material-symbols-rounded text-[18px]">login</span>
                             Login Online
                         </button>
                     </div>
                     <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-8 border-t border-(--color-border) pt-12 transition-colors duration-300">
                         <div className="text-left">
-                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">99.99%</div>
-                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">Network Resilience</div>
+                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">Local-First</div>
+                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">Instant Indexing</div>
                         </div>
                         <div className="text-left">
-                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">256-AES</div>
-                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">E2E Encryption</div>
+                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">AES-256</div>
+                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">Encrypted Backup</div>
                         </div>
                         <div className="text-left">
-                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">&lt;10ms</div>
-                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">Metadata Sync</div>
+                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">Real-Time</div>
+                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">Collaborative Editor</div>
                         </div>
                         <div className="text-left">
-                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">∞</div>
-                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">Storage Scalability</div>
+                            <div className="text-2xl font-bold font-mono text-(--color-text-strong)">Hybrid</div>
+                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-bold">P2P File Transfer</div>
                         </div>
                     </div>
                 </div>
@@ -60,14 +60,15 @@ export default function LandingPage() {
             <section className="py-16 bg-(--color-bg-subtle) border-b border-(--color-border) transition-colors duration-300">
                 <div className="max-w-7xl mx-auto px-6 lg:px-12">
                     <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-(--color-text-tertiary) text-center mb-10 transition-colors duration-300">
-                        Institutional Deployments
+                        Powered By Modern and Industry Standard Tech
                     </p>
                     <div className="flex flex-wrap justify-center items-center gap-x-16 gap-y-8 transition-all duration-300 rounded-md py-8">
-                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">Harvard Research</div>
-                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">MIT Media Lab</div>
-                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">Stanford Bio</div>
-                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">Oxford Science</div>
-                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">ETH Zurich</div>
+                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">Electron</div>
+                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">React</div>
+                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">NodeJS</div>
+                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">PostgreSQL</div>
+                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">WebRTC</div>
+                        <div className="text-xl font-bold tracking-tighter uppercase font-serif text-(--color-text-list) dark:text-(--color-text-strong)">Yjs</div>
                     </div>
                 </div>
             </section>
@@ -77,35 +78,35 @@ export default function LandingPage() {
                     <div className="grid lg:grid-cols-3 gap-px bg-(--color-bg-grid) border border-(--color-border-strong) overflow-hidden transition-colors duration-300">
                         <div className="bg-(--color-bg-card) p-12 lg:p-16 flex flex-col gap-6 transition-colors duration-300">
                             <span className="material-symbols-rounded text-accent text-4xl font-light">settings_input_component</span>
-                            <h3 className="text-2xl font-bold tracking-tight text-(--color-text-strong)">Hybrid P2P Mesh</h3>
+                            <h3 className="text-2xl font-bold tracking-tight text-(--color-text-strong)">Hybrid P2P Architecture</h3>
                             <p className="text-(--color-text-muted) leading-relaxed font-light">
-                                A proprietary protocol combining central metadata discovery with decentralized bit-torrenting for multi-terabyte dataset exchange at line-rate speeds.
+                                A powerful combination of centralized coordination and decentralized file transfer. Fetch files directly from peers to optimize bandwidth and speed.
                             </p>
                             <ul className="mt-4 space-y-3 text-sm font-medium text-(--color-text-list) font-mono transition-colors duration-300">
-                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> UDP-based hole punching</li>
-                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Latency-aware routing</li>
+                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> WebRTC Data Channels</li>
+                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Centralized Discovery</li>
                             </ul>
                         </div>
                         <div className="bg-(--color-bg-card) p-12 lg:p-16 flex flex-col gap-6 transition-colors duration-300">
                             <span className="material-symbols-rounded text-accent text-4xl font-light">encrypted</span>
-                            <h3 className="text-2xl font-bold tracking-tight text-(--color-text-strong)">Zero-Knowledge State</h3>
+                            <h3 className="text-2xl font-bold tracking-tight text-(--color-text-strong)">Secure Collaboration</h3>
                             <p className="text-(--color-text-muted) leading-relaxed font-light">
-                                Utilizing conflict-free replicated data types (CRDTs) for seamless asynchronous collaboration. Servers never touch unencrypted user data.
+                                Real-time collaborative editing powered by Yjs and TipTap. Server-side encrypted backups ensure your data is safe and recoverable.
                             </p>
                             <ul className="mt-4 space-y-3 text-sm font-medium text-(--color-text-list) font-mono transition-colors duration-300">
-                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> RSA-4096 Identity Keys</li>
-                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Immutable Audit Logs</li>
+                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> AES-256-GCM Encryption</li>
+                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Conflict-free Replication</li>
                             </ul>
                         </div>
                         <div className="bg-(--color-bg-card) p-12 lg:p-16 flex flex-col gap-6 transition-colors duration-300">
                             <span className="material-symbols-rounded text-accent text-4xl font-light">account_balance</span>
-                            <h3 className="text-2xl font-bold tracking-tight text-(--color-text-strong)">Sovereign Governance</h3>
+                            <h3 className="text-2xl font-bold tracking-tight text-(--color-text-strong)">Group Management</h3>
                             <p className="text-(--color-text-muted) leading-relaxed font-light">
-                                Architected for institutional independence. Deploy private relays on-premise to maintain complete control over intellectual property boundaries.
+                                Comprehensive role-based access control for groups and projects. Manage members, assign roles, and control visibility with precision.
                             </p>
                             <ul className="mt-4 space-y-3 text-sm font-medium text-(--color-text-list) font-mono transition-colors duration-300">
-                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Self-hosted Relay Nodes</li>
-                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> GDPR/HIPAA Compliant</li>
+                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Granular Permissions</li>
+                                <li className="flex items-center gap-2"><span className="w-1 h-1 bg-accent"></span> Multi-Factor Auth</li>
                             </ul>
                         </div>
                     </div>
@@ -117,23 +118,23 @@ export default function LandingPage() {
                 <div className="max-w-7xl mx-auto px-6 lg:px-12">
                     <div className="grid lg:grid-cols-2 gap-24 items-center">
                         <div>
-                            <h2 className="text-4xl font-light tracking-tight mb-8">Architectural <span className="font-bold">Topology</span></h2>
+                            <h2 className="text-4xl font-light tracking-tight mb-8">System <span className="font-bold">Topology</span></h2>
                             <p className="text-slate-400 text-lg mb-12 font-light leading-relaxed">
-                                StudyShare separates the control plane from the data plane. Metadata sync occurs via low-latency relay servers, while heavy payloads are sharded and transmitted via optimized P2P tunnels.
+                                StudyShare separates the coordination logic from the data transfer. Metadata is managed by the central server, while files are transferred directly between peers.
                             </p>
                             <div className="space-y-8">
                                 <div className="flex gap-6">
                                     <div className="flex-none w-12 h-12 flex items-center justify-center border border-slate-800 font-mono text-accent font-bold dark:bg-slate-900">01</div>
                                     <div>
-                                        <h4 className="font-bold text-white mb-2">Metadata Indexing (Control Plane)</h4>
-                                        <p className="text-slate-500 text-sm">Lightweight sync of file structures and permissions using Gossip protocol. Typical payload &lt; 2KB.</p>
+                                        <h4 className="font-bold text-white mb-2">Centralized Coordination (Backend)</h4>
+                                        <p className="text-slate-500 text-sm">Manages authentication, groups, permissions, and acts as a tracker for peer discovery.</p>
                                     </div>
                                 </div>
                                 <div className="flex gap-6">
                                     <div className="flex-none w-12 h-12 flex items-center justify-center border border-slate-800 font-mono text-accent font-bold dark:bg-slate-900">02</div>
                                     <div>
-                                        <h4 className="font-bold text-white mb-2">Direct Peer Sharding (Data Plane)</h4>
-                                        <p className="text-slate-500 text-sm">Large-scale data is split into 1MB chunks and distributed across all available local and remote peers simultaneously.</p>
+                                        <h4 className="font-bold text-white mb-2">P2P Data Transfer (Peers)</h4>
+                                        <p className="text-slate-500 text-sm">Peers connect directly to share files, reducing server load and increasing transfer speeds.</p>
                                     </div>
                                 </div>
                             </div>
@@ -174,7 +175,7 @@ export default function LandingPage() {
                                 <circle cx="80" cy="200" fill="#0d9488" r="3"></circle>
                             </svg>
                             <div className="absolute bottom-6 right-6 px-4 py-2 border border-slate-700 bg-slate-950 text-[10px] font-mono text-slate-400 dark:text-slate-500">
-                                FIG 1.0: DISTRIBUTED HASH TABLE (DHT) TOPOLOGY
+                                FIG 1.0: HYBRID P2P TOPOLOGY
                             </div>
                         </div>
                     </div>
@@ -183,9 +184,9 @@ export default function LandingPage() {
 
             <section className="py-32 border-t border-(--color-border) bg-(--color-bg) transition-colors duration-300">
                 <div className="max-w-4xl mx-auto px-6 text-center">
-                    <h2 className="text-4xl font-bold text-(--color-text-strong) mb-6 uppercase tracking-tight transition-colors duration-300">Institutional-Grade Deployment</h2>
+                    <h2 className="text-4xl font-bold text-(--color-text-strong) mb-6 uppercase tracking-tight transition-colors duration-300">Ready to Collaborate?</h2>
                     <p className="text-xl text-(--color-text-muted) mb-12 font-light transition-colors duration-300">
-                        Bridge the gap between raw data and actionable collaboration. Available for private cloud, air-gapped systems, and multi-campus networks.
+                        Join your team and start building together with the power of P2P and centralized security.
                     </p>
                     <div className="flex flex-col md:flex-row gap-4 justify-center">
                         <input
@@ -208,28 +209,28 @@ export default function LandingPage() {
                             <div className="size-6 bg-(--color-bg-inverted) rounded-sm flex items-center justify-center transition-colors duration-300">
                                 <span className="material-symbols-rounded text-[14px] text-(--color-text-inverted)">account_tree</span>
                             </div>
-                            <span className="text-xs font-bold uppercase font-mono text-(--color-text-strong) transition-colors duration-300">StudyShare</span>
+                            <span className="text-xs font-bold uppercase font-mono text-(--color-text-strong) transition-colors duration-300">Compile and Conquer</span>
                         </div>
                         <p className="text-sm text-(--color-text-muted) font-light leading-relaxed transition-colors duration-300">
-                            Defining the standard for secure, decentralized academic infrastructure since 2026.
+                            Powering the future of collaborative software development.
                         </p>
                     </div>
                     <div>
-                        <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Protocol</h5>
+                        <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Features</h5>
                         <ul className="space-y-4 text-sm text-(--color-text-muted) transition-colors duration-300">
-                            <li><a className="hover:text-accent transition-colors" href="#">P2P Architecture</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Security Specs</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Encryption Layers</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">API Documentation</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Collaborative Editor</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Hybrid P2P Transfer</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Encrypted Backup</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Group Management</a></li>
                         </ul>
                     </div>
                     <div>
-                        <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Institution</h5>
+                        <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Organization</h5>
                         <ul className="space-y-4 text-sm text-(--color-text-muted) transition-colors duration-300">
-                            <li><a className="hover:text-accent transition-colors" href="#">Compliance</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Case Studies</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Partner Labs</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Pricing Model</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Courses</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Projects</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Teams</a></li>
+                            <li><a className="hover:text-accent transition-colors" href="#">Deployment</a></li>
                         </ul>
                     </div>
                     <div>
@@ -243,7 +244,7 @@ export default function LandingPage() {
                     </div>
                 </div>
                 <div className="max-w-7xl mx-auto px-6 lg:px-12 pt-8 border-t border-(--color-border) flex flex-col md:flex-row justify-between items-center gap-6 transition-colors duration-300">
-                    <span className="text-[11px] font-medium text-(--color-text-tertiary) font-mono transition-colors duration-300">© 2024 COMPILE & CONQUER</span>
+                    <span className="text-[11px] font-medium text-(--color-text-tertiary) font-mono transition-colors duration-300">© 2026 COMPILE & CONQUER</span>
                     <div className="flex gap-8">
                         <a className="text-[11px] font-medium text-(--color-text-tertiary) hover:text-(--color-text-strong) font-mono uppercase transition-colors duration-300" href="#">Privacy_Policy</a>
                         <a className="text-[11px] font-medium text-(--color-text-tertiary) hover:text-(--color-text-strong) font-mono uppercase transition-colors duration-300" href="#">Terms_of_Service</a>
