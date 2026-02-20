@@ -3,10 +3,11 @@ export function TabButton({ label, active, onClick }) {
         <button
             type="button"
             onClick={onClick}
-            className={`flex items-center justify-center rounded-lg h-10 px-4 text-sm font-semibold transition-colors border ${active
-                    ? "bg-(--color-bg-button-primary) text-(--color-text-on-primary) border-transparent"
-                    : "bg-(--color-bg-button) text-(--color-text) border-(--color-border)"
-                } hover:bg-(--color-bg-button-hover)`}
+            className={`flex items-center justify-center h-10 px-6 text-xs font-bold uppercase tracking-wider transition-colors rounded-sm border ${
+                active
+                    ? "bg-accent text-white border-accent"
+                    : "bg-transparent text-(--color-text-muted) border-(--color-border) hover:border-accent hover:text-(--color-text-strong)"
+            }`}
         >
             {label}
         </button>
@@ -15,51 +16,53 @@ export function TabButton({ label, active, onClick }) {
 
 export function GroupCard({ group, onOpen, onOpenEditor }) {
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-4 border border-(--color-border) bg-(--color-bg) p-5 rounded-sm hover:border-accent transition-colors group">
+            <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
-                    <p className="text-(--color-text) text-lg font-bold leading-tight tracking-tight">
+                    <h3 className="text-(--color-text-strong) text-lg font-medium leading-tight">
                         {group.name}
-                    </p>
-                    <p className="text-(--color-text-muted) text-sm leading-normal">
+                    </h3>
+                    <p className="text-(--color-text-muted) text-sm leading-normal font-light">
                         {group.description}
                     </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                    <span className="text-(--color-text-muted) text-xs font-semibold bg-(--color-bg-button) px-3 py-1 rounded-full">
+                <div className="flex flex-col items-end gap-2">
+                    <span className="px-2 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) text-[10px] uppercase tracking-wider font-bold">
                         {group.role === "leader" ? "Leader" : "Member"}
                     </span>
                     {group.password && (
-                        <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg-button) px-2 py-1 rounded-full">
+                        <span className="px-2 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) text-[10px] uppercase tracking-wider font-bold">
                             Password
                         </span>
                     )}
                 </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-(--color-text-muted) text-sm">
-                <span className="rounded-lg bg-(--color-bg-button) px-3 py-1">
-                    Members: {group.member_count ?? group.members.length}
-                </span>
-                <span className="rounded-lg bg-(--color-bg-button) px-3 py-1">
-                    Invites: {group.invites.length}
-                </span>
+            
+            <div className="flex flex-wrap items-center gap-2 mt-auto">
+                 <div className="flex gap-2">
+                    <span className="text-[10px] px-1.5 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) font-mono">
+                        Members: {group.member_count ?? group.members.length}
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) font-mono">
+                        Invites: {group.invites.length}
+                    </span>
+                </div>
             </div>
-            <div className="flex justify-end gap-3">
-                {onOpenEditor && (
-                    <button
-                        type="button"
-                        onClick={onOpenEditor}
-                        className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
-                    >
-                        Open Editor
-                    </button>
-                )}
+
+            <div className="flex justify-end gap-3 mt-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                 <button
+                    type="button"
+                    onClick={onOpenEditor}
+                     className="flex items-center justify-center h-8 px-3 border border-(--color-border-strong) text-(--color-text-strong) text-[10px] font-bold uppercase tracking-wider hover:bg-(--color-bg-subtle) transition-colors rounded-sm"
+                >
+                    Editor
+                </button>
                 <button
                     type="button"
                     onClick={onOpen}
-                    className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                    className="flex items-center justify-center h-8 px-3 bg-accent text-white text-[10px] font-bold uppercase tracking-wider hover:bg-accent/90 transition-colors rounded-sm"
                 >
-                    Open
+                    Details
                 </button>
             </div>
         </div>
@@ -68,21 +71,21 @@ export function GroupCard({ group, onOpen, onOpenEditor }) {
 
 export function JoinResultRow({ group, onJoin }) {
     return (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-(--color-bg-button) px-3 py-2 text-(--color-text)">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-(--color-border) bg-(--color-bg-subtle) p-3 rounded-sm group hover:border-accent transition-colors">
             <div className="flex flex-col">
-                <span className="font-semibold">{group.name}</span>
-                <span className="text-(--color-text-muted) text-xs">ID: {group.id}</span>
+                <span className="font-medium text-(--color-text-strong)">{group.name}</span>
+                <span className="text-(--color-text-tertiary) text-xs font-mono">ID: {group.id}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
                 {group.password && (
-                    <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg) px-2 py-1 rounded-full">
+                     <span className="px-2 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) text-[10px] uppercase tracking-wider font-bold">
                         Password
                     </span>
                 )}
                 <button
                     type="button"
                     onClick={onJoin}
-                    className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                    className="flex items-center justify-center h-8 px-4 bg-accent text-white text-[10px] font-bold uppercase tracking-wider hover:bg-accent/90 transition-colors rounded-sm opacity-0 group-hover:opacity-100"
                 >
                     Join
                 </button>
@@ -93,30 +96,30 @@ export function JoinResultRow({ group, onJoin }) {
 
 export function LocalGroupCard({ group, onJoin }) {
     return (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) px-4 py-3 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-(--color-border) bg-(--color-bg) p-4 rounded-sm hover:border-accent transition-colors group">
             <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                    <span className="text-(--color-text) font-semibold">{group.name}</span>
-                    <span className="text-(--color-text-muted) text-xs bg-(--color-bg-button) px-2 py-1 rounded-full">
+                    <span className="text-(--color-text-strong) font-medium">{group.name}</span>
+                    <span className="px-2 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) text-[10px] uppercase tracking-wider font-bold">
                         Local peer
                     </span>
                     {group.password && (
-                        <span className="text-(--color-text-muted) text-[11px] font-semibold bg-(--color-bg-button) px-2 py-1 rounded-full">
+                        <span className="px-2 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border) text-[10px] uppercase tracking-wider font-bold">
                             Password
                         </span>
                     )}
                 </div>
-                <p className="text-(--color-text-muted) text-sm">{group.description}</p>
+                <p className="text-(--color-text-muted) text-sm font-light">{group.description}</p>
                 {group.latencyMs != null && (
-                    <p className="text-(--color-text-muted) text-xs">
-                        Estimated latency: {group.latencyMs} ms
+                    <p className="text-(--color-text-tertiary) text-xs font-mono mt-1">
+                        Latency: {group.latencyMs} ms
                     </p>
                 )}
             </div>
             <button
                 type="button"
                 onClick={onJoin}
-                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                className="flex items-center justify-center h-8 px-4 bg-accent text-white text-[10px] font-bold uppercase tracking-wider hover:bg-accent/90 transition-colors rounded-sm opacity-0 group-hover:opacity-100"
             >
                 Join from peer
             </button>

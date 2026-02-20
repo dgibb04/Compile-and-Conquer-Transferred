@@ -26,27 +26,32 @@ export default function GroupsList({
     navigateTo,
 }) {
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <p className="text-(--color-text) text-3xl font-bold leading-tight tracking-tight">
+        <div className="flex flex-col gap-8">
+            <div className="flex flex-wrap items-end justify-between gap-8 mb-4 border-b border-(--color-border) pb-8">
+                <div>
+                    <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9] mb-4">
                         Groups
+                    </h1>
+                    <p className="text-sm text-(--color-text-muted) max-w-2xl font-light">
+                        Organize collaborators into focused groups and keep everything organized in one place.
+                        <span className="block mt-1 text-xs opacity-70">
+                            Syncs with backend when available; uses local demo data if offline.
+                        </span>
                     </p>
-                    <p className="text-(--color-text-muted) text-base leading-normal max-w-2xl">
-                        Organize collaborators into focused groups. Create a group, invite teammates,
-                        and keep everything organized in one place.
-                    </p>
-                    <p className="text-(--color-text-muted) text-xs leading-normal max-w-2xl">
-                        Groups sync with the backend when available; if the API is offline, local demo data is used.
-                    </p>
+                    
                 </div>
-                <button
-                    type="button"
-                    onClick={startCreateFlow}
-                    className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
-                >
-                    Create Group
-                </button>
+                <div className="text-right flex flex-col items-end gap-4">
+                     <p className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted)">
+                        Collaborate with Peers
+                    </p>
+                    <button
+                        type="button"
+                        onClick={startCreateFlow}
+                        className="flex items-center justify-center h-10 px-6 bg-accent text-white text-xs font-bold uppercase tracking-wider hover:bg-accent/90 transition-colors rounded-sm"
+                    >
+                        Create Group
+                    </button>
+                </div>
             </div>
 
             {loadingGroups && (
@@ -56,21 +61,21 @@ export default function GroupsList({
             )}
 
             {statusMessage && (
-                <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) px-4 py-3 text-(--color-text)">
+                <div className="bg-accent/5 border border-accent/20 text-accent p-4 text-sm font-mono rounded-sm">
                     {statusMessage}
                 </div>
             )}
 
-            <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
-                <div className="flex flex-wrap gap-2">
-                    <TabButton label="My groups" active={tab === "mine"} onClick={() => setTab("mine")} />
+            <div className="flex flex-col gap-8">
+                <div className="flex flex-wrap gap-2 pb-4 border-b border-(--color-border)">
+                    <TabButton label="My Groups" active={tab === "mine"} onClick={() => setTab("mine")} />
                     <TabButton
                         label="Discover"
                         active={tab === "discover"}
                         onClick={() => setTab("discover")}
                     />
                     <TabButton
-                        label="Local peers"
+                        label="Local Peers"
                         active={tab === "local"}
                         onClick={() => setTab("local")}
                     />
@@ -97,12 +102,12 @@ export default function GroupsList({
                 )}
 
                 {tab === "discover" && (
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-6">
                         <div className="flex flex-col gap-2">
-                            <p className="text-(--color-text) text-lg font-bold leading-tight">
+                            <h3 className="text-(--color-text-strong) text-lg font-medium leading-tight">
                                 Join an existing group
-                            </p>
-                            <p className="text-(--color-text-muted) text-sm leading-normal">
+                            </h3>
+                            <p className="text-(--color-text-muted) text-sm leading-normal font-light">
                                 Type a group name to search or enter an exact group ID. If a group is protected, a password prompt will appear.
                             </p>
                         </div>
@@ -110,17 +115,17 @@ export default function GroupsList({
                             type="text"
                             value={joinQuery}
                             onChange={(e) => setJoinQuery(e.target.value)}
-                            placeholder="Search by group name or ID"
-                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
+                            placeholder="Search by group name or ID..."
+                            className="w-full px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors focus:ring-1 focus:ring-accent placeholder:text-(--color-text-tertiary)"
                         />
                         <div className="flex flex-col gap-2">
                             {joinQuery.trim() === "" && (
-                                <p className="text-(--color-text-muted) text-sm">
+                                <p className="text-(--color-text-tertiary) text-xs font-mono">
                                     Start typing to find a group.
                                 </p>
                             )}
                             {joinQuery.trim() !== "" && matchingGroups.length === 0 && (
-                                <p className="text-(--color-text-muted) text-sm">No groups match that name.</p>
+                                <p className="text-(--color-text-tertiary) text-xs font-mono">No groups match that name.</p>
                             )}
                             {matchingGroups.map((group) => (
                                 <JoinResultRow
@@ -141,16 +146,18 @@ export default function GroupsList({
                 )}
 
                 {tab === "local" && (
-                    <div className="flex flex-col gap-3">
-                        <p className="text-(--color-text) text-lg font-bold leading-tight">
-                            Peers on your network
-                        </p>
-                        <p className="text-(--color-text-muted) text-sm">
-                            Discovered rooms broadcast via the signaling server. Join to collaborate instantly.
-                        </p>
+                     <div className="flex flex-col gap-6">
+                        <div className="flex flex-col gap-2">
+                             <h3 className="text-(--color-text-strong) text-lg font-medium leading-tight">
+                                Peers on your network
+                            </h3>
+                            <p className="text-(--color-text-muted) text-sm leading-normal font-light">
+                                Discovered rooms broadcast via the signaling server. Join to collaborate instantly.
+                            </p>
+                        </div>
                         <div className="flex flex-col gap-2">
                             {discoveredRooms.length === 0 && (
-                                <p className="text-(--color-text-muted) text-sm">No rooms discovered yet.</p>
+                                <p className="text-(--color-text-tertiary) text-xs font-mono">No rooms discovered yet.</p>
                             )}
                             {discoveredRooms.map((group) => (
                                 <LocalGroupCard
@@ -165,28 +172,30 @@ export default function GroupsList({
                                 />
                             ))}
                         </div>
-                        <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4">
-                            <p className="text-(--color-text) text-sm font-semibold">Announce a room</p>
-                            <label className="flex flex-col gap-1">
-                                <span className="text-(--color-text) text-sm font-semibold">Room name</span>
-                                <input
-                                    type="text"
-                                    value={localRoomName}
-                                    onChange={(e) => setLocalRoomName(e.target.value)}
-                                    placeholder="e.g., study-group-101"
-                                    className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
-                                />
-                            </label>
-                            <label className="flex flex-col gap-1">
-                                <span className="text-(--color-text) text-sm font-semibold">Your display name</span>
-                                <input
-                                    type="text"
-                                    value={localDisplayName}
-                                    onChange={(e) => setLocalDisplayName(e.target.value)}
-                                    placeholder="Your name"
-                                    className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
-                                />
-                            </label>
+                        <div className="flex flex-col gap-4 border border-(--color-border) bg-(--color-bg) p-5 rounded-sm">
+                            <h4 className="text-(--color-text-strong) text-sm font-bold uppercase tracking-wider">Announce a room</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <label className="flex flex-col gap-2">
+                                    <span className="text-(--color-text-muted) text-xs font-bold uppercase tracking-wider">Room name</span>
+                                    <input
+                                        type="text"
+                                        value={localRoomName}
+                                        onChange={(e) => setLocalRoomName(e.target.value)}
+                                        placeholder="e.g., study-group-101"
+                                        className="w-full px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors focus:ring-1 focus:ring-accent placeholder:text-(--color-text-tertiary)"
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-2">
+                                    <span className="text-(--color-text-muted) text-xs font-bold uppercase tracking-wider">Your display name</span>
+                                    <input
+                                        type="text"
+                                        value={localDisplayName}
+                                        onChange={(e) => setLocalDisplayName(e.target.value)}
+                                        placeholder="Your name"
+                                        className="w-full px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors focus:ring-1 focus:ring-accent placeholder:text-(--color-text-tertiary)"
+                                    />
+                                </label>
+                            </div>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -209,7 +218,7 @@ export default function GroupsList({
                                     });
                                     navigateTo("editor");
                                 }}
-                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+                                className="w-fit flex items-center justify-center h-10 px-6 bg-accent text-white text-xs font-bold uppercase tracking-wider hover:bg-accent/90 transition-colors rounded-sm"
                             >
                                 Join & broadcast room
                             </button>

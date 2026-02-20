@@ -13,13 +13,19 @@ export default function GroupsFilePermissions({
 }) {
     if (!selectedGroup || !activeFilePermissionFile) {
         return (
-            <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
-                <p className="text-(--color-text) text-lg font-bold">File permissions</p>
-                <p className="text-(--color-text-muted) text-sm">Select a file from the group to manage.</p>
-                <button
+            <div className="flex flex-col gap-8">
+                 <div className="flex flex-col border-b border-(--color-border) pb-8">
+                     <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9] mb-4">
+                        File Permissions
+                    </h1>
+                     <p className="text-sm text-(--color-text-muted) max-w-2xl font-light">
+                        Select a file from the group to manage.
+                    </p>
+                </div>
+                 <button
                     type="button"
                     onClick={() => setView("detail")}
-                    className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+                    className="w-fit flex items-center justify-center h-10 px-4 border border-(--color-border-strong) text-(--color-text-strong) text-xs font-bold uppercase tracking-wider hover:bg-(--color-bg-subtle) transition-colors rounded-sm"
                 >
                     Back to group
                 </button>
@@ -34,15 +40,12 @@ export default function GroupsFilePermissions({
 
     if (!canManageMembers) {
         return (
-            <div className="flex flex-col gap-4 rounded-lg border border-(--color-border) bg-(--color-bg) p-5 shadow-sm">
-                <p className="text-(--color-text) text-lg font-bold">File permissions</p>
-                <p className="text-(--color-text-muted) text-sm">
-                    Access denied. You do not currently have permission to manage file permissions.
-                </p>
-                <button
+            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-6 mb-8 text-sm font-mono rounded-sm">
+                ERROR: Access denied. You do not currently have permission to manage file permissions.
+                 <button
                     type="button"
                     onClick={() => setView(fallbackView)}
-                    className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+                    className="mt-4 flex items-center justify-center h-8 px-3 border border-red-500/40 text-red-500 text-xs font-bold uppercase tracking-wider hover:bg-red-500/10 transition-colors rounded-sm"
                 >
                     Back to group
                 </button>

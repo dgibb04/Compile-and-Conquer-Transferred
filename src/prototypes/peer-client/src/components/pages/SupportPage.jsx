@@ -20,7 +20,7 @@ export default function SupportPage() {
                 </div>
             </section>
 
-            <div className="max-w-4xl mx-auto px-6 lg:px-12 py-16">
+            <div className="max-w-6xl mx-auto px-6 lg:px-12 py-16">
 
                 {/* User Guide Section */}
                 <div className="mb-20">

@@ -1009,13 +1009,10 @@ export default function GroupsPage({ initialView = "list" }) {
     );
 
     return (
-        <div
-            className="relative flex h-auto min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
-            style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
-        >
-            <div className="layout-container flex h-full grow flex-col">
-                <div className="px-4 sm:px-10 lg:px-40 flex flex-1 justify-center py-8">
-                    <div className="layout-content-container flex flex-col max-w-[960px] flex-1 gap-6">
+        <>
+            <div className="flex-1 flex flex-col">
+                <div className="flex flex-1 justify-center py-12 px-6 lg:px-12">
+                    <div className="flex flex-col max-w-6xl w-full flex-1">
                         {view === "list" && renderListView()}
                         {view === "create" && renderCreateView()}
                         {view === "detail" && renderDetailView()}
@@ -1037,6 +1034,6 @@ export default function GroupsPage({ initialView = "list" }) {
                 }}
                 error={passwordError}
             />
-        </div>
+        </>
     );
 }

@@ -434,7 +434,7 @@ export default function MyFilesPage() {
         <>
             <div className="flex-1 flex flex-col">
                 <div className="flex flex-1 justify-center py-12 px-6 lg:px-12">
-                    <div className="flex flex-col max-w-7xl w-full flex-1">
+                    <div className="flex flex-col max-w-6xl w-full flex-1">
                         <div className="flex flex-wrap items-end justify-between gap-8 mb-12 border-b border-(--color-border) pb-8">
                             <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9]">
                                 My Files

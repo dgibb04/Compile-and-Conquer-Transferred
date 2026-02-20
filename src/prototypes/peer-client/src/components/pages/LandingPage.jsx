@@ -1,4 +1,7 @@
+import { useNavigation } from "../../context/NavigationContext";
+
 export default function LandingPage() {
+    const { navigateTo } = useNavigation();
     return (
         <div className="bg-(--color-bg) text-(--color-text) antialiased font-sans min-h-screen transition-colors duration-300">
             <section className="relative min-h-[90vh] flex flex-col justify-center px-6 lg:px-12 border-b border-(--color-border) overflow-hidden transition-colors duration-300">
@@ -27,11 +30,17 @@ export default function LandingPage() {
                         A high-performance P2P development platform with centralized coordination. Secure file sharing, real-time collaboration, and institutional-grade control.
                     </p>
                     <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <button className="w-full sm:w-auto px-10 py-4 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all flex items-center justify-center gap-3">
+                        <button 
+                            onClick={() => navigateTo("download")}
+                            className="w-full sm:w-auto px-10 py-4 bg-accent hover:bg-accent/90 text-white text-[14px] font-bold uppercase tracking-widest rounded-sm transition-all flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                        >
                             <span className="material-symbols-rounded text-[18px]">download</span>
                             Download the App
                         </button>
-                        <button className="w-full sm:w-auto px-10 py-4 border border-(--color-border-strong) text-(--color-text-strong) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) transition-all flex items-center justify-center gap-3">
+                        <button 
+                            onClick={() => navigateTo("login")}
+                            className="w-full sm:w-auto px-10 py-4 border border-(--color-border-strong) text-(--color-text-strong) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) transition-all flex items-center justify-center gap-3"
+                        >
                             <span className="material-symbols-rounded text-[18px]">login</span>
                             Login Online
                         </button>
@@ -191,11 +200,14 @@ export default function LandingPage() {
                     <div className="flex flex-col md:flex-row gap-4 justify-center">
                         <input
                             className="min-w-[320px] px-6 py-4 border border-(--color-border-strong) bg-transparent dark:bg-(--color-bg-muted) text-(--color-text-strong) rounded-sm focus:ring-1 focus:ring-accent focus:border-accent outline-none text-sm font-mono transition-colors duration-300"
-                            placeholder="Institutional Email Address"
+                            placeholder="Email Address"
                             type="email"
                         />
-                        <button className="px-10 py-4 bg-accent text-(--color-text) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-accent-hover) transition-all">
-                            Initiate Onboarding
+                        <button 
+                            onClick={() => navigateTo("login")}
+                            className="px-10 py-4 bg-accent hover:bg-accent/90 text-white text-[14px] font-bold uppercase tracking-widest rounded-sm transition-all shadow-lg transform"
+                        >
+                            Get Started
                         </button>
                     </div>
                     <p className="mt-6 text-[11px] text-(--color-text-tertiary) font-bold uppercase tracking-[0.2em] transition-colors duration-300">Single-Sign On (SAML/Okta) Supported</p>
@@ -209,7 +221,7 @@ export default function LandingPage() {
                             <div className="size-6 bg-(--color-bg-inverted) rounded-sm flex items-center justify-center transition-colors duration-300">
                                 <span className="material-symbols-rounded text-[14px] text-(--color-text-inverted)">account_tree</span>
                             </div>
-                            <span className="text-xs font-bold uppercase font-mono text-(--color-text-strong) transition-colors duration-300">Compile and Conquer</span>
+                            <span className="text-xs font-bold uppercase font-mono text-(--color-text-strong) transition-colors duration-300">StudyShare</span>
                         </div>
                         <p className="text-sm text-(--color-text-muted) font-light leading-relaxed transition-colors duration-300">
                             Powering the future of collaborative software development.
