@@ -1,10 +1,205 @@
+import { useState } from "react";
 import { useNavigation } from "../../context/NavigationContext";
 
+const FOOTER_CONTENT = {
+    // Features
+    "Collaborative Editor": {
+        title: "Real-Time Collaboration",
+        content: "Powered by Yjs (CRDT) and a dedicated signaling server using y-webrtc. The TipTap-based editor provides valid, conflict-free rich text editing with real-time cursor tracking and offline support."
+    },
+    "Hybrid P2P Transfer": {
+        title: "Hybrid P2P Architecture",
+        content: "The backend acts as a tracker for peer discovery while files are transferred directly between peers using WebRTC. This hybrid approach enables high-speed, bandwidth-optimized data exchange without routing heavy traffic through the central server."
+    },
+    "Encrypted Backup": {
+        title: "AES-256-GCM Encryption",
+        content: "Files backed up to the central server are encrypted at rest using AES-256-GCM standards before being stored as BLOBs in PostgreSQL. Version control tracks history while maintaining complete data privacy."
+    },
+    "Group Management": {
+        title: "Granular Access Control",
+        content: "Comprehensive RBAC system supporting Admin, Instructor, TA, and Student roles. Permissions can be fine-tuned at the Group, User, and File levels, including options for password-protected groups."
+    },
+    
+    // Organization
+    "Courses": {
+        title: "Course Structure",
+        content: "Organize development work hierarchically by Courses and Projects. Instructors can manage class lists, distribute starter code, and oversee student groups efficiently."
+    },
+    "Projects": {
+        title: "Project Workspaces",
+        content: "Each project is a managed workspace with its own file index and authorized peer list. The local file watcher (Chokidar) ensures your view is always in sync with your local disk and remote peers."
+    },
+    "Teams": {
+        title: "Team Collaboration",
+        content: "Flexible grouping allows for persistent teams across multiple projects. User identity and authentication are secured via Passport with bcrypt hashing and Multi-Factor Authentication support."
+    },
+    "Deployment": {
+        title: "Deployment & Integration",
+        content: "The system runs as an Electron desktop app with a React frontend. It integrates deeply with local storage via better-sqlite3 for indexing, offering a seamless 'local-first' development experience."
+    },
+
+    // Support
+    "Status Network": {
+        title: "Network Status",
+        content: "The system relies on a central Node.js backend for coordination and a separate lightweight signaling server for the collaborative editor. Status checks ensure connectivity to both the API and WebRTC relays."
+    },
+    "Contact Technical": {
+        title: "Technical Support",
+        content: "For technical assistance, please contact the development team. Support covers React frontend issues, Electron runtime errors, and P2P connection troubleshooting."
+    },
+    "Open Source": {
+        title: "Open Source Architecture",
+        content: "Compile and Conquer is built on open standards including WebRTC, SQLite, and PostgreSQL. The source code demonstrates modern hybrid P2P patterns."
+    },
+    
+    // Legal
+    "Privacy_Policy": {
+        title: "Privacy Policy",
+        content: "We prioritize data sovereignty. Your files reside primarily on your local machine. Server backups are encrypted. We only store essential metadata for peer discovery and permission validation."
+    },
+    "Terms_of_Service": {
+        title: "Terms of Service",
+        content: "Usage is intended for academic and collaborative development. Users are responsible for the content they share via the P2P network. Unauthorized distribution of copyrighted material is prohibited."
+    }
+};
+
+function DemoModal({ onClose, onJoin }) {
+    const [name, setName] = useState("");
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (name.trim()) {
+            onJoin(name.trim());
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-100 flex items-center justify-center px-4">
+            <div 
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
+                onClick={onClose}
+            />
+            <div className="relative bg-(--color-bg-card) border border-(--color-border) p-8 rounded-lg shadow-2xl max-w-sm w-full transform transition-all animate-in fade-in zoom-in-95 duration-200">
+                <button 
+                    onClick={onClose}
+                    className="absolute top-4 right-4 text-(--color-text-muted) hover:text-(--color-text-strong) transition-colors"
+                >
+                    <span className="material-symbols-rounded">close</span>
+                </button>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                    <div>
+                        <h3 className="text-xl font-bold text-(--color-text-strong) font-mono uppercase tracking-tight mb-2">Join Live Demo</h3>
+                        <p className="text-sm text-(--color-text-muted)">Enter a display name to join the public collaborative session.</p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <label className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary)">Display Name</label>
+                        <input 
+                            type="text" 
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Guest User"
+                            className="w-full bg-(--color-bg-subtle) border border-(--color-border) rounded-sm px-4 py-3 text-sm text-(--color-text) focus:outline-none focus:border-accent transition-colors"
+                            autoFocus
+                        />
+                    </div>
+
+                    <div className="flex justify-end gap-3">
+                        <button 
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-2 hover:text-(--color-text-strong) text-(--color-text-muted) text-xs font-bold uppercase tracking-widest transition-colors"
+                        >
+                            Cancel
+                        </button>
+                        <button 
+                            type="submit"
+                            disabled={!name.trim()}
+                            className="px-6 py-2 bg-accent hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold uppercase tracking-widest rounded-sm shadow-lg transition-all"
+                        >
+                            Join Session
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function InfoModal({ title, content, onClose }) {
+    if (!title) return null;
+    return (
+        <div className="fixed inset-0 z-100 flex items-center justify-center px-4">
+            <div 
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
+                onClick={onClose}
+            />
+            <div className="relative bg-(--color-bg-card) border border-(--color-border) p-8 rounded-lg shadow-2xl max-w-lg w-full transform transition-all animate-in fade-in zoom-in-95 duration-200">
+                <button 
+                    onClick={onClose}
+                    className="absolute top-4 right-4 text-(--color-text-muted) hover:text-(--color-text-strong) transition-colors"
+                >
+                    <span className="material-symbols-rounded">close</span>
+                </button>
+                <div className="flex flex-col gap-4">
+                    <h3 className="text-xl font-bold text-(--color-text-strong) font-mono uppercase tracking-tight">{title}</h3>
+                    <p className="text-(--color-text-muted) leading-relaxed">{content}</p>
+                    <div className="mt-4 flex justify-end">
+                        <button 
+                            onClick={onClose}
+                            className="px-6 py-2 bg-(--color-bg-subtle) hover:bg-(--color-bg-hover) text-(--color-text) text-xs font-bold uppercase tracking-widest rounded-sm border border-(--color-border) transition-all"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function LandingPage() {
-    const { navigateTo } = useNavigation();
+    const { navigateTo, setEditorSession, currentUser } = useNavigation();
+    const [activeModal, setActiveModal] = useState(null);
+    const [showDemoModal, setShowDemoModal] = useState(false);
+
+    const handleFooterClick = (e, key) => {
+        e.preventDefault();
+        if (FOOTER_CONTENT[key]) {
+            setActiveModal(key);
+        }
+    };
+
+    const handleDemoJoin = (name) => {
+        const demoSession = {
+            room: 'public-demo',
+            name: name,
+            color: "#" + Math.floor(Math.random()*16777215).toString(16)
+        };
+        setEditorSession(demoSession);
+        navigateTo("editor");
+    };
+
+    const handleDemoClick = () => {
+        if (currentUser) {
+            const displayName = currentUser.full_name || currentUser.name || currentUser.email || "User";
+            handleDemoJoin(displayName);
+        } else {
+            setShowDemoModal(true);
+        }
+    };
+
     return (
         <div className="bg-(--color-bg) text-(--color-text) antialiased font-sans min-h-screen transition-colors duration-300">
-            <section className="relative min-h-[90vh] flex flex-col justify-center px-6 lg:px-12 border-b border-(--color-border) overflow-hidden transition-colors duration-300">
+            {showDemoModal && <DemoModal onClose={() => setShowDemoModal(false)} onJoin={handleDemoJoin} />}
+            {activeModal && (
+                <InfoModal 
+                    title={FOOTER_CONTENT[activeModal].title} 
+                    content={FOOTER_CONTENT[activeModal].content} 
+                    onClose={() => setActiveModal(null)} 
+                />
+            )}
+            <section className="relative min-h-[90vh] flex flex-col pt-32 md:justify-center md:pt-0 lg:justify-start lg:pt-24 px-6 lg:px-12 border-b border-(--color-border) overflow-hidden transition-colors duration-300">
                 <div
                     className="absolute inset-0 -z-10 transition-opacity duration-300"
                     style={{
@@ -13,16 +208,19 @@ export default function LandingPage() {
                         backgroundSize: '40px 40px',
                     }}
                 />
-                <div className="max-w-5xl mx-auto text-center">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-(--color-border-strong) bg-(--color-bg-muted) mb-10 transition-colors duration-300">
+                <div className="max-w-5xl mx-auto text-center pb-32 md:pb-0 lg:pb-12">
+                    <button 
+                        onClick={handleDemoClick}
+                        className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-(--color-border-strong) bg-(--color-bg-muted) mb-10 transition-colors duration-300 hover:border-accent hover:bg-(--color-bg-hover) cursor-pointer group"
+                    >
                         <span className="relative flex h-2 w-2">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
                         </span>
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted)">
+                        <span className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted) group-hover:text-(--color-text-strong) transition-colors">
                             Try out the demo here
                         </span>
-                    </div>
+                    </button>
                     <h1 className="text-6xl md:text-8xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9] mb-8 transition-colors duration-300">
                         A Hybrid Environment for <span className="font-medium">Academic Collaboration.</span>
                     </h1>
@@ -198,30 +396,34 @@ export default function LandingPage() {
                         Join your team and start building together with the power of P2P and centralized security.
                     </p>
                     <div className="flex flex-col md:flex-row gap-4 justify-center">
+                        {/*
                         <input
                             className="min-w-[320px] px-6 py-4 border border-(--color-border-strong) bg-transparent dark:bg-(--color-bg-muted) text-(--color-text-strong) rounded-sm focus:ring-1 focus:ring-accent focus:border-accent outline-none text-sm font-mono transition-colors duration-300"
                             placeholder="Email Address"
                             type="email"
                         />
+                        */}
                         <button 
-                            onClick={() => navigateTo("login")}
+                            onClick={() => navigateTo("register")}
                             className="px-10 py-4 bg-accent hover:bg-accent/90 text-white text-[14px] font-bold uppercase tracking-widest rounded-sm transition-all shadow-lg transform"
                         >
                             Get Started
                         </button>
                     </div>
-                    <p className="mt-6 text-[11px] text-(--color-text-tertiary) font-bold uppercase tracking-[0.2em] transition-colors duration-300">Single-Sign On (SAML/Okta) Supported</p>
+                    {/*<p className="mt-6 text-[11px] text-(--color-text-tertiary) font-bold uppercase tracking-[0.2em] transition-colors duration-300">Single-Sign On (SAML/Okta) Supported</p>*/}
                 </div>
             </section>
 
             <footer className="bg-(--color-bg) border-t border-(--color-border) py-20 transition-colors duration-300">
                 <div className="max-w-7xl mx-auto px-6 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-12 mb-20">
                     <div>
-                        <div className="flex items-center gap-2 mb-6">
-                            <div className="size-6 bg-(--color-bg-inverted) rounded-sm flex items-center justify-center transition-colors duration-300">
-                                <span className="material-symbols-rounded text-[14px] text-(--color-text-inverted)">account_tree</span>
+                        <div className="flex items-center gap-3 cursor-pointer group mb-6" onClick={() => navigateTo("home")}>
+                            <div className="flex items-center justify-center size-8 bg-(--color-bg-inverted) group-hover:bg-accent text-(--color-text-inverted) rounded-md transition-all duration-300 shadow-sm group-hover:shadow-md">
+                                <span className="material-symbols-rounded text-lg">network_node</span>
                             </div>
-                            <span className="text-xs font-bold uppercase font-mono text-(--color-text-strong) transition-colors duration-300">StudyShare</span>
+                            <span className="text-xl font-medium tracking-tight text-(--color-text-strong) group-hover:text-accent transition-colors duration-300">
+                                Study<span className="font-bold">Share</span>
+                            </span>
                         </div>
                         <p className="text-sm text-(--color-text-muted) font-light leading-relaxed transition-colors duration-300">
                             Powering the future of collaborative software development.
@@ -230,36 +432,37 @@ export default function LandingPage() {
                     <div>
                         <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Features</h5>
                         <ul className="space-y-4 text-sm text-(--color-text-muted) transition-colors duration-300">
-                            <li><a className="hover:text-accent transition-colors" href="#">Collaborative Editor</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Hybrid P2P Transfer</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Encrypted Backup</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Group Management</a></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Collaborative Editor")} className="hover:text-accent transition-colors text-left w-full">Collaborative Editor</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Hybrid P2P Transfer")} className="hover:text-accent transition-colors text-left w-full">Hybrid P2P Transfer</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Encrypted Backup")} className="hover:text-accent transition-colors text-left w-full">Encrypted Backup</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Group Management")} className="hover:text-accent transition-colors text-left w-full">Group Management</button></li>
                         </ul>
                     </div>
                     <div>
                         <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Organization</h5>
                         <ul className="space-y-4 text-sm text-(--color-text-muted) transition-colors duration-300">
-                            <li><a className="hover:text-accent transition-colors" href="#">Courses</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Projects</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Teams</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Deployment</a></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Courses")} className="hover:text-accent transition-colors text-left w-full">Courses</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Projects")} className="hover:text-accent transition-colors text-left w-full">Projects</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Teams")} className="hover:text-accent transition-colors text-left w-full">Teams</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Deployment")} className="hover:text-accent transition-colors text-left w-full">Deployment</button></li>
                         </ul>
                     </div>
                     <div>
-                        <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Support</h5>
+                        <h5 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) mb-6 transition-colors duration-300">Links</h5>
                         <ul className="space-y-4 text-sm text-(--color-text-muted) transition-colors duration-300">
-                            <li><a className="hover:text-accent transition-colors" href="#">Status Network</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Open Source</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">Contact Technical</a></li>
-                            <li><a className="hover:text-accent transition-colors" href="#">GitHub</a></li>
+                            {/*<li><button onClick={(e) => handleFooterClick(e, "Status Network")} className="hover:text-accent transition-colors text-left w-full">Status Network</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Open Source")} className="hover:text-accent transition-colors text-left w-full">Open Source</button></li>
+                            <li><button onClick={(e) => handleFooterClick(e, "Contact Technical")} className="hover:text-accent transition-colors text-left w-full">Contact Technical</button></li>
+                            */}
+                            <li><a className="hover:text-accent transition-colors" href="https://github.com/UWO-ECE-Software-Engineering/Compile-and-Conquer" target="_blank" rel="noopener noreferrer">GitHub</a></li>
                         </ul>
                     </div>
                 </div>
                 <div className="max-w-7xl mx-auto px-6 lg:px-12 pt-8 border-t border-(--color-border) flex flex-col md:flex-row justify-between items-center gap-6 transition-colors duration-300">
                     <span className="text-[11px] font-medium text-(--color-text-tertiary) font-mono transition-colors duration-300">© 2026 COMPILE & CONQUER</span>
                     <div className="flex gap-8">
-                        <a className="text-[11px] font-medium text-(--color-text-tertiary) hover:text-(--color-text-strong) font-mono uppercase transition-colors duration-300" href="#">Privacy_Policy</a>
-                        <a className="text-[11px] font-medium text-(--color-text-tertiary) hover:text-(--color-text-strong) font-mono uppercase transition-colors duration-300" href="#">Terms_of_Service</a>
+                        <button onClick={(e) => handleFooterClick(e, "Privacy_Policy")} className="text-[11px] font-medium text-(--color-text-tertiary) hover:text-(--color-text-strong) font-mono uppercase transition-colors duration-300 text-left">Privacy_Policy</button>
+                        <button onClick={(e) => handleFooterClick(e, "Terms_of_Service")} className="text-[11px] font-medium text-(--color-text-tertiary) hover:text-(--color-text-strong) font-mono uppercase transition-colors duration-300 text-left">Terms_of_Service</button>
                     </div>
                 </div>
             </footer>

@@ -27,20 +27,44 @@ function UserDropdown({ user, onLogout, showName = true, isMobile = false }) {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [isOpen]);
 
+    if (isMobile) {
+        return (
+            <div className="w-full flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-2">
+                    <div className="size-10 rounded-full bg-accent/10 text-accent font-bold flex items-center justify-center uppercase text-base border border-accent/20">
+                        {userInitial}
+                    </div>
+                    <div className="text-center">
+                        <p className="text-sm font-bold text-(--color-text-strong)">{displayName}</p>
+                        <p className="text-xs text-(--color-text-muted) opacity-80">{user?.email}</p>
+                    </div>
+                </div>
+                
+                <button
+                        onClick={onLogout}
+                        className="w-full max-w-xs text-center font-medium text-(--color-text) hover:bg-(--color-bg-hover) hover:text-accent rounded-lg flex items-center justify-center gap-2 transition-colors group px-4 py-3 bg-(--color-bg-subtle) border border-(--color-border)"
+                >
+                    <span className="material-symbols-rounded text-[18px] text-(--color-text-muted) group-hover:text-accent transition-colors">logout</span>
+                    Sign out
+                </button>
+            </div>
+        );
+    }
+
     return (
-        <div className={isMobile ? "static" : "relative"}>
+        <div className="relative">
             <button
                 ref={toggleRef}
                 onClick={() => setIsOpen(!isOpen)}
                 onMouseDown={(e) => e.preventDefault()}
-                className="cursor-pointer flex items-center gap-2 p-1 pr-2 rounded-lg hover:bg-(--color-bg-hover) transition-colors border border-transparent hover:border-(--color-border-strong)"
+                className="cursor-pointer flex items-center gap-3 p-1 pl-3 rounded-full hover:bg-(--color-bg-hover) transition-colors border border-transparent hover:border-(--color-border-strong)"
             >
-                <div className="size-8 rounded-full bg-(--color-bg-inverted) text-(--color-text-inverted) font-semibold flex items-center justify-center uppercase border border-(--color-border-strong)">
-                    {userInitial}
-                </div>
                 {showName && (
                    <p className="text-(--color-text-strong) text-sm font-semibold max-w-[150px] truncate">{displayName}</p>
                 )}
+                <div className="size-8 rounded-full bg-(--color-bg-inverted) text-(--color-text-inverted) font-semibold flex items-center justify-center uppercase border border-(--color-border-strong)">
+                    {userInitial}
+                </div>
                 <svg 
                     xmlns="http://www.w3.org/2000/svg" 
                     height="18" 
@@ -56,32 +80,33 @@ function UserDropdown({ user, onLogout, showName = true, isMobile = false }) {
             {isOpen && (
                 <div 
                     ref={menuRef} 
-                    className={
-                        isMobile 
-                        ? "absolute left-0 top-full w-full bg-(--color-bg-card) border-t border-b border-(--color-border) shadow-lg z-50 flex flex-col py-2"
-                        : "absolute right-0 top-full mt-2 w-56 bg-(--color-bg-card) border border-(--color-border) rounded-lg shadow-xl py-1 z-50"
-                    }
+                    className="absolute right-0 top-full mt-2 w-64 bg-(--color-bg-card)/95 backdrop-blur-xl border border-(--color-border) rounded-xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 origin-top-right ring-1 ring-black/5"
                 >
-                    <div className={`${isMobile ? "px-5" : "px-4"} py-3 ${isMobile ? "" : "border-b border-(--color-border)"}`}>
-                        <p className="text-xs text-(--color-text-muted)">Signed in as</p>
-                        <p className="text-sm font-bold text-(--color-text-strong) truncate">{displayName}</p>
+                    <div className="px-4 py-3 border-b border-(--color-border) mx-2 mb-1">
+                        <p className="text-[10px] uppercase tracking-widest font-bold text-(--color-text-tertiary) mb-1.5 ml-0.5">Signed in as</p>
+                        <div className="flex items-center gap-3 px-1">
+                             <div className="size-8 rounded-full bg-accent/10 text-accent font-bold flex items-center justify-center uppercase text-sm shrink-0">
+                                {userInitial}
+                             </div>
+                             <div className="min-w-0">
+                                <p className="text-sm font-bold text-(--color-text-strong) truncate leading-tight">{displayName}</p>
+                                <p className="text-xs text-(--color-text-muted) truncate mt-0.5 opacity-80">{user?.email}</p>
+                             </div>
+                        </div>
                     </div>
-                    <button
-                         onClick={() => {
-                             onLogout();
-                             setIsOpen(false);
-                         }}
-                         className={`w-full text-left font-medium text-(--color-text) hover:bg-(--color-bg-hover) flex items-center gap-2 transition-colors ${
-                             isMobile 
-                             ? "px-5 py-3 text-base border-t border-(--color-border)" 
-                             : "px-4 py-2 text-sm"
-                         }`}
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor">
-                           <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/>
-                        </svg>
-                        Sign out
-                    </button>
+
+                    <div className="p-1">
+                        <button
+                             onClick={() => {
+                                 onLogout();
+                                 setIsOpen(false);
+                             }}
+                             className="w-full text-left font-medium text-(--color-text) hover:bg-(--color-bg-hover) hover:text-accent rounded-lg flex items-center gap-3 transition-colors group px-3 py-2.5 text-sm mx-1"
+                        >
+                            <span className="material-symbols-rounded text-[18px] text-(--color-text-muted) group-hover:text-accent transition-colors">logout</span>
+                            Sign out
+                        </button>
+                    </div>
                 </div>
             )}
         </div>
@@ -199,14 +224,14 @@ export default function Header() {
 
     return (
         <header className="fixed top-0 left-0 right-0 z-50 border-b border-(--color-border) bg-(--color-bg-header) backdrop-blur-xl transition-colors duration-300">
-            <div className="max-w-7xl mx-auto px-6 lg:px-12">
+            <div className="max-w-[1920px] mx-auto px-6 lg:px-12">
                 <div className="flex items-center justify-between h-20">
                     {/* Logo Area */}
-                    <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigateTo("home")}>
-                        <div className="flex items-center justify-center size-9 bg-(--color-bg-inverted) text-(--color-text-inverted) rounded-sm transition-colors duration-300">
-                            <span className="material-symbols-rounded text-xl">network_node</span>
+                    <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigateTo("home")}>
+                        <div className="flex items-center justify-center size-8 bg-(--color-bg-inverted) group-hover:bg-accent text-(--color-text-inverted) rounded-md transition-all duration-300 shadow-sm group-hover:shadow-md">
+                            <span className="material-symbols-rounded text-lg">network_node</span>
                         </div>
-                        <span className="text-xl font-medium tracking-tight text-(--color-text-strong)">
+                        <span className="text-xl font-medium tracking-tight text-(--color-text-strong) group-hover:text-accent transition-colors duration-300">
                             Study<span className="font-bold">Share</span>
                         </span>
                     </div>
