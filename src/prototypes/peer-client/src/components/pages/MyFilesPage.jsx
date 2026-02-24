@@ -194,7 +194,7 @@ export default function MyFilesPage() {
 
     useEffect(() => {
         if (!localDbAvailable) return;
-        publishInventoryNow().catch(() => {});
+        publishInventoryNow().catch(() => { });
     }, [localDbAvailable]);
 
     const handlePickWatchFolder = async () => {
@@ -431,101 +431,97 @@ export default function MyFilesPage() {
     };
 
     return (
-        <div
-            className="relative flex h-auto min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
-            style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
-        >
-            <div className="layout-container flex h-full grow flex-col">
-                <div className="px-40 flex flex-1 justify-center py-5">
-                    <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
-                        <div className="flex flex-wrap justify-between gap-3 p-4">
-                            <p className="text-(--color-text) tracking-light text-[32px] font-bold leading-tight min-w-72">My Files</p>
-                            <button
-                                onClick={() => setSortBy(sortBy === 'Date' ? 'Name' : 'Date')}
-                                className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-8 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-medium leading-normal"
-                            >
-                                <span className="truncate">Sort by: {sortBy}</span>
-                            </button>
+        <>
+            <div className="flex-1 flex flex-col">
+                <div className="flex flex-1 justify-center py-12 px-6 lg:px-12">
+                    <div className="flex flex-col max-w-6xl w-full flex-1">
+                        <div className="flex flex-wrap items-end justify-between gap-8 mb-12 border-b border-(--color-border) pb-8">
+                            <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9]">
+                                My Files
+                            </h1>
                         </div>
                         {sourceMode !== 'remote' && (
-                            <div className="px-4 pb-2 text-(--color-text-muted) text-sm">
-                                Showing local files from {localPlatform === 'web' ? 'browser-local' : 'desktop-local'} storage.
+                            <div className="mb-6 px-6 py-4 border border-accent bg-accent/5 text-accent text-sm font-mono uppercase tracking-widest">
+                                <span className="mr-2">●</span>
+                                Showing local files from {localPlatform === 'web' ? 'browser-local' : 'desktop-local'} storage
                             </div>
                         )}
                         {!localBridgeAvailable ? (
-                            <div className="px-4 pb-4">
-                                <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) p-4">
-                                    <p className="text-(--color-text) text-base font-semibold">Web Reduced Mode</p>
-                                    <p className="pt-1 text-(--color-text-muted) text-sm">
-                                        Local bridge is unavailable in this browser/environment.
-                                        You can still search, filter, and download server-shared files.
-                                    </p>
-                                </div>
+                            <div className="mb-8 border border-(--color-border) bg-(--color-bg-subtle) p-8 rounded-sm">
+                                <h3 className="text-xl font-normal text-(--color-text-strong) mb-2">Web Reduced Mode</h3>
+                                <p className="text-(--color-text-muted)">
+                                    Local bridge is unavailable in this browser/environment.
+                                    You can still search, filter, and download server-shared files.
+                                </p>
                             </div>
                         ) : (
-                            <div className="px-4 pb-4">
-                                <div className="rounded-lg border border-(--color-border) bg-(--color-bg-button) p-4">
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div>
-                                            <p className="text-(--color-text) text-base font-semibold">Local Storage Access Control</p>
-                                            {localDbAvailable ? (
-                                                <p className="text-(--color-text-muted) text-sm">
-                                                    Watch folder: <span className="font-mono">{watchFolder || 'Not configured'}</span>
-                                                </p>
-                                            ) : (
-                                                <p className="text-(--color-text-muted) text-sm">
-                                                    Local DB bridge is unavailable in this renderer process.
-                                                </p>
-                                            )}
-                                        </div>
+                            <div className="mb-8 border border-(--color-border) bg-(--color-bg-subtle) p-8 rounded-sm">
+                                <div className="flex flex-col md:flex-row justify-between gap-6 mb-6">
+                                    <div>
+                                        <h3 className="text-xl font-normal text-(--color-text-strong) mb-2">Local Storage Access</h3>
+                                        {localDbAvailable ? (
+                                            <p className="text-(--color-text-muted) text-sm font-mono">
+                                                Watch folder: <span className="text-accent">{watchFolder || 'Not configured'}</span>
+                                            </p>
+                                        ) : (
+                                            <p className="text-red-400 text-sm font-mono">
+                                                Local DB bridge unavailable.
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex gap-4">
                                         <button
                                             onClick={handlePickWatchFolder}
                                             disabled={!folderPickerAvailable}
-                                            className="rounded-lg bg-(--color-bg-button-primary) px-3 py-2 text-sm font-medium text-(--color-text-on-primary)"
+                                            className="px-6 py-3 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all"
                                         >
                                             Select Folder
                                         </button>
                                         <button
                                             onClick={handleRescanFolder}
                                             disabled={!rescanAvailable}
-                                            className="rounded-lg bg-(--color-bg-button) px-3 py-2 text-sm font-medium text-(--color-text)"
+                                            className="px-6 py-3 border border-(--color-border-strong) text-(--color-text-strong) text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) transition-all"
                                         >
                                             Rescan
                                         </button>
                                     </div>
+                                </div>
 
-                                    {localError && (
-                                        <p className="pt-3 text-sm text-red-500">{localError}</p>
-                                    )}
-                                    {inventoryStatus && (
-                                        <p className="pt-2 text-xs text-(--color-text-muted)">{inventoryStatus}</p>
-                                    )}
+                                {localError && (
+                                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 mb-4 text-sm font-mono">
+                                        ERROR: {localError}
+                                    </div>
+                                )}
+                                {inventoryStatus && (
+                                    <div className="text-accent text-xs font-mono uppercase tracking-widest mb-4">
+                                        {inventoryStatus}
+                                    </div>
+                                )}
 
-                                    {!localBridgeAvailable && (
-                                        <p className="pt-3 text-sm text-red-500">
-                                            Electron preload bridge not detected (`window.ccLocal` missing).
-                                            {preloadLoaded
-                                                ? ' Preload loaded, but ccLocal was not exposed.'
-                                                : ' Preload may not have loaded in this window.'}
-                                        </p>
-                                    )}
+                                {!localBridgeAvailable && (
+                                    <p className="text-red-500 text-sm font-mono mt-4">
+                                        Electron preload bridge not detected.
+                                    </p>
+                                )}
 
-                                    {localBridgeAvailable && localPlatform === 'electron' && !localDbAvailable && (
-                                        <p className="pt-3 text-sm text-red-500">
-                                            Electron bridge loaded but DB APIs are missing (`window.ccLocal.db`).
-                                        </p>
-                                    )}
+                                {localBridgeAvailable && localPlatform === 'electron' && !localDbAvailable && (
+                                    <p className="text-red-500 text-sm font-mono mt-4">
+                                        Electron bridge loaded but DB APIs are missing.
+                                    </p>
+                                )}
 
-                                    {localDbAvailable && (
-                                    <div className="pt-4">
-                                        <p className="pb-2 text-(--color-text) text-sm font-medium">Subfolder Access Rules</p>
-                                        <div className="max-h-48 overflow-auto rounded border border-(--color-border)">
-                                            <table className="w-full text-left text-sm">
-                                                <thead className="bg-(--color-bg)">
-                                                    <tr>
-                                                        <th className="px-3 py-2 text-(--color-text)">Folder</th>
-                                                        <th className="px-3 py-2 text-(--color-text)">Current Access</th>
-                                                        <th className="px-3 py-2 text-(--color-text)">Rule</th>
+                                {localDbAvailable && (
+                                    <div className="mt-8 border-t border-(--color-border) pt-6">
+                                        <h4 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) mb-4">
+                                            Subfolder Permission Rules
+                                        </h4>
+                                        <div className="overflow-x-auto border border-(--color-border) rounded-md">
+                                            <table className="w-full text-left border-collapse">
+                                                <thead className="bg-(--color-bg-muted)">
+                                                    <tr className="border-b border-(--color-border-strong)">
+                                                        <th className="py-3 pl-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong)">Path</th>
+                                                        <th className="py-3 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong)">Current Access</th>
+                                                        <th className="py-3 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) text-right">Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -534,25 +530,26 @@ export default function MyFilesPage() {
                                                         const directRule = shareRules.find(
                                                             (item) => item.target_type === 'folder' && item.target_path === folderPath
                                                         );
-                                                        const scopeLabel = directRule ? 'direct' : rule ? 'inherited' : '';
+                                                        const scopeLabel = directRule ? 'Direct' : rule ? 'Inherited' : '';
                                                         const ruleLabel = !rule
-                                                            ? 'private'
+                                                            ? 'Private'
                                                             : rule.visibility === 'group'
-                                                            ? rule.all_groups
-                                                                ? 'group: all groups'
-                                                                : `group: ${(rule.groups || []).length} selected`
-                                                            : rule.visibility;
+                                                                ? rule.all_groups
+                                                                    ? 'Group (All)'
+                                                                    : `Group (${(rule.groups || []).length})`
+                                                                : rule.visibility.charAt(0).toUpperCase() + rule.visibility.slice(1);
                                                         return (
-                                                            <tr key={folderPath || '(root)'} className="border-t border-(--color-border)">
-                                                                <td className="px-3 py-2 text-(--color-text-muted)">{toFolderLabel(folderPath)}</td>
-                                                                <td className="px-3 py-2 text-(--color-text-muted)">
+                                                            <tr key={folderPath || '(root)'} className="border-b border-(--color-border) hover:bg-(--color-bg-subtle) transition-colors">
+                                                                <td className="py-3 pl-4 pr-4 font-mono text-sm text-(--color-text-strong)">{toFolderLabel(folderPath)}</td>
+                                                                <td className="py-3 pr-4 text-sm text-(--color-text-muted) font-medium">
+                                                                    <span className={`inline-block w-2 h-2 rounded-full mr-2 ${ruleLabel === 'Private' ? 'bg-red-400' : ruleLabel === 'Public' ? 'bg-green-400' : 'bg-blue-400'}`}></span>
                                                                     {ruleLabel}
-                                                                    {scopeLabel ? ` (${scopeLabel})` : ''}
+                                                                    {scopeLabel ? <span className="opacity-50 ml-1 text-xs uppercase tracking-wider">({scopeLabel})</span> : ''}
                                                                 </td>
-                                                                <td className="px-3 py-2">
+                                                                <td className="py-3 pr-4 text-right">
                                                                     <button
                                                                         onClick={() => beginEditRule(folderPath)}
-                                                                        className="text-(--color-text) underline"
+                                                                        className="text-[10px] font-mono font-bold uppercase tracking-widest text-accent hover:text-(--color-text-strong) transition-colors"
                                                                     >
                                                                         Configure
                                                                     </button>
@@ -562,7 +559,7 @@ export default function MyFilesPage() {
                                                     })}
                                                     {folderRows.length === 0 && (
                                                         <tr>
-                                                            <td className="px-3 py-2 text-(--color-text-muted)" colSpan={3}>
+                                                            <td className="py-8 text-center text-(--color-text-tertiary) text-sm font-medium italic" colSpan={3}>
                                                                 No local subfolders indexed yet.
                                                             </td>
                                                         </tr>
@@ -571,49 +568,54 @@ export default function MyFilesPage() {
                                             </table>
                                         </div>
                                     </div>
-                                    )}
+                                )}
 
-                                    {localDbAvailable && editingFolder !== null && (
-                                        <div className="mt-4 rounded border border-(--color-border) bg-(--color-bg) p-3">
-                                            <p className="text-(--color-text) text-sm font-medium">
-                                                Configure access for subfolder <span className="font-mono">{toFolderLabel(editingFolder)}</span>
-                                            </p>
-                                            <div className="mt-3 flex flex-wrap gap-3">
-                                                <label className="text-sm text-(--color-text-muted)">
-                                                    Baseline access
-                                                    <select
-                                                        value={ruleVisibility}
-                                                        onChange={(e) => setRuleVisibility(e.target.value)}
-                                                        className="ml-2 rounded bg-(--color-bg-button) px-2 py-1 text-(--color-text)"
-                                                    >
-                                                        <option value="private">Private (nobody)</option>
-                                                        <option value="public">Public (any live user)</option>
-                                                        <option value="group">Group based</option>
-                                                    </select>
+                                {localDbAvailable && editingFolder !== null && (
+                                    <div className="mt-6 border border-(--color-border) bg-(--color-bg-subtle) p-6 rounded-sm">
+                                        <h4 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) mb-4">
+                                            Configure Policy: <span className="text-accent normal-case font-mono ml-2">{toFolderLabel(editingFolder)}</span>
+                                        </h4>
+                                        <div className="flex flex-col gap-6">
+                                            <div>
+                                                <label className="block text-sm text-(--color-text-muted) mb-2 font-light">
+                                                    Baseline Visibility
                                                 </label>
+                                                <select
+                                                    value={ruleVisibility}
+                                                    onChange={(e) => setRuleVisibility(e.target.value)}
+                                                    className="w-full max-w-sm px-4 py-3 border border-(--color-border-strong) bg-(--color-bg) text-(--color-text-strong) rounded-sm focus:ring-1 focus:ring-accent outline-none text-sm"
+                                                >
+                                                    <option value="private">Private (Only Me)</option>
+                                                    <option value="public">Start Seeding (Public)</option>
+                                                    <option value="group">Group Restricted</option>
+                                                </select>
                                             </div>
 
                                             {ruleVisibility === 'group' && (
-                                                <div className="mt-3 flex flex-col gap-2">
-                                                    <label className="text-sm text-(--color-text-muted)">
+                                                <div className="pl-4 border-l-2 border-(--color-border)">
+                                                    <label className="flex items-center gap-3 text-sm text-(--color-text-strong) mb-4 cursor-pointer">
+                                                        <div className={`w-5 h-5 flex items-center justify-center border ${ruleAllGroups ? 'bg-accent border-accent' : 'border-(--color-border-strong)'} rounded-sm transition-colors`}>
+                                                            {ruleAllGroups && <span className="material-symbols-rounded text-white text-[16px]">check</span>}
+                                                        </div>
                                                         <input
                                                             type="checkbox"
                                                             checked={ruleAllGroups}
                                                             onChange={(e) => setRuleAllGroups(e.target.checked)}
-                                                            className="mr-2"
+                                                            className="sr-only"
                                                         />
-                                                        Allow all groups
+                                                        <span>Allow all joined groups</span>
                                                     </label>
+
                                                     {!ruleAllGroups && (
-                                                        <div className="flex flex-col gap-2">
-                                                            <div className="flex items-center gap-2">
+                                                        <div className="flex flex-col gap-4">
+                                                            <div className="flex flex-wrap gap-2">
                                                                 <select
                                                                     value={groupToAdd}
                                                                     onChange={(e) => setGroupToAdd(e.target.value)}
                                                                     disabled={groupOptions.length === 0}
-                                                                    className="rounded bg-(--color-bg-button) px-2 py-1 text-(--color-text)"
+                                                                    className="flex-1 min-w-[200px] px-4 py-2 border border-(--color-border-strong) bg-(--color-bg) text-(--color-text-strong) rounded-sm text-sm"
                                                                 >
-                                                                    <option value="">Select group</option>
+                                                                    <option value="">Select a group...</option>
                                                                     {groupOptions
                                                                         .filter((group) => !ruleGroupIds.includes(group.id))
                                                                         .map((group) => (
@@ -625,37 +627,37 @@ export default function MyFilesPage() {
                                                                 <button
                                                                     onClick={handleAddGroupToRule}
                                                                     disabled={!groupToAdd}
-                                                                    className="rounded bg-(--color-bg-button-primary) px-3 py-1 text-sm font-medium text-(--color-text-on-primary)"
+                                                                    className="px-6 py-2 bg-accent text-white text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-accent/80 transition-all disabled:opacity-50"
                                                                 >
-                                                                    Add Group
+                                                                    Add
                                                                 </button>
                                                             </div>
                                                             {groupOptions.length === 0 && (
-                                                                <span className="text-xs text-(--color-text-muted)">
-                                                                    You are not currently in any groups.
-                                                                </span>
+                                                                <p className="text-xs text-red-400 font-mono">
+                                                                    No groups available. Join a group first.
+                                                                </p>
                                                             )}
-                                                            <div className="flex flex-wrap gap-2">
+                                                            <div className="flex flex-wrap gap-2 mt-2">
                                                                 {ruleGroupIds.map((groupId) => {
                                                                     const group = groupOptions.find((item) => item.id === groupId);
                                                                     return (
                                                                         <div
                                                                             key={groupId}
-                                                                            className="flex items-center gap-2 rounded bg-(--color-bg-button) px-2 py-1 text-sm text-(--color-text)"
+                                                                            className="flex items-center gap-2 px-3 py-1 bg-(--color-bg) border border-(--color-border) rounded-sm text-xs text-(--color-text-strong)"
                                                                         >
                                                                             <span>{group?.name || groupId}</span>
                                                                             <button
                                                                                 onClick={() => handleRemoveGroupFromRule(groupId)}
-                                                                                className="text-(--color-text-muted)"
+                                                                                className="text-(--color-text-muted) hover:text-red-400 ml-2 font-bold"
                                                                             >
-                                                                                Remove
+                                                                                ×
                                                                             </button>
                                                                         </div>
                                                                     );
                                                                 })}
                                                                 {ruleGroupIds.length === 0 && (
-                                                                    <span className="text-sm text-(--color-text-muted)">
-                                                                        No groups selected.
+                                                                    <span className="text-xs text-(--color-text-tertiary) italic">
+                                                                        No specific groups whitelisted.
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -664,93 +666,96 @@ export default function MyFilesPage() {
                                                 </div>
                                             )}
 
-                                            <div className="mt-3 flex gap-3">
+                                            <div className="flex flex-wrap gap-4 pt-4 border-t border-(--color-border)">
                                                 <button
                                                     onClick={saveRule}
-                                                    className="rounded bg-(--color-bg-button-primary) px-3 py-2 text-sm font-medium text-(--color-text-on-primary)"
+                                                    className="px-8 py-3 bg-(--color-bg-inverted) text-(--color-text-inverted) text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-inverted-hover) transition-all"
                                                 >
-                                                    Save Rule
+                                                    Save Changes
                                                 </button>
                                                 <button
                                                     onClick={deleteRule}
-                                                    className="rounded bg-(--color-bg-button) px-3 py-2 text-sm font-medium text-(--color-text)"
+                                                    className="px-8 py-3 border border-red-500/30 text-red-500 hover:bg-red-500/10 text-[11px] font-bold uppercase tracking-widest rounded-sm transition-all"
                                                 >
-                                                    Remove Rule
+                                                    Revoke Rule
                                                 </button>
                                                 <button
                                                     onClick={() => setEditingFolder(null)}
-                                                    className="rounded bg-(--color-bg-button) px-3 py-2 text-sm font-medium text-(--color-text)"
+                                                    className="px-6 py-3 text-(--color-text-muted) hover:text-(--color-text-strong) text-[11px] font-bold uppercase tracking-widest rounded-sm transition-all ml-auto"
                                                 >
-                                                    Close
+                                                    Cancel
                                                 </button>
                                             </div>
                                         </div>
-                                    )}
-                                </div>
+                                    </div>
+                                )}
                             </div>
                         )}
-
-                        <div className="px-4 py-3">
-                            <label className="flex flex-col min-w-40 h-12 w-full">
-                                <div className="flex w-full flex-1 items-stretch rounded-lg h-full">
-                                    <div className="text-(--color-text-muted) flex border-none bg-(--color-bg-button) items-center justify-center pl-4 rounded-l-lg border-r-0">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
-                                            <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z" />
-                                        </svg>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        placeholder="Search files by name, tag, or group"
-                                        className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-(--color-text) focus:outline-0 focus:ring-0 border-none bg-(--color-bg-button) focus:border-none h-full placeholder:text-(--color-text-muted) px-4 rounded-l-none border-l-0 pl-2 text-base font-normal leading-normal"
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                    />
-                                </div>
-                            </label>
+                        
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8">
+                            <div className="flex-1 relative">
+                                <span className="absolute left-6 top-1/2 -translate-y-1/2 text-(--color-text-muted)">
+                                    <span className="material-symbols-rounded text-[20px]">search</span>
+                                </span>
+                                <input
+                                    type="text"
+                                    placeholder="Search files by name, tag, or group..."
+                                    className="w-full pl-16 pr-6 py-4 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:ring-1 focus:ring-accent focus:border-accent outline-none text-sm font-mono transition-all placeholder:text-(--color-text-tertiary)"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <button
+                                onClick={() => setSortBy(sortBy === 'Date' ? 'Name' : 'Date')}
+                                className="shrink-0 px-6 py-3 border border-(--color-border-strong) text-(--color-text-strong) text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) transition-all flex items-center gap-2 w-full sm:w-auto"
+                            >
+                                <span className="material-symbols-rounded text-[16px]">sort</span>
+                                <span>Sort by: {sortBy}</span>
+                            </button>
                         </div>
 
-                        <div className="flex gap-3 p-3 flex-wrap pr-4">
+                        <div className="flex flex-wrap gap-4 mb-8">
                             <input
                                 type="text"
                                 value={tagFilter}
                                 onChange={(e) => setTagFilter(e.target.value)}
-                                placeholder="Tags (comma separated)"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Tags..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors placeholder:text-(--color-text-tertiary)"
                             />
                             <input
                                 type="text"
                                 value={groupFilter}
                                 onChange={(e) => setGroupFilter(e.target.value)}
-                                placeholder="Group name"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Group..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors placeholder:text-(--color-text-tertiary)"
                             />
                             <input
                                 type="text"
                                 value={courseFilter}
                                 onChange={(e) => setCourseFilter(e.target.value)}
-                                placeholder="Course ID"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Course ID..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors placeholder:text-(--color-text-tertiary)"
                             />
                             <input
                                 type="text"
                                 value={projectFilter}
                                 onChange={(e) => setProjectFilter(e.target.value)}
-                                placeholder="Project ID"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Project ID..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors placeholder:text-(--color-text-tertiary)"
                             />
                             <input
                                 type="text"
                                 value={typeFilter}
                                 onChange={(e) => setTypeFilter(e.target.value)}
-                                placeholder="MIME type"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="MIME type..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors placeholder:text-(--color-text-tertiary)"
                             />
                             <select
                                 value={visibilityFilter}
                                 onChange={(e) => setVisibilityFilter(e.target.value)}
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors"
                             >
-                                <option value="">Visibility</option>
+                                <option value="">Visibility: All</option>
                                 <option value="private">Private</option>
                                 <option value="group">Group</option>
                                 <option value="public">Public</option>
@@ -758,31 +763,42 @@ export default function MyFilesPage() {
                         </div>
 
                         {loading && (
-                            <div className="px-4 text-(--color-text-muted) text-sm">Loading files...</div>
+                            <div className="flex justify-center my-12">
+                                <span className="relative flex h-3 w-3">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
+                                </span>
+                                <span className="ml-3 text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted)">
+                                    Indexing Network...
+                                </span>
+                            </div>
                         )}
                         {error && (
-                            <div className="px-4 text-red-500 text-sm">{error}</div>
+                            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-6 mb-8 text-sm font-mono rounded-sm">
+                                ERROR: {error}
+                            </div>
                         )}
                         {tagEditorFile && (
-                            <div className="mx-4 mb-3 rounded-lg border border-(--color-border) bg-(--color-bg-button) p-3">
-                                <p className="text-(--color-text) text-sm font-semibold">
-                                    Edit tags for <span className="font-medium">{tagEditorFile.filename}</span>
-                                </p>
-                                <div className="mt-2 flex flex-wrap gap-2">
+                            <div className="mb-8 border border-(--color-border) bg-(--color-bg) p-6 rounded-sm shadow-sm">
+                                <h4 className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) mb-4">
+                                    Edit Metadata: <span className="text-accent normal-case font-mono ml-2">{tagEditorFile.filename}</span>
+                                </h4>
+                                <div className="flex flex-wrap gap-2 mb-4">
                                     {tagDraft.map((tag) => (
                                         <button
                                             key={tag}
                                             onClick={() => removeDraftTag(tag)}
-                                            className="rounded bg-(--color-bg) px-2 py-1 text-xs text-(--color-text)"
+                                            className="px-3 py-1 bg-(--color-bg-muted) border border-(--color-border) text-(--color-text-muted) text-xs font-mono rounded-full hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 transition-all flex items-center gap-2 group"
                                         >
-                                            {tag} ×
+                                            {tag}
+                                            <span className="hidden group-hover:inline">×</span>
                                         </button>
                                     ))}
                                     {tagDraft.length === 0 && (
-                                        <span className="text-xs text-(--color-text-muted)">No tags yet.</span>
+                                        <span className="text-sm text-(--color-text-tertiary) italic">No tags assigned.</span>
                                     )}
                                 </div>
-                                <div className="mt-2 flex items-center gap-2">
+                                <div className="flex items-center gap-3">
                                     <input
                                         type="text"
                                         value={tagInput}
@@ -793,24 +809,25 @@ export default function MyFilesPage() {
                                                 addDraftTag();
                                             }
                                         }}
-                                        placeholder="Add tag"
-                                        className="rounded bg-(--color-bg) px-2 py-1 text-sm text-(--color-text)"
+                                        placeholder="Enter new tag..."
+                                        className="flex-1 max-w-sm px-4 py-2 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:border-accent outline-none text-sm font-mono"
                                     />
                                     <button
                                         onClick={addDraftTag}
-                                        className="rounded bg-(--color-bg-button-primary) px-3 py-1 text-sm font-medium text-(--color-text-on-primary)"
+                                        className="px-6 py-2 border border-(--color-border) text-(--color-text-muted) text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) hover:text-(--color-text-strong) transition-all"
                                     >
                                         Add
                                     </button>
+                                    <div className="flex-1"></div>
                                     <button
                                         onClick={saveTags}
-                                        className="rounded bg-(--color-bg-button-primary) px-3 py-1 text-sm font-medium text-(--color-text-on-primary)"
+                                        className="px-6 py-2 bg-accent text-white text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-accent/80 transition-all"
                                     >
-                                        Save Tags
+                                        Save Changes
                                     </button>
                                     <button
                                         onClick={() => setTagEditorFile(null)}
-                                        className="rounded bg-(--color-bg) px-3 py-1 text-sm text-(--color-text)"
+                                        className="px-6 py-2 text-(--color-text-muted) text-[11px] font-bold uppercase tracking-widest hover:text-(--color-text-strong) transition-all"
                                     >
                                         Cancel
                                     </button>
@@ -818,105 +835,92 @@ export default function MyFilesPage() {
                             </div>
                         )}
 
-                        <div className="px-4 py-3 @container">
-                            <div className="flex overflow-x-auto rounded-lg border border-(--color-border) bg-(--color-bg)">
-                                <table className="flex-1">
-                                    <thead>
-                                        <tr className="bg-(--color-bg)">
-                            <th className="table-myfiles-column-120 px-4 py-3 text-left text-(--color-text) w-[300px] text-sm font-medium leading-normal">
-                                Name
-                            </th>
-                            <th className="table-myfiles-column-240 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                Type
-                            </th>
-                            <th className="table-myfiles-column-300 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                Shared By
-                            </th>
-                            <th className="table-myfiles-column-360 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                Tags
-                            </th>
-                            <th className="table-myfiles-column-480 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                Group
-                            </th>
-                            <th className="table-myfiles-column-600 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                Size
-                            </th>
-                            <th className="table-myfiles-column-660 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                Course
-                            </th>
-                            <th className="table-myfiles-column-720 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                Project
-                            </th>
-                            <th className="table-myfiles-column-780 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                Last Modified
-                            </th>
-                            <th className="table-myfiles-column-840 px-4 py-3 text-left w-60 text-(--color-text-muted) text-sm font-medium leading-normal">
-                                Actions
-                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {sortedFiles.map((file) => (
-                                            <tr key={file.id} className="border-t border-t-[#cfdbe7]">
-                                                <td className="table-myfiles-column-120 h-[72px] px-4 py-2 w-[300px] text-(--color-text) text-sm font-normal leading-normal">
-                                                    {file.filename}
-                                                </td>
-                                                <td className="table-myfiles-column-240 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.mime_type}
-                                                </td>
-                                                <td className="table-myfiles-column-300 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.owner_name || file.owner_email || '—'}
-                                                </td>
-                                                <td className="table-myfiles-column-360 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {(file.tags || []).join(', ') || '—'}
-                                                </td>
-                                                <td className="table-myfiles-column-480 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.group_name || '—'}
-                                                </td>
-                                                <td className="table-myfiles-column-600 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {formatBytes(file.size_bytes)}
-                                                </td>
-                                                <td className="table-myfiles-column-660 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.course_id || '—'}
-                                                </td>
-                                                <td className="table-myfiles-column-720 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.project_id || '—'}
-                                                </td>
-                                                <td className="table-myfiles-column-780 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {formatDate(file.updated_at)}
-                                                </td>
-                                                <td className="table-myfiles-column-840 h-[72px] px-4 py-2 w-60 text-(--color-text-muted) text-sm font-bold leading-normal tracking-[0.015em]">
+                        <div className="overflow-x-auto min-h-[400px] border border-(--color-border) rounded-md">
+                            <table className="w-full text-left border-collapse">
+                                <thead className="bg-(--color-bg-muted)">
+                                    <tr className="border-b border-(--color-border-strong)">
+                                        <th className="py-4 pl-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) w-[25%]">Name</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) w-[10%]">Type</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) w-[15%]">Owner</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) w-[15%]">Context</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) w-[10%]">Size</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) w-[10%]">Modified</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-strong) text-right w-[15%]">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {sortedFiles.map((file) => (
+                                        <tr key={file.id} className="border-b border-(--color-border) hover:bg-(--color-bg-subtle) transition-colors group">
+                                            <td className="py-4 pl-4 pr-4">
+                                                <div className="text-sm font-bold text-(--color-text-strong) mb-1 truncate max-w-[250px]">{file.filename}</div>
+                                                <div className="flex gap-2">
+                                                    {(file.tags || []).map(tag => (
+                                                        <span key={tag} className="text-[10px] px-1.5 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-strong) border border-(--color-border-strong)">#{tag}</span>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs font-mono text-(--color-text-strong) truncate max-w-[100px]">
+                                                {file.mime_type}
+                                            </td>
+                                            <td className="py-4 pr-4 text-sm text-(--color-text-strong) font-medium truncate max-w-[150px]">
+                                                {file.owner_name || file.owner_email || <span className="text-(--color-text-muted) italic">Anonymous</span>}
+                                            </td>
+                                            <td className="py-4 pr-4">
+                                                <div className="flex flex-col gap-1 text-xs text-(--color-text-muted)">
+                                                    {file.group_name && <span className="flex items-center gap-1 font-medium text-(--color-text-strong)"><span className="w-1.5 h-1.5 bg-accent rounded-full"></span> {file.group_name}</span>}
+                                                    {file.course_id && <span className="font-mono text-[10px] text-(--color-text-strong)">Course: {file.course_id}</span>}
+                                                    {file.project_id && <span className="font-mono text-[10px] text-(--color-text-strong)">Proj: {file.project_id}</span>}
+                                                    {!file.group_name && !file.course_id && !file.project_id && <span className="text-(--color-text-tertiary)">—</span>}
+                                                </div>
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs font-mono text-(--color-text-strong)">
+                                                {formatBytes(file.size_bytes)}
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs text-(--color-text-strong)">
+                                                {formatDate(file.updated_at)}
+                                            </td>
+                                            <td className="py-4 pr-4 text-right">
+                                                <div className="flex justify-end gap-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => handleDownload(file)}
-                                                        className="hover:underline cursor-pointer"
+                                                        className="text-[20px] text-(--color-text-muted) hover:text-accent transition-colors material-symbols-rounded"
+                                                        title="Download"
                                                     >
-                                                        Download
+                                                        download
                                                     </button>
-                                                    {' | '}
                                                     <button
                                                         onClick={() => openTagEditor(file)}
-                                                        className="hover:underline cursor-pointer"
+                                                        className="text-[20px] text-(--color-text-muted) hover:text-accent transition-colors material-symbols-rounded"
+                                                        title="Edit Tags"
                                                     >
-                                                        Tags
+                                                        edit
                                                     </button>
-                                                    {' | '}
                                                     <button
                                                         onClick={() => handleDelete(file.id)}
                                                         disabled={file.isLocal}
-                                                        className="hover:underline cursor-pointer"
+                                                        className={`text-[20px] transition-colors material-symbols-rounded ${file.isLocal ? 'text-(--color-border) cursor-not-allowed' : 'text-(--color-text-muted) hover:text-red-500'}`}
+                                                        title={file.isLocal ? 'Local File (Cannot Delete)' : 'Delete'}
                                                     >
-                                                        {file.isLocal ? 'Local' : 'Delete'}
+                                                        delete
                                                     </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {sortedFiles.length === 0 && !loading && (
+                                        <tr>
+                                            <td colSpan={7} className="py-12 text-center">
+                                                <p className="text-xl font-normal text-(--color-text-muted) mb-2">No files found.</p>
+                                                <p className="text-sm text-(--color-text-tertiary)">Try adjusting your filters or search query.</p>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </>
     );
 }

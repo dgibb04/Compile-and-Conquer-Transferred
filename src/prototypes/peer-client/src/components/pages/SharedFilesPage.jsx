@@ -298,217 +298,208 @@ export default function SharedFilesPage() {
     }, [filteredFiles]);
 
     return (
-        <div
-            className="relative flex h-auto min-h-[calc(100vh-65px)] w-full flex-col bg-(--color-bg) group/design-root overflow-x-hidden"
-            style={{ fontFamily: 'Inter, "Noto Sans", sans-serif' }}
-        >
-            <div className="layout-container flex h-full grow flex-col">
-                <div className="px-40 flex flex-1 justify-center py-5">
-                    <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
-                        <div className="flex flex-wrap justify-between gap-3 p-4">
-                            <div className="flex min-w-72 flex-col gap-3">
-                                <p className="text-(--color-text) tracking-light text-[32px] font-bold leading-tight">Shared Files</p>
-                                <p className="text-(--color-text-muted) text-sm font-normal leading-normal">Files shared with you from groups and collaborators</p>
+        <>
+            <div className="flex-1 flex flex-col">
+                <div className="flex flex-1 justify-center py-12 px-6 lg:px-12">
+                    <div className="flex flex-col max-w-6xl w-full flex-1">
+                        <div className="flex flex-wrap items-end justify-between gap-8 mb-12 border-b border-(--color-border) pb-8">
+                            <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-(--color-text-strong) leading-[0.9]">
+                                Shared Files
+                            </h1>
+                            <div className="text-right">
+                                <p className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted)">
+                                    Files shared with you from groups and collaborators
+                                </p>
                             </div>
                         </div>
+
                         {sourceMode !== 'remote' && (
-                            <div className="px-4 pb-2 text-(--color-text-muted) text-sm">
+                            <div className="mb-6 px-6 py-4 border border-accent bg-accent/5 text-accent text-sm font-mono uppercase tracking-widest">
+                                <span className="mr-2">●</span>
                                 Backend unavailable. Showing local Electron file index.
                             </div>
                         )}
-                        <div className="px-4 pb-2">
-                            <label className="inline-flex items-center gap-2 text-sm text-(--color-text-muted)">
+                        
+                        <div className="mb-8">
+                            <label className="flex items-center gap-3 bg-(--color-bg-subtle) p-4 border border-(--color-border) rounded-sm cursor-pointer hover:border-accent transition-colors group">
+                                <div className={`w-5 h-5 flex items-center justify-center border ${enablePublicPeerDiscovery ? 'bg-accent border-accent' : 'border-(--color-border-strong)'} rounded-sm transition-colors`}>
+                                    {enablePublicPeerDiscovery && <span className="material-symbols-rounded text-white text-[16px]">check</span>}
+                                </div>
                                 <input
                                     type="checkbox"
                                     checked={enablePublicPeerDiscovery}
-                                    onChange={(e) =>
-                                        setEnablePublicPeerDiscovery(e.target.checked)
-                                    }
+                                    onChange={(e) => setEnablePublicPeerDiscovery(e.target.checked)}
+                                    className="sr-only"
                                 />
-                                Check live peers for public files (off by default to reduce load)
+                                <span className="text-sm text-(--color-text-muted) group-hover:text-(--color-text-strong) transition-colors">
+                                    Check live peers for public files <span className="opacity-50 text-xs ml-2">(High network usage)</span>
+                                </span>
                             </label>
                         </div>
 
-                        <div className="px-4 py-3">
-                            <label className="flex flex-col min-w-40 h-12 w-full">
-                                <div className="flex w-full flex-1 items-stretch rounded-lg h-full">
-                                    <div className="text-(--color-text-muted) flex border-none bg-(--color-bg-button) items-center justify-center pl-4 rounded-l-lg border-r-0">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
-                                            <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z" />
-                                        </svg>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        placeholder="Search shared files"
-                                        className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-(--color-text) focus:outline-0 focus:ring-0 border-none bg-(--color-bg-button) focus:border-none h-full placeholder:text-(--color-text-muted) px-4 rounded-l-none border-l-0 pl-2 text-base font-normal leading-normal"
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                    />
-                                </div>
-                            </label>
+                        <div className="mb-8">
+                            <div className="relative">
+                                <span className="absolute left-6 top-1/2 -translate-y-1/2 text-(--color-text-muted)">
+                                    <span className="material-symbols-rounded text-[20px]">search</span>
+                                </span>
+                                <input
+                                    type="text"
+                                    placeholder="Search shared files by name, tags, or owner..."
+                                    className="w-full pl-16 pr-6 py-4 border border-(--color-border-strong) bg-transparent text-(--color-text-strong) rounded-sm focus:ring-1 focus:ring-accent focus:border-accent outline-none text-sm font-mono transition-all placeholder:text-(--color-text-tertiary)"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
                         </div>
 
-                        <div className="flex gap-3 p-3 flex-wrap pr-4">
+                        <div className="flex flex-wrap gap-4 mb-8">
                             <input
                                 type="text"
                                 value={tagFilter}
                                 onChange={(e) => setTagFilter(e.target.value)}
-                                placeholder="Tags (comma separated)"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Tags..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border) bg-transparent text-(--color-text-muted) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors"
                             />
                             <input
                                 type="text"
                                 value={groupFilter}
                                 onChange={(e) => setGroupFilter(e.target.value)}
-                                placeholder="Group name"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Group..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border) bg-transparent text-(--color-text-muted) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors"
                             />
                             <input
                                 type="text"
                                 value={ownerFilter}
                                 onChange={(e) => setOwnerFilter(e.target.value)}
-                                placeholder="Shared by"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Shared by..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border) bg-transparent text-(--color-text-muted) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors"
                             />
                             <input
                                 type="text"
                                 value={courseFilter}
                                 onChange={(e) => setCourseFilter(e.target.value)}
-                                placeholder="Course ID"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Course ID..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border) bg-transparent text-(--color-text-muted) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors"
                             />
                             <input
                                 type="text"
                                 value={projectFilter}
                                 onChange={(e) => setProjectFilter(e.target.value)}
-                                placeholder="Project ID"
-                                className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-(--color-bg-button) px-3 text-(--color-text) text-sm"
+                                placeholder="Project ID..."
+                                className="flex-1 min-w-[140px] px-4 py-3 border border-(--color-border) bg-transparent text-(--color-text-muted) rounded-sm focus:border-accent outline-none text-sm font-mono transition-colors"
                             />
                         </div>
 
                         {loading && (
-                            <div className="px-4 text-(--color-text-muted) text-sm">Loading shared files...</div>
+                            <div className="flex justify-center my-12">
+                                <span className="relative flex h-3 w-3">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
+                                </span>
+                                <span className="ml-3 text-[11px] font-bold uppercase tracking-widest text-(--color-text-muted)">
+                                    Loading shared files...
+                                </span>
+                            </div>
                         )}
                         {error && (
-                            <div className="px-4 text-red-500 text-sm">{error}</div>
+                            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-6 mb-8 text-sm font-mono rounded-sm">
+                                ERROR: {error}
+                            </div>
                         )}
 
-                        <div className="px-4 py-3 @container">
-                            <div className="flex overflow-x-auto rounded-lg border border-(--color-border) bg-(--color-bg)">
-                                <table className="flex-1">
-                                    <thead>
-                                        <tr className="bg-(--color-bg)">
-                                            <th className="table-shared-column-120 px-4 py-3 text-left text-(--color-text) w-[300px] text-sm font-medium leading-normal">
-                                                Name
-                                            </th>
-                                            <th className="table-shared-column-300 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Type
-                                            </th>
-                                            <th className="table-shared-column-240 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Shared By
-                                            </th>
-                                            <th className="table-shared-column-360 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Group
-                                            </th>
-                                            <th className="table-shared-column-420 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Tags
-                                            </th>
-                                            <th className="table-shared-column-480 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Course
-                                            </th>
-                                            <th className="table-shared-column-660 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                                Project
-                                            </th>
-                                            <th className="table-shared-column-720 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                                Size
-                                            </th>
-                                            <th className="table-shared-column-780 px-4 py-3 text-left text-(--color-text) w-[180px] text-sm font-medium leading-normal">
-                                                Shared On
-                                            </th>
-                                            <th className="table-shared-column-840 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Access
-                                            </th>
-                                            <th className="table-shared-column-900 px-4 py-3 text-left text-(--color-text) w-[220px] text-sm font-medium leading-normal">
-                                                Peer Status
-                                            </th>
-                                            <th className="table-shared-column-840 px-4 py-3 text-left w-60 text-(--color-text-muted) text-sm font-medium leading-normal">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {sortedFiles.map((file) => (
-                                            <tr key={file.id} className="border-t border-t-[#cfdbe7]">
-                                                <td className="table-shared-column-120 h-[72px] px-4 py-2 w-[300px] text-(--color-text) text-sm font-normal leading-normal">
-                                                    {file.filename}
-                                                </td>
-                                                <td className="table-shared-column-300 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.mime_type || '—'}
-                                                </td>
-                                                <td className="table-shared-column-240 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.owner_name || file.owner_email || '—'}
-                                                </td>
-                                                <td className="table-shared-column-360 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.group_name || '—'}
-                                                </td>
-                                                <td className="table-shared-column-420 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {(file.tags || []).join(', ') || '—'}
-                                                </td>
-                                                <td className="table-shared-column-480 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.course_id || '—'}
-                                                </td>
-                                                <td className="table-shared-column-660 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.project_id || '—'}
-                                                </td>
-                                                <td className="table-shared-column-720 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {formatBytes(file.size_bytes)}
-                                                </td>
-                                                <td className="table-shared-column-780 h-[72px] px-4 py-2 w-[180px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {formatDate(file.updated_at)}
-                                                </td>
-                                                <td className="table-shared-column-840 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.accessLabel || '—'}
-                                                </td>
-                                                <td className="table-shared-column-900 h-[72px] px-4 py-2 w-[220px] text-(--color-text-muted) text-sm font-normal leading-normal">
-                                                    {file.peerStatus || '—'}
-                                                </td>
-                                                <td className="table-shared-column-840 h-[72px] px-4 py-2 w-60 text-(--color-text-muted) text-sm font-bold leading-normal tracking-[0.015em]">
+                        <div className="overflow-x-auto min-h-[400px]">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-(--color-border-strong)">
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[20%]">Name</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[15%]">Owner</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[15%]">Context</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[10%]">Size</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[10%]">Shared</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[10%]">Access</th>
+                                        <th className="py-4 pr-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) w-[10%]">Peers</th>
+                                        <th className="py-4 text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary) text-right w-[10%]">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {sortedFiles.map((file) => (
+                                        <tr key={file.id} className="border-b border-(--color-border) hover:bg-(--color-bg-subtle) transition-colors group">
+                                            <td className="py-4 pr-4">
+                                                <div className="text-sm font-medium text-(--color-text-strong) mb-1 truncate max-w-[250px]">{file.filename}</div>
+                                                <div className="flex gap-2">
+                                                    {(file.tags || []).map(tag => (
+                                                        <span key={tag} className="text-[10px] px-1.5 py-0.5 bg-(--color-bg-muted) rounded-sm text-(--color-text-muted) border border-(--color-border)">#{tag}</span>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                            <td className="py-4 pr-4 text-sm text-(--color-text-muted) font-light truncate max-w-[150px]">
+                                                {file.owner_name || file.owner_email || <span className="text-(--color-text-tertiary) italic">Anonymous</span>}
+                                            </td>
+                                            <td className="py-4 pr-4">
+                                                <div className="flex flex-col gap-1 text-xs text-(--color-text-muted)">
+                                                    {file.group_name && <span className="flex items-center gap-1"><span className="w-1 h-1 bg-accent rounded-full"></span> {file.group_name}</span>}
+                                                    {file.course_id && <span className="font-mono text-[10px] opacity-70">Course: {file.course_id}</span>}
+                                                    {file.project_id && <span className="font-mono text-[10px] opacity-70">Proj: {file.project_id}</span>}
+                                                    {!file.group_name && !file.course_id && !file.project_id && <span className="text-(--color-text-tertiary)">—</span>}
+                                                </div>
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs font-mono text-(--color-text-muted)">
+                                                {formatBytes(file.size_bytes)}
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs text-(--color-text-muted)">
+                                                {formatDate(file.updated_at)}
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs font-mono text-(--color-text-muted)">
+                                                {file.accessLabel || '—'}
+                                            </td>
+                                            <td className="py-4 pr-4 text-xs font-mono">
+                                                <span className={`${(file.peerCount || 0) > 0 ? 'text-green-400' : 'text-(--color-text-tertiary)'}`}>
+                                                    ● {file.peerStatus || '—'}
+                                                </span>
+                                            </td>
+                                            <td className="py-4 text-right">
+                                                <div className="flex justify-end gap-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => handleDownload(file)}
-                                                        className="hover:underline cursor-pointer"
+                                                        className="text-[18px] text-(--color-text-muted) hover:text-accent transition-colors material-symbols-rounded"
+                                                        title="Smart Download (Auto)"
                                                     >
-                                                        Download Auto
+                                                        cloud_download
                                                     </button>
-                                                    {' | '}
                                                     <button
                                                         onClick={() => handleServerDownload(file)}
                                                         disabled={!!file.peer_only}
-                                                        className="hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className={`text-[18px] transition-colors material-symbols-rounded ${file.peer_only ? 'text-(--color-border) cursor-not-allowed' : 'text-(--color-text-muted) hover:text-accent'}`}
+                                                        title="Force Server Download"
                                                     >
-                                                        Server
+                                                        dns
                                                     </button>
-                                                    {' | '}
                                                     <button
                                                         onClick={() => handlePeerDownload(file)}
-                                                        disabled={
-                                                            file.peer_only
-                                                                ? !file.peer_id
-                                                                : !!file.isLocal
-                                                        }
-                                                        className="hover:underline cursor-pointer disabled:opacity-50"
+                                                        disabled={file.peer_only ? !file.peer_id : !!file.isLocal}
+                                                        className={`text-[18px] transition-colors material-symbols-rounded ${file.peer_only && !file.peer_id ? 'text-(--color-border) cursor-not-allowed' : 'text-(--color-text-muted) hover:text-accent'}`}
+                                                        title="Force Peer Download"
                                                     >
-                                                        Peer
+                                                        hub
                                                     </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {sortedFiles.length === 0 && !loading && (
+                                        <tr>
+                                            <td colSpan={8} className="py-12 text-center">
+                                                <p className="text-xl font-light text-(--color-text-muted) mb-2">No shared files found.</p>
+                                                <p className="text-sm text-(--color-text-tertiary)">Check your group memberships or search public indices.</p>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </>
     );
 }
