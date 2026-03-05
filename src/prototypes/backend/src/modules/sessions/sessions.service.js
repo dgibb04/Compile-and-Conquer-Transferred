@@ -55,33 +55,16 @@ import { pool } from '../../database/index.js';
  */
 export async function upsertSession(roomId, userId, peerId = null) {
   try {
-    // First, try to find existing session
-    const checkQuery = `
-      SELECT id FROM active_sessions
-      WHERE room_id = $1 AND user_id = $2
+    // Atomic upsert: INSERT with ON CONFLICT prevents race conditions
+    const query = `
+      INSERT INTO active_sessions (room_id, user_id, peer_id, started_at, last_activity)
+      VALUES ($1, $2, $3, NOW(), NOW())
+      ON CONFLICT (room_id, user_id)
+      DO UPDATE SET last_activity = NOW(), peer_id = EXCLUDED.peer_id
+      RETURNING id
     `;
-    const checkResult = await pool.query(checkQuery, [roomId, userId]);
-
-    if (checkResult.rows.length > 0) {
-      // Update existing session
-      const updateQuery = `
-        UPDATE active_sessions
-        SET last_activity = NOW(), peer_id = $3
-        WHERE room_id = $1 AND user_id = $2
-        RETURNING id
-      `;
-      const result = await pool.query(updateQuery, [roomId, userId, peerId]);
-      return result.rows[0].id;
-    } else {
-      // Create new session
-      const insertQuery = `
-        INSERT INTO active_sessions (room_id, user_id, peer_id, started_at, last_activity)
-        VALUES ($1, $2, $3, NOW(), NOW())
-        RETURNING id
-      `;
-      const result = await pool.query(insertQuery, [roomId, userId, peerId]);
-      return result.rows[0].id;
-    }
+    const result = await pool.query(query, [roomId, userId, peerId]);
+    return result.rows[0].id;
   } catch (error) {
     console.error('upsertSession error:', error);
     throw error;
@@ -279,11 +262,11 @@ export async function cleanupStaleSessions(minutesThreshold = 60) {
   try {
     const query = `
       DELETE FROM active_sessions
-      WHERE last_activity < NOW() - INTERVAL '${minutesThreshold} minutes'
+      WHERE last_activity < NOW() - ($1 * INTERVAL '1 minute')
       RETURNING id
     `;
 
-    const result = await pool.query(query);
+    const result = await pool.query(query, [minutesThreshold]);
     return result.rows.length;
   } catch (error) {
     console.error('cleanupStaleSessions error:', error);

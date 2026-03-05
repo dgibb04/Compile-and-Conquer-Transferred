@@ -45,6 +45,16 @@ import crypto from 'crypto';
  */
 export const tempRegistrations = new Map();
 
+// Cleanup expired registration tokens every 5 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, data] of tempRegistrations) {
+    if (data.expiresAt < now) {
+      tempRegistrations.delete(token);
+    }
+  }
+}, 5 * 60 * 1000).unref(); // .unref() prevents timer from keeping process alive
+
 /**
  * Initiate user registration process.
  *
@@ -92,7 +102,7 @@ export async function startRegistrationService(name, email, password) {
 
 
   const registerToken = crypto.randomUUID();
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const code = String(crypto.randomInt(100000, 1000000));
   const passwordHash = await bcrypt.hash(password, 12);
 
   tempRegistrations.set(registerToken, {
@@ -276,13 +286,17 @@ export async function login(req, res) {
         role: user.role
       };
 
+      // Initialize session tracking timestamps
+      req.session.startedAt = Date.now();
+      req.session.lastActivity = Date.now();
+
       await applyAcceptedGroupInvites(req.session.user);
 
       return res.json({ ok: true, user: req.session.user });
     }
 
-    // Generate MFA code
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    // Generate MFA code (using cryptographically secure random)
+    const code = String(crypto.randomInt(100000, 1000000));
     const codeHash = await bcrypt.hash(code, 10);
 
     await pool.query(
@@ -341,6 +355,10 @@ export async function mfaVerify(req, res) {
     );
 
     req.session.user = userRes.rows[0];
+
+    // Initialize session tracking timestamps
+    req.session.startedAt = Date.now();
+    req.session.lastActivity = Date.now();
 
     await applyAcceptedGroupInvites(req.session.user);
 

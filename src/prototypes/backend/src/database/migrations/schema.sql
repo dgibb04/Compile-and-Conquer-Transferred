@@ -188,8 +188,19 @@ CREATE TABLE IF NOT EXISTS active_sessions (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   peer_id UUID REFERENCES peers(id) ON DELETE SET NULL,
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(room_id, user_id)
 );
+
+-- Performance indexes
+CREATE INDEX IF NOT EXISTS idx_active_sessions_room_user ON active_sessions(room_id, user_id);
+CREATE INDEX IF NOT EXISTS idx_active_sessions_user ON active_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_group_members_user ON group_members(user_id);
+
+-- Data integrity: constrain group_members.role to valid values
+ALTER TABLE group_members
+  ADD CONSTRAINT group_members_role_check
+  CHECK (role IN ('owner', 'admin', 'instructor', 'ta', 'student', 'member'));
 
 -- Insert Test User
 INSERT INTO users (full_name, email, password_hash, role, mfa_enabled)
