@@ -1,13 +1,60 @@
 /**
- * Peer Registry Service
- * Manages peer discovery, registration, and file availability tracking
+ * @fileoverview Peer Registry and Discovery Service
+ *
+ * Manages P2P network participant tracking, availability status, and shared file inventory.
+ * Peers are desktop clients or mobile instances that:
+ * - Register with the server when online
+ * - Send heartbeats to maintain "online" status
+ * - Announce files they're sharing (P2P inventory)
+ * - Are automatically marked offline if heartbeat not received in 120 seconds
+ *
+ * Architecture:
+ * - Peers table: Core peer metadata (user_id, peer_id, online_status, last_seen)
+ * - Peer_shared_files table: Files peer is announcing for P2P transfer
+ * - Peer inventory: What each peer is offering to share
+ *
+ * Use Cases:
+ * 1. Peer Discovery: Find peers sharing a specific file
+ * 2. Availability Check: Verify if file is available from peer
+ * 3. Presence Tracking: Know which users are online
+ * 4. File Transfer: Enable P2P downloads directly from peers
+ *
+ * @module peers.service
  */
 
 import { pool } from '../../database/index.js';
 
+/**
+ * Tracks whether peer inventory tables have been initialized.
+ * @type {boolean}
+ * @private
+ */
 let inventoryTablesEnsured = false;
+
+/**
+ * Peer freshness interval. Peers offline > 120 seconds are considered offline.
+ * @type {string}
+ * @private
+ */
 const PEER_FRESHNESS_INTERVAL = "120 seconds";
 
+/**
+ * Ensure peer inventory tables exist (create if not exists).
+ *
+ * Initializes tables for tracking files peers are sharing.
+ * Only runs once per process lifetime.
+ *
+ * Tables Created:
+ * - peer_shared_files: Files announced by peer for P2P sharing
+ *   - peer_id: References peers table
+ *   - share_id: Unique identifier for this share
+ *   - visibility: 'public' or 'group'
+ *   - group_ids: Array of group IDs this file is shared with
+ *
+ * @async
+ * @returns {Promise<void>}
+ * @private
+ */
 async function ensurePeerInventoryTables() {
   if (inventoryTablesEnsured) return;
   await pool.query(`
@@ -34,7 +81,22 @@ async function ensurePeerInventoryTables() {
 }
 
 /**
- * Register a peer
+ * Register or update a peer (desktop/mobile client instance).
+ *
+ * Called when peer connects to network. Creates peer record if new,
+ * or updates existing record to mark as online.
+ *
+ * @async
+ * @param {number} userId - Database user ID
+ * @param {string} peerId - Unique peer identifier (e.g., crypto.randomUUID())
+ *
+ * @returns {Promise<number>} Peer database ID
+ * @throws {Error} Database error
+ *
+ * @example
+ * const peerId = crypto.randomUUID();
+ * const peerDbId = await registerPeer(userId, peerId);
+ * // Now peer is registered and visible to other users
  */
 export async function registerPeer(userId, peerId) {
   try {
@@ -57,7 +119,23 @@ export async function registerPeer(userId, peerId) {
 }
 
 /**
- * Update peer heartbeat (mark as online)
+ * Update peer heartbeat (mark peer as online).
+ *
+ * Called periodically by client (e.g., every 30 seconds) to keep peer
+ * marked as online. If heartbeat not received within 120 seconds,
+ * peer is automatically marked offline.
+ *
+ * @async
+ * @param {string} peerId - Unique peer identifier
+ *
+ * @returns {Promise<boolean>} True if peer found and updated, false if not found
+ * @throws {Error} Database error
+ *
+ * @example
+ * // Client sends heartbeat periodically
+ * setInterval(() => {
+ *   await updatePeerHeartbeat(peerId);
+ * }, 30000);  // Every 30 seconds
  */
 export async function updatePeerHeartbeat(peerId) {
   try {

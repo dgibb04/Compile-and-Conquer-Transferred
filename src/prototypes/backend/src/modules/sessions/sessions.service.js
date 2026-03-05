@@ -1,12 +1,57 @@
 /**
- * Active Sessions Service
- * Manages and tracks active collaboration sessions
+ * @fileoverview Active Sessions and Collaboration Tracking Service
+ *
+ * Manages active collaborative editing sessions, tracks participant presence,
+ * and maintains session activity timestamps.
+ *
+ * Session Lifecycle:
+ * 1. User opens collaborative editor (file or group room)
+ * 2. Session created with room_id, user_id, peer_id
+ * 3. Heartbeat updates last_activity timestamp
+ * 4. Session ends when user closes editor
+ * 5. Inactive sessions (no activity > 30 min) are candidates for cleanup
+ *
+ * Use Cases:
+ * - Track who is editing which file in real-time
+ * - Detect inactive users
+ * - Prevent concurrent editing conflicts
+ * - Analytics: session duration, active hours, etc.
+ *
+ * Data Model:
+ * - room_id: Collaborative room identifier (file_<id> or group_id)
+ * - user_id: User participating in session
+ * - peer_id: Peer instance ID (for tracking device)
+ * - started_at: Session start timestamp
+ * - last_activity: Most recent activity time
+ *
+ * @module sessions.service
  */
 
 import { pool } from '../../database/index.js';
 
 /**
- * Create or update an active session
+ * Create or update an active collaboration session.
+ *
+ * If session already exists for user in room, updates timestamps and peer_id.
+ * Otherwise, creates new session. Uses upsert pattern for idempotency.
+ *
+ * @async
+ * @param {string} roomId - Room identifier (e.g., "file_123" or group UUID)
+ * @param {number} userId - User database ID
+ * @param {string} [peerId=null] - Optional peer instance ID (device/client)
+ *
+ * @returns {Promise<number>} Session database ID
+ * @throws {Error} Database error
+ *
+ * @example
+ * // User opens collaborative editor
+ * const sessionId = await upsertSession('file_123', userId, peerId);
+ *
+ * // Later, user's client calls heartbeat to update activity
+ * // (which updates last_activity timestamp)
+ *
+ * // When user closes editor:
+ * await endSession('file_123', userId);
  */
 export async function upsertSession(roomId, userId, peerId = null) {
   try {
@@ -44,7 +89,24 @@ export async function upsertSession(roomId, userId, peerId = null) {
 }
 
 /**
- * End a session
+ * End an active collaboration session.
+ *
+ * Removes session record from database. Called when user closes editor.
+ * Subsequent calls are safe (idempotent - returns false if not found).
+ *
+ * @async
+ * @param {string} roomId - Room identifier
+ * @param {number} userId - User database ID
+ *
+ * @returns {Promise<boolean>} True if session was found and deleted, false otherwise
+ * @throws {Error} Database error
+ *
+ * @example
+ * // When user closes editor:
+ * const deleted = await endSession('file_123', userId);
+ * if (deleted) {
+ *   console.log('Session ended');
+ * }
  */
 export async function endSession(roomId, userId) {
   try {

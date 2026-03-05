@@ -1,3 +1,31 @@
+/**
+ * @fileoverview Group Management and Collaboration Service
+ *
+ * Handles group creation, membership, invitations, permissions, and file sharing.
+ * Supports role-based access control (Owner, Instructor, TA, Student).
+ *
+ * Key Features:
+ * - Group creation with privacy settings (private/public)
+ * - User invitations via email with secure tokens
+ * - Role-based permissions enforcement
+ * - Automatic group join from accepted invitations
+ * - Group file associations and sharing
+ * - Member management (add, remove, role change)
+ * - Group ownership transfer
+ *
+ * Permission Model:
+ * - Owner: Full control, can delete group, transfer ownership
+ * - Instructor/TA: Can manage files, members, invite users
+ * - Student: Can view files and members only
+ *
+ * Database Transactions:
+ * - Group creation uses transaction for atomicity
+ * - Member operations are immediate (single query)
+ * - Permission checks happen before mutations
+ *
+ * @module groups.service
+ */
+
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { pool } from '../../database/index.js';
@@ -8,6 +36,13 @@ import {
   getDefaultRolePermissions,
 } from './groupPermissions.js';
 
+/**
+ * Handle errors with consistent error response format.
+ * @param {Object} res - Express response object
+ * @param {Error} error - Error object to handle
+ * @returns {Object} JSON response with error message
+ * @private
+ */
 function handleError(res, error) {
   console.error("Groups service error:", error);
   return res.status(500).json({ error: "Group service failed" });

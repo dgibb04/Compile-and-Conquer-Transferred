@@ -6,16 +6,71 @@ import { validatePasswordPolicy } from '../../utils/passwordPolicy.js';
 import { validateRegisterInput } from "./auth.validators.js";
 import crypto from 'crypto';
 
+/**
+ * @fileoverview Authentication Service Module
+ * Handles user registration, email verification, login, MFA, and session management.
+ * Uses bcrypt for password hashing, temporary in-memory storage for registration tokens,
+ * and PostgreSQL for persistent user data.
+ *
+ * Registration Flow:
+ * 1. User submits name, email, password
+ * 2. Password validated against policy rules
+ * 3. Email checked for uniqueness
+ * 4. Verification code sent to email
+ * 5. User verifies email with code
+ * 6. User created in database
+ *
+ * Login Flow:
+ * 1. User submits email and password
+ * 2. User lookup and password verification
+ * 3. MFA check (if enabled, send code; otherwise create session)
+ * 4. MFA verification creates session
+ * 5. Session persisted in PostgreSQL
+ *
+ * @module auth.service
+ */
 
-//
-// STEP 1 — REGISTER
-//
+// ============================================================
+// STEP 1 — REGISTRATION
+// ============================================================
 
-// Temporary registration storage (replace with Redis in production)
+/**
+ * Temporary storage for registration data during email verification flow.
+ * Maps registerToken -> { name, email, passwordHash, code, expiresAt, lastSent }
+ *
+ * @type {Map<string, Object>}
+ *
+ * @note In production, replace with Redis for multi-instance deployments
+ * @note Entries expire after 30 minutes
+ */
 export const tempRegistrations = new Map();
 
 /**
- * STEP 1a: Begin registration
+ * Initiate user registration process.
+ *
+ * Validates input, checks email uniqueness, creates temporary registration record,
+ * and sends verification code to user's email.
+ *
+ * @async
+ * @param {string} name - Full name of user (2-100 characters)
+ * @param {string} email - Email address (must be unique)
+ * @param {string} password - Password (min 8 chars, must contain uppercase, lowercase, number, special char)
+ *
+ * @returns {Promise<Object>} Result object
+ * @returns {string} [result.error] - Error message if validation fails
+ * @returns {string} [result.status] - "VERIFY_EMAIL" on success
+ * @returns {string} [result.registerToken] - UUID token for verification (valid 30 minutes)
+ * @returns {boolean} [result.emailSent] - Whether email was successfully sent
+ * @returns {string} [result.code] - Verification code (dev only, omitted in production)
+ *
+ * @example
+ * const result = await startRegistrationService('John Doe', 'john@example.com', 'SecurePass123!');
+ * if (result.error) {
+ *   console.error('Registration failed:', result.error);
+ * } else {
+ *   console.log('Verification code sent to:', email);
+ *   // Client now waits for user to enter verification code
+ * }
  */
 export async function startRegistrationService(name, email, password) {
   // Basic input checks (existing)
@@ -67,7 +122,29 @@ export async function startRegistrationService(name, email, password) {
 }
 
 /**
- * STEP 1b: Verify registration code
+ * Verify email address with code and create user account.
+ *
+ * Validates the registration token (not expired) and code, then inserts user
+ * into database with hashed password. Cleans up temporary registration data.
+ *
+ * @async
+ * @param {string} registerToken - UUID token from registration initiation
+ * @param {string} code - 6-digit verification code sent to email
+ *
+ * @returns {Promise<Object>} Result object
+ * @returns {string} [result.error] - Error message if verification fails
+ *   - "Invalid or expired token" - Token not found
+ *   - "Verification expired" - Token older than 30 minutes
+ *   - "Incorrect verification code" - Code doesn't match
+ * @returns {boolean} [result.success] - True if email verified and user created
+ *
+ * @example
+ * const result = await verifyRegistrationService(registerToken, '123456');
+ * if (result.success) {
+ *   console.log('Email verified! User can now login.');
+ * } else {
+ *   console.error('Verification failed:', result.error);
+ * }
  */
 export async function verifyRegistrationService(registerToken, code) {
   const record = tempRegistrations.get(registerToken);
@@ -92,7 +169,28 @@ export async function verifyRegistrationService(registerToken, code) {
 }
 
 /**
- * STEP 1c: Resend registration verification code
+ * Resend verification code to user's email.
+ *
+ * Implements rate limiting (10 second wait between resends) to prevent abuse.
+ * In development, returns the code; in production, only returns success.
+ *
+ * @async
+ * @param {string} registerToken - UUID token from registration initiation
+ *
+ * @returns {Promise<Object>} Result object
+ * @returns {string} [result.error] - Error message
+ *   - "Invalid token" - Token not found
+ *   - "Please wait before retrying" - Rate limited (10 sec minimum)
+ *   - "Failed to send verification email" - SMTP error in production
+ * @returns {boolean} [result.success] - True if code resent
+ * @returns {boolean} [result.emailSent] - Whether email was sent
+ * @returns {string} [result.code] - Verification code (dev only)
+ *
+ * @example
+ * const result = await resendRegisterCodeService(registerToken);
+ * if (result.success) {
+ *   console.log('Verification code sent!');
+ * }
  */
 export async function resendRegisterCodeService(registerToken) {
   const entry = tempRegistrations.get(registerToken);
@@ -121,9 +219,38 @@ export async function resendRegisterCodeService(registerToken) {
 
 
 
-//
-// STEP 2 — LOGIN (send MFA code)
-//
+// ============================================================
+// STEP 2 — LOGIN (send MFA code if enabled)
+// ============================================================
+
+/**
+ * Authenticate user with email and password.
+ *
+ * Validates credentials against database. If MFA is enabled, sends code to email
+ * and returns MFA token. If MFA is disabled, creates session immediately.
+ *
+ * @async
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - User email address
+ * @param {string} req.body.password - User password (plain text)
+ * @param {Object} req.session - Express session object (auto-populated)
+ * @param {Object} res - Express response object
+ *
+ * @returns {void} Sends JSON response
+ * @returns {Object} response.ok - True if session created (no MFA)
+ * @returns {Object} response.user - User object {id, email, full_name, role}
+ * @returns {string} response.status - "MFA_REQUIRED" if MFA enabled
+ * @returns {string} response.mfaToken - Temporary token for MFA verification
+ *
+ * @example
+ * // In route handler:
+ * router.post('/login', login);
+ *
+ * // Client receives:
+ * // { status: "MFA_REQUIRED", mfaToken: "..." }
+ * // Then client must call /api/auth/mfa/verify with code
+ */
 export async function login(req, res) {
   const { email, password } = req.body;
 
