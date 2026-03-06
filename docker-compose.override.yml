@@ -6,6 +6,11 @@ services:
     ports:
       - "5432:5432"  # Expose PostgreSQL port for local access
 
+  # Keep Redis running in Docker for development
+  redis:
+    ports:
+      - "6379:6379"  # Expose Redis port for local inspection (redis-cli)
+
   # Keep signaling server running in Docker
   signaling:
     ports:

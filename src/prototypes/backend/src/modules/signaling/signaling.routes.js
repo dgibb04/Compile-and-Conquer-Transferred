@@ -6,19 +6,24 @@
 
 import express from 'express';
 import { requireAuth } from '../../middleware/rolePermissions.js';
+import redisClient from '../../config/redis.js';
 
 const router = express.Router();
 
-// In-memory store for signaling messages
-// In production, use Redis for multi-instance deployment
-const signalingMessages = new Map(); // peerId -> messages queue
+/**
+ * Redis store for signaling messages
+ * Key format: "sig:{peerId}"
+ * Value: JSON array of messages
+ * TTL: 5 minutes (300 seconds) — managed by Redis
+ * Max messages per peer: 100 (trimmed with lTrim)
+ */
 
 /**
  * POST /api/signaling
  * Send signaling message (ICE candidates, SDP offers/answers)
  * This is NOT for file data, only connection setup
  */
-router.post('/', requireAuth, (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
     const { type, from, to, data } = req.body;
     const userId = req.session.user.id;
@@ -36,23 +41,19 @@ router.post('/', requireAuth, (req, res) => {
       });
     }
 
-    // Store message for target peer
-    if (!signalingMessages.has(to)) {
-      signalingMessages.set(to, []);
-    }
-
-    signalingMessages.get(to).push({
+    // Store message in Redis list
+    const message = JSON.stringify({
       type,
       from: from || `user_${userId}`,
       data,
       timestamp: Date.now(),
     });
 
+    await redisClient.rPush(`sig:${to}`, message);
+    await redisClient.expire(`sig:${to}`, 300); // 5-minute TTL
+
     // Keep queue size limited (max 100 messages per peer)
-    const queue = signalingMessages.get(to);
-    if (queue.length > 100) {
-      queue.shift();
-    }
+    await redisClient.lTrim(`sig:${to}`, -100, -1);
 
     return res.json({
       success: true,
@@ -71,13 +72,16 @@ router.post('/', requireAuth, (req, res) => {
  * Retrieve queued signaling messages for peer
  * Peer should poll this endpoint periodically
  */
-router.get('/messages/:peerId', requireAuth, (req, res) => {
+router.get('/messages/:peerId', requireAuth, async (req, res) => {
   try {
     const { peerId } = req.params;
-    const messages = signalingMessages.get(peerId) || [];
+
+    // Retrieve all messages from Redis list
+    const messageStrings = await redisClient.lRange(`sig:${peerId}`, 0, -1);
+    const messages = messageStrings.map((str) => JSON.parse(str));
 
     // Clear messages after retrieval
-    signalingMessages.delete(peerId);
+    await redisClient.del(`sig:${peerId}`);
 
     return res.json({
       peerId,
@@ -96,7 +100,7 @@ router.get('/messages/:peerId', requireAuth, (req, res) => {
  * POST /api/signaling/ice-candidate
  * Send ICE candidate for NAT traversal
  */
-router.post('/ice-candidate', requireAuth, (req, res) => {
+router.post('/ice-candidate', requireAuth, async (req, res) => {
   try {
     const { toPeerId, candidate } = req.body;
     const userId = req.session.user.id;
@@ -107,17 +111,16 @@ router.post('/ice-candidate', requireAuth, (req, res) => {
       });
     }
 
-    // Queue ICE candidate
-    if (!signalingMessages.has(toPeerId)) {
-      signalingMessages.set(toPeerId, []);
-    }
-
-    signalingMessages.get(toPeerId).push({
+    // Queue ICE candidate in Redis
+    const message = JSON.stringify({
       type: 'ice-candidate',
       from: `user_${userId}`,
       data: candidate,
       timestamp: Date.now(),
     });
+
+    await redisClient.rPush(`sig:${toPeerId}`, message);
+    await redisClient.expire(`sig:${toPeerId}`, 300);
 
     return res.json({ success: true });
   } catch (error) {
@@ -132,7 +135,7 @@ router.post('/ice-candidate', requireAuth, (req, res) => {
  * POST /api/signaling/offer
  * Send SDP offer to establish connection
  */
-router.post('/offer', requireAuth, (req, res) => {
+router.post('/offer', requireAuth, async (req, res) => {
   try {
     const { toPeerId, offer } = req.body;
     const userId = req.session.user.id;
@@ -143,17 +146,16 @@ router.post('/offer', requireAuth, (req, res) => {
       });
     }
 
-    if (!signalingMessages.has(toPeerId)) {
-      signalingMessages.set(toPeerId, []);
-    }
-
-    signalingMessages.get(toPeerId).push({
+    const message = JSON.stringify({
       type: 'signal',
       subtype: 'offer',
       from: `user_${userId}`,
       data: offer,
       timestamp: Date.now(),
     });
+
+    await redisClient.rPush(`sig:${toPeerId}`, message);
+    await redisClient.expire(`sig:${toPeerId}`, 300);
 
     return res.json({ success: true, queued: true });
   } catch (error) {
@@ -168,7 +170,7 @@ router.post('/offer', requireAuth, (req, res) => {
  * POST /api/signaling/answer
  * Send SDP answer to complete connection
  */
-router.post('/answer', requireAuth, (req, res) => {
+router.post('/answer', requireAuth, async (req, res) => {
   try {
     const { toPeerId, answer } = req.body;
     const userId = req.session.user.id;
@@ -179,17 +181,16 @@ router.post('/answer', requireAuth, (req, res) => {
       });
     }
 
-    if (!signalingMessages.has(toPeerId)) {
-      signalingMessages.set(toPeerId, []);
-    }
-
-    signalingMessages.get(toPeerId).push({
+    const message = JSON.stringify({
       type: 'signal',
       subtype: 'answer',
       from: `user_${userId}`,
       data: answer,
       timestamp: Date.now(),
     });
+
+    await redisClient.rPush(`sig:${toPeerId}`, message);
+    await redisClient.expire(`sig:${toPeerId}`, 300);
 
     return res.json({ success: true, queued: true });
   } catch (error) {
@@ -204,21 +205,20 @@ router.post('/answer', requireAuth, (req, res) => {
  * POST /api/signaling/keep-alive
  * Keep connection alive and report status
  */
-router.post('/keep-alive', requireAuth, (req, res) => {
+router.post('/keep-alive', requireAuth, async (req, res) => {
   try {
     const { peerId } = req.body;
     const userId = req.session.user.id;
 
-    // Queue keep-alive
-    if (!signalingMessages.has(peerId)) {
-      signalingMessages.set(peerId, []);
-    }
-
-    signalingMessages.get(peerId).push({
+    // Queue keep-alive in Redis
+    const message = JSON.stringify({
       type: 'keep-alive',
       from: `user_${userId}`,
       timestamp: Date.now(),
     });
+
+    await redisClient.rPush(`sig:${peerId}`, message);
+    await redisClient.expire(`sig:${peerId}`, 300);
 
     return res.json({
       success: true,
@@ -232,23 +232,7 @@ router.post('/keep-alive', requireAuth, (req, res) => {
   }
 });
 
-/**
- * Cleanup old messages periodically
- * Run every 5 minutes to remove stale signaling data
- */
-setInterval(() => {
-  const now = Date.now();
-  const maxAge = 5 * 60 * 1000; // 5 minutes
-
-  for (const [peerId, messages] of signalingMessages) {
-    const filtered = messages.filter((msg) => now - msg.timestamp < maxAge);
-
-    if (filtered.length === 0) {
-      signalingMessages.delete(peerId);
-    } else if (filtered.length < messages.length) {
-      signalingMessages.set(peerId, filtered);
-    }
-  }
-}, 5 * 60 * 1000);
+// Redis handles automatic cleanup via TTL on signaling keys
+// No manual cleanup interval needed
 
 export default router;

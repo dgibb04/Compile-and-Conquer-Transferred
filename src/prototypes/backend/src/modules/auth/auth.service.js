@@ -1,10 +1,11 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { pool } from '../../database/index.js';
 import { sendMfaEmail } from '../../config/mailer.js';
 import { validatePasswordPolicy } from '../../utils/passwordPolicy.js';
 import { validateRegisterInput } from "./auth.validators.js";
-import crypto from 'crypto';
+import redisClient from '../../config/redis.js';
 
 /**
  * @fileoverview Authentication Service Module
@@ -35,25 +36,13 @@ import crypto from 'crypto';
 // ============================================================
 
 /**
- * Temporary storage for registration data during email verification flow.
- * Maps registerToken -> { name, email, passwordHash, code, expiresAt, lastSent }
+ * Redis storage for registration data during email verification flow.
+ * Key format: "reg:{registerToken}"
+ * Value: { name, email, passwordHash, code, lastSent }
+ * TTL: 30 minutes (1800 seconds) — managed by Redis
  *
- * @type {Map<string, Object>}
- *
- * @note In production, replace with Redis for multi-instance deployments
- * @note Entries expire after 30 minutes
+ * Replaces in-memory Map for multi-instance deployments
  */
-export const tempRegistrations = new Map();
-
-// Cleanup expired registration tokens every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [token, data] of tempRegistrations) {
-    if (data.expiresAt < now) {
-      tempRegistrations.delete(token);
-    }
-  }
-}, 5 * 60 * 1000).unref(); // .unref() prevents timer from keeping process alive
 
 /**
  * Initiate user registration process.
@@ -105,13 +94,17 @@ export async function startRegistrationService(name, email, password) {
   const code = String(crypto.randomInt(100000, 1000000));
   const passwordHash = await bcrypt.hash(password, 12);
 
-  tempRegistrations.set(registerToken, {
-    name,
-    email,
-    passwordHash,
-    code,
-    expiresAt: Date.now() + 30 * 60 * 1000 // 30 minutes
-  });
+  // Store in Redis with 30-minute TTL
+  await redisClient.setEx(
+    `reg:${registerToken}`,
+    30 * 60, // TTL: 1800 seconds
+    JSON.stringify({
+      name,
+      email,
+      passwordHash,
+      code,
+    })
+  );
 
   const emailResult = await sendMfaEmail(email, code);
 
@@ -157,11 +150,10 @@ export async function startRegistrationService(name, email, password) {
  * }
  */
 export async function verifyRegistrationService(registerToken, code) {
-  const record = tempRegistrations.get(registerToken);
-  if (!record) return { error: "Invalid or expired token." };
+  const recordStr = await redisClient.get(`reg:${registerToken}`);
+  if (!recordStr) return { error: "Invalid or expired token." };
 
-  if (Date.now() > record.expiresAt)
-    return { error: "Verification expired." };
+  const record = JSON.parse(recordStr);
 
   if (record.code !== code)
     return { error: "Incorrect verification code." };
@@ -173,7 +165,8 @@ export async function verifyRegistrationService(registerToken, code) {
     [record.name, record.email, record.passwordHash]
   );
 
-  tempRegistrations.delete(registerToken);
+  // Delete token from Redis
+  await redisClient.del(`reg:${registerToken}`);
 
   return { success: true };
 }
@@ -203,8 +196,10 @@ export async function verifyRegistrationService(registerToken, code) {
  * }
  */
 export async function resendRegisterCodeService(registerToken) {
-  const entry = tempRegistrations.get(registerToken);
-  if (!entry) return { error: "Invalid token." };
+  const entryStr = await redisClient.get(`reg:${registerToken}`);
+  if (!entryStr) return { error: "Invalid token." };
+
+  const entry = JSON.parse(entryStr);
 
   // Optional rate limiting (adjust timing as needed)
   const now = Date.now();
@@ -219,6 +214,14 @@ export async function resendRegisterCodeService(registerToken) {
     if (emailResult?.error && process.env.NODE_ENV === "production") {
       return { error: "Failed to send verification email." };
     }
+
+    // Update Redis record with new lastSent time (resets TTL to 30 minutes)
+    await redisClient.setEx(
+      `reg:${registerToken}`,
+      30 * 60, // Reset TTL to 1800 seconds
+      JSON.stringify(entry)
+    );
+
     const exposeCode = !emailResult?.sent;
     return { success: true, emailSent: !!emailResult?.sent, ...(exposeCode ? { code: entry.code } : {}) };
   } catch (err) {
