@@ -10,17 +10,19 @@
     - First in the frontend: src/prototypes/peer-client/env.example
     - Then in the backend: src/prototypes/backend/env.example
     - Lastly in the project root: env.example
-    
+
 2. Fill in the same values in each .env file
+   - **Note:** `REDIS_URL` is now included. Set to `redis://localhost:6379` for local development (Redis container is automatically started by Docker)
 
 3. Run each service (from terminal here at the project root)
     - npm run dev:services
     - npm run dev:backend
     - npm run dev:frontend
-    
-    
+
 ### Notes:
-- That should be it
+- **Redis is now included in Docker Compose** — it starts automatically when you run `docker compose up`
+- No separate Redis installation needed; the Docker container handles it
+- To inspect Redis data during development: `docker compose exec redis redis-cli`
 - Might need to run ```npm install``` in:
     - src/prototypes/peer-client
     - src/prototypes/backend

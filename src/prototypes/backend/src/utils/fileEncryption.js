@@ -24,25 +24,24 @@ function validateMasterKey() {
 
 /**
  * Derive a unique encryption key for a file
- * Uses file ID + master key for key derivation
+ * Uses file ID + master key for key derivation via HKDF
  */
 function deriveFileKey(fileId) {
   validateMasterKey();
-  
-  // Ensure master key is correct length
-  let keyMaterial = MASTER_KEY;
-  if (keyMaterial.length < 64) {
-    // Hash to expand if needed
-    keyMaterial = crypto
-      .createHash('sha256')
-      .update(MASTER_KEY)
-      .digest('hex');
-  }
-  
-  // Derive file-specific key using HKDF
-  const hash = crypto.createHmac('sha256', keyMaterial);
-  hash.update(String(fileId));
-  return hash.digest();
+
+  // Always derive a consistent 32-byte Buffer from the master key
+  const keyBuffer = MASTER_KEY.length === 64
+    ? Buffer.from(MASTER_KEY, 'hex')          // 64-char hex → 32 bytes
+    : crypto.createHash('sha256').update(MASTER_KEY).digest(); // fallback
+
+  // Derive file-specific key via HKDF (Node 15.0+)
+  return crypto.hkdfSync(
+    'sha256',
+    keyBuffer,
+    Buffer.alloc(32, 0),          // fixed salt (zero buffer)
+    Buffer.from(`file:${fileId}`), // info/context string
+    32                             // output key length (32 bytes = AES-256)
+  );
 }
 
 /**

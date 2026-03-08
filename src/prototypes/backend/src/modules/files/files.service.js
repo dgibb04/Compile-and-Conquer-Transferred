@@ -2,7 +2,68 @@ import { pool } from '../../database/index.js';
 import { encryptFile, hashFile, createEncryptedFilePackage, extractAndDecryptFile } from '../../utils/fileEncryption.js';
 
 /**
- * Store a new file with metadata and encryption
+ * @fileoverview File Service Module
+ * Handles file storage, retrieval, encryption, versioning, and metadata management.
+ *
+ * Features:
+ * - AES-256-GCM encryption for data at rest
+ * - File versioning with full history
+ * - Tag-based organization and search
+ * - Group-based sharing and permissions
+ * - Transaction-safe database operations
+ * - Cryptographic file hashing for integrity
+ *
+ * Security:
+ * - Files encrypted before storing in database
+ * - Encryption key derived from fileId
+ * - Hash computed for integrity verification
+ * - Permission checks enforced at controller level
+ *
+ * @module files.service
+ */
+
+/**
+ * Store a new file with encryption, versioning, and metadata.
+ *
+ * Creates file record, encrypts content, generates hash, adds tags,
+ * and links to group if group visibility. Uses database transaction
+ * for atomicity.
+ *
+ * Encryption Process:
+ * 1. Create placeholder file record (empty data)
+ * 2. Get assigned fileId from database
+ * 3. Use fileId as key material for encryption
+ * 4. Encrypt data with AES-256-GCM
+ * 5. Update file record with encrypted data and IV/tag
+ * 6. Create version record
+ *
+ * @async
+ * @param {string} filename - Original filename with extension
+ * @param {string} mime_type - MIME type (e.g., "application/pdf")
+ * @param {Buffer} data - Raw file content (binary)
+ * @param {number} ownerId - Database user ID of file owner
+ * @param {string} [courseId=null] - Optional course identifier
+ * @param {string} [projectId=null] - Optional project identifier
+ * @param {string[]} [tags=[]] - Array of tags for organization
+ * @param {string} [visibility='private'] - 'private' or 'group'
+ * @param {number} [groupId=null] - Group ID if visibility is 'group'
+ *
+ * @returns {Promise<number>} File ID assigned by database
+ * @throws {Error} If encryption fails, database error, or transaction fails
+ *
+ * @example
+ * const fileId = await storeFile(
+ *   'document.pdf',
+ *   'application/pdf',
+ *   fileBuffer,
+ *   userId,
+ *   'CS101',
+ *   'project1',
+ *   ['lecture', 'important'],
+ *   'group',
+ *   groupId
+ * );
+ * console.log(`File stored with ID: ${fileId}`);
  */
 export async function storeFile(
   filename,
