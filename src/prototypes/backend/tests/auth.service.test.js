@@ -11,7 +11,6 @@ import {
   resendRegisterCodeService,
   login,
   mfaVerify,
-  tempRegistrations,
 } from '../src/modules/auth/auth.service.js';
 import {
   resetAllMocks,
@@ -20,13 +19,13 @@ import {
   mockSendMfaEmail,
   mockBcrypt,
   mockJwt,
+  mockRedis,
   setupSuccessfulRegistrationMocks,
 } from './setup.js';
 
 describe('Auth Service', () => {
   beforeEach(() => {
     resetAllMocks();
-    tempRegistrations.clear();
   });
 
   // ============================================================
@@ -54,18 +53,22 @@ describe('Auth Service', () => {
       test('should create temporary registration record', async () => {
         setupSuccessfulRegistrationMocks();
 
-        const result = await startRegistrationService(
+        await startRegistrationService(
           testData.validUser.name,
           testData.validUser.email,
           testData.validUser.password
         );
 
-        const storedRecord = tempRegistrations.get(result.registerToken);
-        expect(storedRecord).toBeDefined();
+        expect(mockRedis.setEx).toHaveBeenCalledWith(
+          expect.stringMatching(/^reg:/),
+          1800,
+          expect.any(String)
+        );
+        const setExCall = mockRedis.setEx.mock.calls[0];
+        const storedRecord = JSON.parse(setExCall[2]);
         expect(storedRecord.name).toBe(testData.validUser.name);
         expect(storedRecord.email).toBe(testData.validUser.email);
         expect(storedRecord.code).toBeDefined();
-        expect(storedRecord.expiresAt).toBeDefined();
       });
 
       test('should hash password before storing', async () => {
@@ -82,7 +85,6 @@ describe('Auth Service', () => {
 
       test('should set token expiration to 30 minutes', async () => {
         setupSuccessfulRegistrationMocks();
-        const before = Date.now();
 
         await startRegistrationService(
           testData.validUser.name,
@@ -90,12 +92,12 @@ describe('Auth Service', () => {
           testData.validUser.password
         );
 
-        const after = Date.now();
-        const storedRecord = Array.from(tempRegistrations.values())[0];
-        const expiresIn = storedRecord.expiresAt - after;
-
-        expect(expiresIn).toBeGreaterThanOrEqual(30 * 60 * 1000 - 100); // ~30 min
-        expect(expiresIn).toBeLessThanOrEqual(30 * 60 * 1000 + 100);
+        // Redis TTL is set to 1800 seconds (30 minutes)
+        expect(mockRedis.setEx).toHaveBeenCalledWith(
+          expect.stringMatching(/^reg:/),
+          1800,
+          expect.any(String)
+        );
       });
 
       test('should send verification email', async () => {
@@ -403,8 +405,6 @@ describe('Auth Service', () => {
           testData.validUser.password
         );
 
-        tempRegistrations.clear();
-
         // Second registration - email fails so code is exposed
         mockPool.query.mockResolvedValueOnce({ rowCount: 0 });
         mockSendMfaEmail.mockResolvedValueOnce({ sent: false });
@@ -447,7 +447,7 @@ describe('Auth Service', () => {
           )
         ).rejects.toThrow();
 
-        expect(tempRegistrations.size).toBe(0);
+        expect(mockRedis.setEx).not.toHaveBeenCalled();
       });
     });
   });
@@ -462,13 +462,12 @@ describe('Auth Service', () => {
         // Setup: Create registration record
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockPool.query.mockResolvedValueOnce({ rowCount: 1 }); // User created
 
@@ -481,13 +480,12 @@ describe('Auth Service', () => {
       test('should insert user into database with correct data', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockPool.query.mockResolvedValueOnce({ rowCount: 1 });
 
@@ -502,19 +500,18 @@ describe('Auth Service', () => {
       test('should delete temporary registration record after verification', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockPool.query.mockResolvedValueOnce({ rowCount: 1 });
 
         await verifyRegistrationService(registerToken, code);
 
-        expect(tempRegistrations.has(registerToken)).toBe(false);
+        expect(mockRedis.del).toHaveBeenCalledWith(`reg:${registerToken}`);
       });
     });
 
@@ -541,30 +538,25 @@ describe('Auth Service', () => {
       test('should reject token that is expired (> 30 minutes old)', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
-          name: testData.validUser.name,
-          email: testData.validUser.email,
-          passwordHash: 'hashedPassword123',
-          code,
-          expiresAt: Date.now() - 1000, // Expired 1 second ago
-        });
+        // Redis returns null when TTL has elapsed (token expired)
+        mockRedis.get.mockResolvedValueOnce(null);
 
         const result = await verifyRegistrationService(registerToken, code);
 
         expect(result.error).toBeTruthy();
-        expect(result.error).toMatch(/verification expired/i);
+        expect(result.error).toMatch(/invalid or expired token/i);
       });
 
       test('should accept token that is just about to expire', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        // Redis still returns the record (TTL hasn't elapsed yet)
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 1000, // Expires in 1 second
-        });
+        }));
 
         mockPool.query.mockResolvedValueOnce({ rowCount: 1 });
 
@@ -577,13 +569,12 @@ describe('Auth Service', () => {
     describe('Code Validation Edge Cases', () => {
       test('should reject incorrect verification code', async () => {
         const registerToken = 'test-token-123';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code: '123456',
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         const result = await verifyRegistrationService(registerToken, '999999');
 
@@ -593,13 +584,12 @@ describe('Auth Service', () => {
 
       test('should reject code that is close but not exact', async () => {
         const registerToken = 'test-token-123';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code: '123456',
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         const result = await verifyRegistrationService(registerToken, '123457');
 
@@ -608,13 +598,12 @@ describe('Auth Service', () => {
 
       test('should reject null code', async () => {
         const registerToken = 'test-token-123';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code: '123456',
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         const result = await verifyRegistrationService(registerToken, null);
 
@@ -623,13 +612,12 @@ describe('Auth Service', () => {
 
       test('should reject empty code', async () => {
         const registerToken = 'test-token-123';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code: '123456',
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         const result = await verifyRegistrationService(registerToken, '');
 
@@ -638,13 +626,12 @@ describe('Auth Service', () => {
 
       test('should treat code as string (not convert number to string)', async () => {
         const registerToken = 'test-token-123';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code: '123456',
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockPool.query.mockResolvedValueOnce({ rowCount: 1 });
 
@@ -658,13 +645,12 @@ describe('Auth Service', () => {
       test('should handle database error during user creation', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockPool.query.mockRejectedValueOnce(new Error('Unique constraint violation'));
 
@@ -676,13 +662,12 @@ describe('Auth Service', () => {
       test('should NOT delete temp record if database insert fails', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockPool.query.mockRejectedValueOnce(new Error('DB error'));
 
@@ -692,7 +677,7 @@ describe('Auth Service', () => {
           // Expected
         }
 
-        expect(tempRegistrations.has(registerToken)).toBe(true);
+        expect(mockRedis.del).not.toHaveBeenCalled();
       });
     });
   });
@@ -706,13 +691,12 @@ describe('Auth Service', () => {
       test('should successfully resend verification code', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockSendMfaEmail.mockResolvedValueOnce({ sent: true });
 
@@ -725,13 +709,12 @@ describe('Auth Service', () => {
       test('should update lastSent timestamp', async () => {
         const registerToken = 'test-token-123';
         const code = '123456';
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockSendMfaEmail.mockResolvedValueOnce({ sent: true });
         const before = Date.now();
@@ -739,10 +722,12 @@ describe('Auth Service', () => {
         await resendRegisterCodeService(registerToken);
 
         const after = Date.now();
-        const record = tempRegistrations.get(registerToken);
-
-        expect(record.lastSent).toBeGreaterThanOrEqual(before);
-        expect(record.lastSent).toBeLessThanOrEqual(after);
+        // Verify the updated record was stored in Redis with lastSent timestamp
+        expect(mockRedis.setEx).toHaveBeenCalled();
+        const setExCall = mockRedis.setEx.mock.calls[0];
+        const storedEntry = JSON.parse(setExCall[2]);
+        expect(storedEntry.lastSent).toBeGreaterThanOrEqual(before);
+        expect(storedEntry.lastSent).toBeLessThanOrEqual(after);
       });
     });
 
@@ -752,14 +737,13 @@ describe('Auth Service', () => {
         const code = '123456';
         const now = Date.now();
 
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
           lastSent: now - 5000, // Sent 5 seconds ago
-        });
+        }));
 
         const result = await resendRegisterCodeService(registerToken);
 
@@ -772,14 +756,13 @@ describe('Auth Service', () => {
         const code = '123456';
         const now = Date.now();
 
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
           lastSent: now - 10000, // Sent exactly 10 seconds ago
-        });
+        }));
 
         mockSendMfaEmail.mockResolvedValueOnce({ sent: true });
 
@@ -792,14 +775,13 @@ describe('Auth Service', () => {
         const registerToken = 'test-token-123';
         const code = '123456';
 
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
           // No lastSent property
-        });
+        }));
 
         mockSendMfaEmail.mockResolvedValueOnce({ sent: true });
 
@@ -813,14 +795,15 @@ describe('Auth Service', () => {
         const code = '123456';
         const now = Date.now();
 
-        tempRegistrations.set(registerToken, {
+        const entry = JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
           lastSent: now - 1000, // 1 second ago
         });
+        mockRedis.get.mockResolvedValueOnce(entry);
+        mockRedis.get.mockResolvedValueOnce(entry);
 
         const result1 = await resendRegisterCodeService(registerToken);
         const result2 = await resendRegisterCodeService(registerToken);
@@ -857,13 +840,12 @@ describe('Auth Service', () => {
         const registerToken = 'test-token-123';
         const code = '123456';
 
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockSendMfaEmail.mockResolvedValueOnce({ sent: false, error: 'SMTP error' });
 
@@ -879,13 +861,12 @@ describe('Auth Service', () => {
         const registerToken = 'test-token-123';
         const code = '123456';
 
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockSendMfaEmail.mockResolvedValueOnce({ error: 'SMTP error' });
 
@@ -899,13 +880,12 @@ describe('Auth Service', () => {
         const registerToken = 'test-token-123';
         const code = '123456';
 
-        tempRegistrations.set(registerToken, {
+        mockRedis.get.mockResolvedValueOnce(JSON.stringify({
           name: testData.validUser.name,
           email: testData.validUser.email,
           passwordHash: 'hashedPassword123',
           code,
-          expiresAt: Date.now() + 30 * 60 * 1000,
-        });
+        }));
 
         mockSendMfaEmail.mockRejectedValueOnce(new Error('SMTP connection timeout'));
 

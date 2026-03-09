@@ -72,6 +72,15 @@ export const mockJwt = {
 export const mockSendMfaEmail = jest.fn().mockResolvedValue({ sent: true });
 
 /**
+ * Mock Redis Client
+ */
+export const mockRedis = {
+  get: jest.fn().mockResolvedValue(null),
+  setEx: jest.fn().mockResolvedValue('OK'),
+  del: jest.fn().mockResolvedValue(1),
+};
+
+/**
  * Mock Session Store for testing
  */
 class MockSessionStore extends EventEmitter {
@@ -120,6 +129,10 @@ jest.unstable_mockModule('../src/config/mailer.js', () => ({
   sendMfaEmail: mockSendMfaEmail,
 }));
 
+jest.unstable_mockModule('../src/config/redis.js', () => ({
+  default: mockRedis,
+}));
+
 /**
  * Reset all mocks
  */
@@ -134,6 +147,10 @@ export const resetAllMocks = () => {
   mockBcrypt.compare.mockImplementation(async (password, hash) => {
     return hash.includes(password);
   });
+  // Re-setup redis mocks after clear
+  mockRedis.get.mockResolvedValue(null);
+  mockRedis.setEx.mockResolvedValue('OK');
+  mockRedis.del.mockResolvedValue(1);
   // Re-setup jwt mocks after clear
   mockJwt.sign.mockImplementation((payload, secret, options) => {
     const tokenPayload = JSON.stringify(payload);
@@ -260,6 +277,7 @@ export default {
   mockBcrypt,
   mockJwt,
   mockSendMfaEmail,
+  mockRedis,
   resetAllMocks,
   testData,
   createMockUserRow,
