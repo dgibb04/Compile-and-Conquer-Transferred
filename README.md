@@ -40,7 +40,7 @@
 
 > A full-stack collaborative file sharing and real-time editing platform with peer-to-peer communication, group management, and role-based access control.
 
-## 📋 Quick Links
+## Quick Links
 
 - [Features](#features)
 - [Quick Start](#quick-start)
@@ -54,7 +54,7 @@
 
 ---
 
-## ✨ Features
+## Features
 
 ### Core Capabilities
 
@@ -99,7 +99,7 @@
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Node.js 18+
@@ -150,7 +150,7 @@ docker compose up postgres signaling
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ### System Diagram
 
@@ -202,7 +202,7 @@ docker compose up postgres signaling
 
 ---
 
-## 📋 Setup Guide
+## Setup Guide
 
 ### Step 1: Clone & Install
 
@@ -278,7 +278,7 @@ docker compose up postgres signaling
 
 ---
 
-## 💡 Usage Examples
+## Usage Examples
 
 ### Example 1: Create Account & Login
 
@@ -427,7 +427,7 @@ Members default to "Student" role. Change via group settings (Owner only).
 
 ---
 
-## 📚 API Reference
+## API Reference
 
 ### Authentication Endpoints
 
@@ -716,7 +716,7 @@ Content-Type: application/json
 
 ---
 
-## 👨‍💻 Development
+## Development
 
 ### Project Structure
 
@@ -815,7 +815,7 @@ npm run format
 
 ---
 
-## 🚢 Deployment
+## Deployment
 
 ### Docker Production Build
 
@@ -862,7 +862,7 @@ docker compose restart nginx-proxy
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Database Connection Error
 ```bash
@@ -925,7 +925,7 @@ echo $SMTP_HOST $SMTP_USER
 
 ---
 
-## 📖 Additional Resources
+## Additional Resources
 
 - [Express.js Docs](https://expressjs.com/)
 - [React Docs](https://react.dev/)
@@ -937,7 +937,7 @@ echo $SMTP_HOST $SMTP_USER
 
 ---
 
-## 📞 Support
+## Support
 
 For issues and questions:
 - **Bugs**: Create GitHub issue with reproduction steps

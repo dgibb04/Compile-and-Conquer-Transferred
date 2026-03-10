@@ -12,6 +12,8 @@ const redisClient = createClient({
 
 redisClient.on('error', (err) => console.error('Redis client error:', err));
 
-await redisClient.connect();
+if (process.env.NODE_ENV !== 'test') {
+  await redisClient.connect();
+}
 
 export default redisClient;
