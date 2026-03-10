@@ -19,7 +19,7 @@ const FOOTER_CONTENT = {
         title: "Granular Access Control",
         content: "Comprehensive RBAC system supporting Admin, Instructor, TA, and Student roles. Permissions can be fine-tuned at the Group, User, and File levels, including options for password-protected groups."
     },
-    
+
     // Organization
     "Courses": {
         title: "Course Structure",
@@ -51,7 +51,7 @@ const FOOTER_CONTENT = {
         title: "Open Source Architecture",
         content: "Compile and Conquer is built on open standards including WebRTC, SQLite, and PostgreSQL. The source code demonstrates modern hybrid P2P patterns."
     },
-    
+
     // Legal
     "Privacy_Policy": {
         title: "Privacy Policy",
@@ -75,12 +75,12 @@ function DemoModal({ onClose, onJoin }) {
 
     return (
         <div className="fixed inset-0 z-100 flex items-center justify-center px-4">
-            <div 
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
+            <div
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
                 onClick={onClose}
             />
             <div className="relative bg-(--color-bg-card) border border-(--color-border) p-8 rounded-lg shadow-2xl max-w-sm w-full transform transition-all animate-in fade-in zoom-in-95 duration-200">
-                <button 
+                <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-(--color-text-muted) hover:text-(--color-text-strong) transition-colors"
                 >
@@ -91,11 +91,11 @@ function DemoModal({ onClose, onJoin }) {
                         <h3 className="text-xl font-bold text-(--color-text-strong) font-mono uppercase tracking-tight mb-2">Join Live Demo</h3>
                         <p className="text-sm text-(--color-text-muted)">Enter a display name to join the public collaborative session.</p>
                     </div>
-                    
+
                     <div className="space-y-2">
                         <label className="text-[11px] font-bold uppercase tracking-widest text-(--color-text-tertiary)">Display Name</label>
-                        <input 
-                            type="text" 
+                        <input
+                            type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Guest User"
@@ -105,14 +105,14 @@ function DemoModal({ onClose, onJoin }) {
                     </div>
 
                     <div className="flex justify-end gap-3">
-                        <button 
+                        <button
                             type="button"
                             onClick={onClose}
                             className="px-4 py-2 hover:text-(--color-text-strong) text-(--color-text-muted) text-xs font-bold uppercase tracking-widest transition-colors"
                         >
                             Cancel
                         </button>
-                        <button 
+                        <button
                             type="submit"
                             disabled={!name.trim()}
                             className="px-6 py-2 bg-accent hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold uppercase tracking-widest rounded-sm shadow-lg transition-all"
@@ -130,12 +130,12 @@ function InfoModal({ title, content, onClose }) {
     if (!title) return null;
     return (
         <div className="fixed inset-0 z-100 flex items-center justify-center px-4">
-            <div 
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
+            <div
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
                 onClick={onClose}
             />
             <div className="relative bg-(--color-bg-card) border border-(--color-border) p-8 rounded-lg shadow-2xl max-w-lg w-full transform transition-all animate-in fade-in zoom-in-95 duration-200">
-                <button 
+                <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-(--color-text-muted) hover:text-(--color-text-strong) transition-colors"
                 >
@@ -145,7 +145,7 @@ function InfoModal({ title, content, onClose }) {
                     <h3 className="text-xl font-bold text-(--color-text-strong) font-mono uppercase tracking-tight">{title}</h3>
                     <p className="text-(--color-text-muted) leading-relaxed">{content}</p>
                     <div className="mt-4 flex justify-end">
-                        <button 
+                        <button
                             onClick={onClose}
                             className="px-6 py-2 bg-(--color-bg-subtle) hover:bg-(--color-bg-hover) text-(--color-text) text-xs font-bold uppercase tracking-widest rounded-sm border border-(--color-border) transition-all"
                         >
@@ -174,7 +174,7 @@ export default function LandingPage() {
         const demoSession = {
             room: 'public-demo',
             name: name,
-            color: "#" + Math.floor(Math.random()*16777215).toString(16)
+            color: "#" + Math.floor(Math.random() * 16777215).toString(16)
         };
         setEditorSession(demoSession);
         navigateTo("editor");
@@ -193,10 +193,10 @@ export default function LandingPage() {
         <div className="bg-(--color-bg) text-(--color-text) antialiased font-sans min-h-screen transition-colors duration-300">
             {showDemoModal && <DemoModal onClose={() => setShowDemoModal(false)} onJoin={handleDemoJoin} />}
             {activeModal && (
-                <InfoModal 
-                    title={FOOTER_CONTENT[activeModal].title} 
-                    content={FOOTER_CONTENT[activeModal].content} 
-                    onClose={() => setActiveModal(null)} 
+                <InfoModal
+                    title={FOOTER_CONTENT[activeModal].title}
+                    content={FOOTER_CONTENT[activeModal].content}
+                    onClose={() => setActiveModal(null)}
                 />
             )}
             <section className="relative min-h-[90vh] flex flex-col pt-32 md:justify-center md:pt-0 lg:justify-start lg:pt-24 px-6 lg:px-12 border-b border-(--color-border) overflow-hidden transition-colors duration-300">
@@ -209,7 +209,7 @@ export default function LandingPage() {
                     }}
                 />
                 <div className="max-w-5xl mx-auto text-center pb-32 md:pb-0 lg:pb-12">
-                    <button 
+                    <button
                         onClick={handleDemoClick}
                         className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-(--color-border-strong) bg-(--color-bg-muted) mb-10 transition-colors duration-300 hover:border-accent hover:bg-(--color-bg-hover) cursor-pointer group"
                     >
@@ -228,14 +228,14 @@ export default function LandingPage() {
                         A high-performance P2P development platform with centralized coordination. Secure file sharing, real-time collaboration, and institutional-grade control.
                     </p>
                     <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <button 
+                        <button
                             onClick={() => navigateTo("download")}
                             className="w-full sm:w-auto px-10 py-4 bg-accent hover:bg-accent/90 text-white text-[14px] font-bold uppercase tracking-widest rounded-sm transition-all flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                         >
                             <span className="material-symbols-rounded text-[18px]">download</span>
                             Download the App
                         </button>
-                        <button 
+                        <button
                             onClick={() => navigateTo("login")}
                             className="w-full sm:w-auto px-10 py-4 border border-(--color-border-strong) text-(--color-text-strong) text-[14px] font-bold uppercase tracking-widest rounded-sm hover:bg-(--color-bg-hover) transition-all flex items-center justify-center gap-3"
                         >
@@ -355,31 +355,82 @@ export default function LandingPage() {
                                     backgroundSize: '30px 30px',
                                 }}
                             />
-                            <svg className="w-full h-full relative z-10" viewBox="0 0 400 400">
-                                <rect fill="none" height="60" stroke="#0d9488" strokeWidth="1.5" width="60" x="170" y="170"></rect>
-                                <text className="text-[10px] font-mono uppercase tracking-widest font-bold" fill="#0d9488" textAnchor="middle" x="200" y="160">Relay Node</text>
-                                <path d="M 185 185 L 215 215 M 215 185 L 185 215" stroke="#0d9488" strokeWidth="1"></path>
-                                <circle cx="80" cy="80" fill="#1e293b" r="15" stroke="#475569"></circle>
-                                <circle cx="320" cy="80" fill="#1e293b" r="15" stroke="#475569"></circle>
-                                <circle cx="80" cy="320" fill="#1e293b" r="15" stroke="#475569"></circle>
-                                <circle cx="320" cy="320" fill="#1e293b" r="15" stroke="#475569"></circle>
-                                <g opacity="0.4" stroke="#0d9488" strokeDasharray="4" strokeWidth="0.5">
-                                    <line x1="200" x2="80" y1="200" y2="80"></line>
-                                    <line x1="200" x2="320" y1="200" y2="80"></line>
-                                    <line x1="200" x2="80" y1="200" y2="320"></line>
-                                    <line x1="200" x2="320" y1="200" y2="320"></line>
+                            <svg className="w-full h-full relative z-10" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                        <feGaussianBlur stdDeviation="4" result="blur" />
+                                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                                    </filter>
+                                    <linearGradient id="peer-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stopColor="#1e293b" />
+                                        <stop offset="100%" stopColor="#0f172a" />
+                                    </linearGradient>
+                                    <linearGradient id="server-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stopColor="#0d9488" />
+                                        <stop offset="100%" stopColor="#0f766e" />
+                                    </linearGradient>
+                                </defs>
+
+                                <g stroke="#64748b" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.5">
+                                    <line x1="200" y1="110" x2="80" y2="240" />
+                                    <line x1="200" y1="110" x2="160" y2="300" />
+                                    <line x1="200" y1="110" x2="240" y2="300" />
+                                    <line x1="200" y1="110" x2="320" y2="240" />
                                 </g>
-                                <g opacity="0.8" stroke="#ffffff" strokeWidth="1.5">
-                                    <line x1="80" x2="320" y1="80" y2="80"></line>
-                                    <line x1="320" x2="320" y1="80" y2="320"></line>
-                                    <line x1="320" x2="80" y1="320" y2="320"></line>
-                                    <line x1="80" x2="80" y1="320" y2="80"></line>
-                                    <line x1="80" x2="320" y1="80" y2="320"></line>
+
+                                <g stroke="#0d9488" strokeWidth="1.5" opacity="0.8">
+                                    <line x1="80" y1="240" x2="160" y2="300" />
+                                    <line x1="160" y1="300" x2="240" y2="300" />
+                                    <line x1="240" y1="300" x2="320" y2="240" />
+                                    <line x1="80" y1="240" x2="320" y2="240" />
+                                    <line x1="80" y1="240" x2="240" y2="300" />
+                                    <line x1="160" y1="300" x2="320" y2="240" />
                                 </g>
-                                <circle cx="200" cy="80" fill="#0d9488" r="3"></circle>
-                                <circle cx="320" cy="200" fill="#0d9488" r="3"></circle>
-                                <circle cx="200" cy="320" fill="#0d9488" r="3"></circle>
-                                <circle cx="80" cy="200" fill="#0d9488" r="3"></circle>
+
+                                <g fill="#2dd4bf" opacity="0.6">
+                                    <circle cx="120" cy="270" r="2.5" />
+                                    <circle cx="200" cy="300" r="2.5" />
+                                    <circle cx="280" cy="270" r="2.5" />
+                                    <circle cx="200" cy="240" r="2.5" />
+                                </g>
+
+                                <g transform="translate(200, 90)">
+                                    <circle cx="0" cy="0" r="35" fill="url(#server-grad)" stroke="#2dd4bf" strokeWidth="1.5" filter="url(#glow)" />
+                                    <path d="M-12 -8 h24 v4 h-24 z M-12 0 h24 v4 h-24 z M-12 8 h24 v4 h-24 z" fill="#ffffff" opacity="0.9" />
+                                    <text x="0" y="-45" fill="#2dd4bf" fontSize="11" fontFamily="monospace" fontWeight="bold" textAnchor="middle" letterSpacing="1">Centralized Server</text>
+                                    <text x="0" y="52" fill="#94a3b8" fontSize="9" fontFamily="monospace" textAnchor="middle">Node.js + DB</text>
+                                </g>
+
+                                <g stroke="#2dd4bf" strokeWidth="1" fill="url(#peer-grad)">
+                                    <g transform="translate(80, 240)">
+                                        <circle cx="0" cy="0" r="22" />
+                                        <circle cx="0" cy="0" r="5" fill="#0d9488" stroke="none" />
+                                        <text x="-32" y="4" fill="#2dd4bf" fontSize="10" fontFamily="monospace" fontWeight="bold" textAnchor="end" letterSpacing="1">Peer A</text>
+                                    </g>
+                                    <g transform="translate(160, 300)">
+                                        <circle cx="0" cy="0" r="22" />
+                                        <circle cx="0" cy="0" r="5" fill="#0d9488" stroke="none" />
+                                        <text x="0" y="38" fill="#2dd4bf" fontSize="10" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle" letterSpacing="1">Peer B</text>
+                                    </g>
+                                    <g transform="translate(240, 300)">
+                                        <circle cx="0" cy="0" r="22" />
+                                        <circle cx="0" cy="0" r="5" fill="#0d9488" stroke="none" />
+                                        <text x="0" y="38" fill="#2dd4bf" fontSize="10" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle" letterSpacing="1">Peer C</text>
+                                    </g>
+                                    <g transform="translate(320, 240)">
+                                        <circle cx="0" cy="0" r="22" />
+                                        <circle cx="0" cy="0" r="5" fill="#0d9488" stroke="none" />
+                                        <text x="32" y="4" fill="#2dd4bf" fontSize="10" fontFamily="sans-serif" fontWeight="bold" textAnchor="start" letterSpacing="1">Peer D</text>
+                                    </g>
+                                </g>
+
+                                <g transform="translate(15, 365)">
+                                    <line x1="0" y1="0" x2="20" y2="0" stroke="#0d9488" strokeWidth="2" />
+                                    <text x="30" y="4" fill="#94a3b8" fontSize="9" fontFamily="monospace" textAnchor="start">WebRTC Data Channel (P2P)</text>
+
+                                    <line x1="0" y1="18" x2="20" y2="18" stroke="#64748b" strokeWidth="1.5" strokeDasharray="3 3" />
+                                    <text x="30" y="22" fill="#94a3b8" fontSize="9" fontFamily="monospace" textAnchor="start">Tracker Signaling (WSS)</text>
+                                </g>
                             </svg>
                             <div className="absolute bottom-6 right-6 px-4 py-2 border border-slate-700 bg-slate-950 text-[10px] font-mono text-slate-400 dark:text-slate-500">
                                 FIG 1.0: HYBRID P2P TOPOLOGY
@@ -403,7 +454,7 @@ export default function LandingPage() {
                             type="email"
                         />
                         */}
-                        <button 
+                        <button
                             onClick={() => navigateTo("register")}
                             className="px-10 py-4 bg-accent hover:bg-accent/90 text-white text-[14px] font-bold uppercase tracking-widest rounded-sm transition-all shadow-lg transform"
                         >

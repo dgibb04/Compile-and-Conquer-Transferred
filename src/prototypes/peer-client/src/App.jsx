@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import Header from "./components/Header";
-import MainPage from "./components/pages/MainPage";
 import LoginPage from "./components/pages/LoginPage";
 import SupportPage from "./components/pages/SupportPage";
 import MyFilesPage from "./components/pages/MyFilesPage";
