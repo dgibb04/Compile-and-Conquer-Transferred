@@ -11,8 +11,29 @@ import {
   resendRegisterCodeService,
   login,
   mfaVerify,
-  tempRegistrations,
 } from '../src/modules/auth/auth.service.js';
+
+// Mock redis
+import redisClient from '../src/config/redis.js';
+
+export const tempRegistrations = new Map();
+
+redisClient.setEx = jest.fn(async (key, ttl, value) => {
+  const parsed = JSON.parse(value);
+  parsed.expiresAt = Date.now() + (ttl * 1000);
+  tempRegistrations.set(key.replace('reg:', ''), parsed);
+});
+redisClient.get = jest.fn(async (key) => {
+  const val = tempRegistrations.get(key.replace('reg:', ''));
+  if (val && val.expiresAt < Date.now()) {
+    tempRegistrations.delete(key.replace('reg:', ''));
+    return null;
+  }
+  return val ? JSON.stringify(val) : null;
+});
+redisClient.del = jest.fn(async (key) => {
+  tempRegistrations.delete(key.replace('reg:', ''));
+});
 import {
   resetAllMocks,
   testData,
@@ -552,7 +573,7 @@ describe('Auth Service', () => {
         const result = await verifyRegistrationService(registerToken, code);
 
         expect(result.error).toBeTruthy();
-        expect(result.error).toMatch(/verification expired/i);
+        expect(result.error).toMatch(/invalid or expired token/i);
       });
 
       test('should accept token that is just about to expire', async () => {
