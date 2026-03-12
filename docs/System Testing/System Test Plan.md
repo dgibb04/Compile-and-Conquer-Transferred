@@ -1,115 +1,142 @@
-# System Test Plan — Phase 5
-
-**Project:** Compile & Conquer — Peer-to-Peer Academic File Sharing App
-**Version:** 1.0
-**Date:** March 10, 2026
-**Authors:** Aiden Paleczny, David Gibb, Clayton McCormack, Blake Weigel-Dumas, Nicholas Woo
+# System Test Plan
+**Project:** StudyShare
+**Phase:** Phase 5 – System Testing
+**Date:** March 9, 2026
+**Team:** Compile and Conquer
+**Test Environment:** Production — https://study-share.app
 
 ---
 
 ## 1. Test Objectives
 
-The objective of Phase 5 system testing is to:
+Our objective is to validate that the system supports the top 15 core user journeys without critical defects, and that all high/medium severity defects are identified and resolved before the final demo and delivery on March 13, 2026.
 
-- Validate that the system supports all core user journeys (authentication, file management, group collaboration, peer-to-peer sharing, and real-time collaborative editing) end-to-end without critical defects.
-- Verify that high and medium-severity defects identified during Sprint 2 integration are resolved or mitigated.
-- Confirm that the system meets basic non-functional requirements for performance, usability, and security.
-- Establish that the system is acceptable for the final faculty advisor demo and course hand-in.
+Specifically, we aim to:
+- Confirm that all end-to-end user flows function correctly on the deployed production system at https://study-share.app.
+- Verify that non-functional requirements (performance, security, usability) meet an acceptable threshold for final release.
+- Ensure the system is stable and demonstrable in a live environment.
+
+All tests are executed **manually** by team members — no automated test scripts are required.
 
 ---
 
 ## 2. Scope
 
 ### In Scope
+The following features and flows are tested in Phase 5:
 
-The following core user journeys are selected for system testing based on their criticality to the product's value proposition:
-
-1. **User Authentication** — Registration, email verification, login, MFA, and session management.
-2. **File Management** — Upload files with metadata/tags, download, search, and delete via the central server.
-3. **Group Collaboration** — Create groups, manage members, assign roles, enforce RBAC permissions, and share files within groups.
-4. **Peer-to-Peer File Transfer** — Discover peers, browse peer inventories, request and transfer files via WebRTC data channels.
-5. **Live Collaborative Editing** — Open a shared document session, edit simultaneously with multiple users, and observe real-time synchronization via Yjs/WebRTC.
+| # | Feature / Flow |
+|---|---|
+| 1 | User Login without MFA |
+| 2 | User Login with invalid credentials |
+| 3 | User Registration |
+| 4 | User Login with MFA |
+| 5 | File Upload |
+| 6 | File Download |
+| 7 | Group Creation |
+| 8 | Group Member Invite and Join (Email) |
+| 9 | File Sharing within a Group |
+| 10 | Peer-to-Peer Collaboration Session (WebRTC) |
+| 11 | Unauthenticated API Access Rejected |
+| 12 | Logout and Session Invalidation |
+| 13 | File Deletion and Ownership Enforcement |
+| 14 | Public Group Discovery and Join |
+| 15 | Collaborative Editor (Real-Time Co-Editing) |
 
 ### Out of Scope
+The following are explicitly not tested in Phase 5, with rationale:
 
-The following items are formally excluded from Phase 5 testing. See `Missing Must-Have Features.md` for full rationale.
-
-- **Persistent Version History (Yjs to Postgres) [3.1.A]:** The persistence layer was deferred from Sprint 2. In-session collaboration works correctly; persistence across restarts is not tested.
-- **Version History Viewer UI [3.1.C]:** Blocked by the persistence layer. Dropped from Phase 5 scope.
-- **Advanced Permission Overrides:** Complex file-level and user-level permission overrides are partially implemented but excluded from critical-path system testing.
-
----
-
-## 3. Test Types
-
-| Test Type | Description |
-|:---|:---|
-| **Functional System Testing (End-to-End)** | Manual execution of core user journeys through the full stack — frontend UI, backend API, database, and P2P infrastructure — to verify correct integrated behavior. |
-| **Non-Functional: Performance** | Verify that API endpoints respond within acceptable thresholds (< 500ms) under standard single-user load. |
-| **Non-Functional: Security** | Verify that unauthenticated requests are rejected (401), MFA cannot be bypassed, passwords are hashed, and session cookies are secure. |
-| **Non-Functional: Usability** | Verify that core workflows are completable without confusion, error messages are clear, and navigation is intuitive for a first-time user. |
-| **Acceptance Testing** | Confirm the system boots reliably via Docker Compose, all services start without errors, and a user can complete a full workflow from registration to file sharing. |
+| Feature | Rationale |
+|---|---|
+| TURN/STUN server configuration (coturn) | Infrastructure-level; WebRTC P2P tested via signaling only |
+| Admin role management UI | Not fully implemented in Sprint 2 |
+| File versioning history UI | Backend schema exists but frontend not complete |
 
 ---
 
-## 4. Test Environment
+## 3. Test Types & Tools
 
-| Component | Configuration |
-|:---|:---|
-| **Deployment** | Docker Compose (docker-compose.yml) with all services: backend, frontend, PostgreSQL, signaling server, Nginx reverse proxy. |
-| **Browsers** | Google Chrome (latest), Mozilla Firefox (latest). |
-| **Desktop App** | Electron packaged build on macOS. |
-| **Operating Systems** | macOS (primary), Windows (secondary verification). |
-| **Database** | PostgreSQL 16 running in Docker container, initialized with schema migrations. |
-| **Network** | Local network for P2P testing; two separate browser sessions or devices for multi-user scenarios. |
+### System / Functional Tests
+Manual end-to-end tests executed by team members in a web browser against the live production system at **https://study-share.app**. Each core user journey has a corresponding test case (see System Test Cases document).
 
----
+### Non-Functional Checks
+- **Performance:** Page load and API responses should complete within 3 seconds under normal usage.
+- **Security:** Unauthenticated requests to protected routes must return 401. Invalid credentials must be rejected.
+- **Usability:** Error messages must be clearly displayed in the UI for invalid actions.
 
-## 5. Entry and Exit Criteria
+### Regression Tests
+Re-run all affected test cases after any defect fix to confirm no regressions.
 
-### Entry Criteria
-- All Sprint 2 code is merged and the `aiden` branch is stable.
-- Docker Compose environment starts without errors (`docker compose up` succeeds).
-- Database schema is initialized and backend API responds to health checks.
-- At least two user accounts can be created for multi-user test scenarios.
-
-### Exit Criteria
-- All 5 functional test cases (TC-01 through TC-05) pass.
-- All non-functional checks (NFC-01, NFC-02, NFC-03) pass or have documented mitigations.
-- Acceptance test (ACC-01) passes.
-- No critical or high-severity defects remain open.
-- Test Execution Log is complete with all results recorded.
+### Tools
+- **Browser:** Chrome (primary), with DevTools for network inspection
+- **API testing:** Postman — target `https://study-share.app/api`
+- **Email:** Real email inbox for MFA and invite tests
 
 ---
 
-## 6. Risks and Mitigations
+## 4. Automated API & Unit Testing (Backend)
 
-| Risk | Impact | Mitigation |
-|:---|:---|:---|
-| WebRTC P2P connections fail behind strict NAT/firewall | TC-04 and TC-05 may fail in certain network environments | Test on local network; TURN server configuration available as fallback. |
-| SMTP email service unavailable for MFA/verification codes | TC-01 registration flow blocked | In development mode, verification codes are returned in the API response for testing. |
-| Single-machine P2P testing limitations | Peer discovery and transfer may behave differently than multi-machine scenarios | Use separate browser profiles/sessions to simulate distinct peers; verify signaling server correctly brokers connections. |
-| Redis unavailability | Registration token storage fails | Redis connection is validated on startup; fallback error handling tested in auth.service.test.js. |
+In addition to the manual system tests above, the backend has an existing suite of automated unit and integration tests located in `src/prototypes/backend/tests/`. These tests were written using **Jest** and **Supertest** and cover the core API modules at the service and controller level.
 
----
+### Test Files
 
-## 7. Tools
+| File | Type | Tests | Coverage |
+|---|---|---|---|
+| `auth.validators.test.js` | Unit | 95 | Input validation (email, name, password format) |
+| `passwordPolicy.test.js` | Unit | 45 | Password policy rules and edge cases |
+| `auth.service.test.js` | Unit | 120+ | Registration, verification, login, MFA service functions |
+| `sessions.integration.test.js` | Integration | 95+ | All 6 session API endpoints — full HTTP request/response cycle |
+| `peers.integration.test.js` | Integration | 60+ | All 11 peer API endpoints — registration, heartbeat, inventory, access control |
+| `external-dependencies.test.js` | Unit | — | External service mocking (email, DB) |
 
-| Tool | Purpose |
-|:---|:---|
-| **Chrome / Firefox DevTools** | UI interaction, network inspection, console error monitoring during manual testing. |
-| **Postman** | API endpoint response time measurement and direct endpoint verification. |
-| **Docker Desktop** | Environment orchestration and service health monitoring. |
-| **Jest** | Automated unit and integration test execution for backend services. |
-| **Electron App** | Desktop application testing for local storage and P2P workflows. |
+**Total automated tests: 415+**
 
----
+### What the Automated Tests Cover
 
-## 8. Test Schedule
+**Auth Module (260+ tests):**
+- User registration: happy path, email/name/password edge cases, duplicate email, DB errors
+- Email verification: token validation, code expiry, consumed codes
+- Login: valid/invalid credentials, generic error messages (no email enumeration), MFA flow
+- MFA verification: code expiry, reuse prevention, JWT token validation
+- Rate limiting on verification code resend
+- Security: bcrypt hashing, timing-attack-safe comparisons, no sensitive data in responses
 
-| Phase | Date | Activity |
-|:---|:---|:---|
-| Environment setup and smoke test | March 8, 2026 | Docker Compose deployment, database initialization, service health verification. |
-| High-priority test execution (TC-01 through TC-05) | March 9 – 10, 2026 | Execute all functional test cases and non-functional checks. |
-| Defect fixing and re-testing | March 10 – 11, 2026 | Fix any identified defects, re-run failed test cases, update execution log. |
-| Final acceptance and sign-off | March 12, 2026 | ACC-01 execution, final log review, documentation commit to main. |
+**Sessions Integration (95+ tests):**
+- `POST /api/sessions` — create/update collaborative session
+- `DELETE /api/sessions/:roomId` — end a session
+- `GET /api/sessions` — list user sessions
+- `GET /api/sessions/my-sessions` — alternate sessions endpoint
+- `GET /api/sessions/room/:roomId` — room participants with permission check
+- `POST /api/sessions/:roomId/activity` — heartbeat/activity update
+- `GET /api/sessions/stats` — user room statistics
+- Authentication enforcement (401 on all unauthenticated requests)
+- Permission/authorization checks (403 for insufficient access)
+- Database error handling (500 responses)
+
+### Coverage Results (Auth Module)
+
+| Metric | Target | Achieved |
+|---|---|---|
+| Statements | 95% | 96% |
+| Branches | 90% | 92% |
+| Functions | 100% | 100% |
+| Lines | 95% | 95% |
+
+### Running the Automated Tests
+
+```bash
+cd src/prototypes/backend
+npm install
+npm test                          # Run all tests
+npm run test:coverage             # Run with coverage report
+npm test -- tests/auth.service.test.js        # Run auth tests only
+npm test -- tests/sessions.integration.test.js # Run sessions tests only
+```
+
+### Known Limitations Identified by Tests
+
+The automated tests identified the following known limitations documented for future improvement:
+- Email addresses with leading/trailing spaces are not trimmed before validation
+- No brute-force rate limiting on the login endpoint (only on code resend)
+- No account lockout after repeated failed login attempts
+- No password history enforcement

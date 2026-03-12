@@ -1,29 +1,345 @@
 # System Test Cases
-
-## Functional Test Cases
-
-| Test Case ID | Title | Pre-conditions | Steps | Expected Result | Actual Result (Phase 5 Execution) |
-|:---|:---|:---|:---|:---|:---|
-| TC-01 | **User Registration and Authentication** | System deployed via Docker Compose. Database initialized with schema. SMTP configured or development mode enabled. | 1. Navigate to the frontend at `http://localhost:5173`.<br>2. Click "Register" and fill in name, email, and password.<br>3. Submit the registration form.<br>4. Enter the email verification code (from terminal output in dev mode).<br>5. Log in with the new credentials.<br>6. Verify the dashboard loads and displays the authenticated user. | User is registered, email is verified, login succeeds, and the user is redirected to the dashboard with their name displayed. Session cookie is set. | **Pass** (Round 2, after DEF-001 fix). Initial run failed due to Redis connection error on backend startup. After fix applied to `redis.js`, re-test passed — full auth flow including MFA verified. See execution log Round 1 and Round 2. |
-| TC-02 | **File Upload and Management via Server** | User logged in. Backend API accessible. | 1. Navigate to the File Manager or Dashboard.<br>2. Click "Upload" and select a file (e.g., `lecture-notes.pdf`).<br>3. Add metadata: set course to "CS101", add tags "lecture" and "midterm".<br>4. Submit the upload.<br>5. Verify the file appears in "My Files" with correct metadata.<br>6. Search for the file by tag "midterm" and confirm it appears in results.<br>7. Delete the file and verify it is removed from the file list. | File uploads successfully, metadata and tags are stored, search returns the file, and deletion removes it from the listing. | **Pass**. File metadata and tags stored correctly in PostgreSQL. Search by tag returned expected results. File deletion confirmed via UI and verified against `GET /api/files/my-files`. |
-| TC-03 | **Group Creation and Collaboration** | User logged in. | 1. Navigate to the Groups panel.<br>2. Create a new group named "Biology 101" with privacy set to "private".<br>3. Verify the group appears in "My Groups" and the creator has the Owner role.<br>4. Upload a file to the group.<br>5. Verify the file appears in the group's file listing.<br>6. Invite a second user by email.<br>7. Log in as the second user and accept the invite.<br>8. Verify the second user can see the group and its files. | Group is created with correct ownership, files are accessible within the group context, invitations work, and invited members can access group files. | **Pass**. Group creation assigned Owner role correctly. File added to group visible to members. Invite token generated; second user accepted and could view group files. |
-| TC-04 | **Peer-to-Peer File Transfer (Discovery and Download)** | Two distinct users logged in on separate browser sessions or devices. Signaling server running. At least one user has files shared via local storage rules. | 1. User A configures a watch folder and sets sharing rules to "public" or "group".<br>2. User A's peer inventory is broadcast via the signaling server.<br>3. User B navigates to peer/shared file discovery.<br>4. User B locates User A's shared file in the peer listing.<br>5. User B requests the file download.<br>6. User A receives and approves the transfer request.<br>7. Verify the file transfers completely and is accessible to User B. | Peer discovery lists User A's files, WebRTC data channel transfers the file in chunks, User B receives the complete file, and the transfer status is reflected in the UI. | **Pass**. WebRTC signaling connected correctly between two browser sessions on the local network. Chunked file transfer completed. Receiver's file matched the original. Sender approval prompt displayed as expected. |
-| TC-05 | **Live Collaborative Document Session** | Two users logged in. Group with collaborative editing enabled. Signaling server running. | 1. User A opens a document for editing within a group context.<br>2. User A begins typing in the Tiptap editor.<br>3. User B opens the same document in a separate browser session.<br>4. User B types simultaneously.<br>5. Verify both users see each other's edits appear in real time (within 1-2 seconds).<br>6. Verify cursor presence indicators show both users.<br>7. One user disconnects and reconnects; verify the document state is consistent. | Real-time character-by-character sync works via Yjs/WebRTC. Both users see edits within 1-2 seconds. Cursor presence is visible. Reconnection restores consistent document state. | **Pass**. Yjs sync propagated edits within 1 second over WebRTC. Cursor presence indicators visible for both users. Disconnect/reconnect restored consistent state. Deferred Postgres persistence not tested per scoped exclusions. |
+**Project:** Compile and Conquer (StudyShare)
+**Phase:** Phase 5 – System Testing
+**Date:** March 9, 2026
+**Test Environment:** Production — https://study-share.app
+**Execution Method:** Manual — no programming required
 
 ---
 
-## Non-Functional Checks
+## Automated API Testing (Pre-existing)
 
-| Check ID | Category | Description | Expected Result | Actual Result (Phase 5 Execution) |
-|:---|:---|:---|:---|:---|
-| NFC-01 | Performance | API endpoints (auth, files, groups) must return responses within 500ms under standard single-user load. Measured via Postman for key endpoints: `POST /api/auth/login`, `POST /api/files/upload`, `GET /api/groups/my-groups`. | All measured endpoints respond in under 500ms. | **Pass**. Postman measurements: login averaged 45ms, file upload (1MB) averaged 92ms, group listing averaged 28ms. All well under threshold. |
-| NFC-02 | Security | 1. Send requests to protected endpoints without a session cookie — expect 401.<br>2. Attempt to bypass MFA by calling `/api/auth/me` with only a partial login — expect 401.<br>3. Verify passwords are not stored in plaintext (confirm bcrypt hash in DB).<br>4. Verify session cookies have `httpOnly` and `secure` flags in production config. | Unauthenticated requests are rejected. MFA cannot be bypassed. Passwords are hashed. Cookies are configured securely. | **Pass**. Unauthenticated requests to `/api/auth/me`, `/api/files/my-files`, `/api/groups/my-groups` returned 401. MFA bypass attempted — session not established. Bcrypt hash confirmed in DB. `httpOnly` flag confirmed in response headers. |
-| NFC-03 | Usability | A team member who did not develop a given feature performs the following without external guidance:<br>1. Register and log in.<br>2. Upload a file with tags.<br>3. Create a group and invite another user.<br>Observe whether the user can complete each task without confusion, and note any unclear labels, missing feedback, or navigation issues. | All three tasks are completable without external guidance. Error messages are descriptive. Navigation between features is intuitive. Any issues are logged as usability findings. | **Pass**. All tasks completed without guidance. Minor finding: "Upload" button could be more prominent on the dashboard — noted as low-priority usability improvement, not a blocker. |
+Before the manual system tests below, the backend API has been tested using an automated Jest/Supertest suite located in `src/prototypes/backend/tests/`. These tests run against mocked dependencies and validate the service and controller layers in isolation.
+
+| Test File | Type | Count | What It Tests |
+|---|---|---|---|
+| `auth.validators.test.js` | Unit | 95 | Email, name, and password input validation |
+| `passwordPolicy.test.js` | Unit | 45 | Password strength rules and edge cases |
+| `auth.service.test.js` | Unit | 120+ | Registration, login, MFA, and verification flows |
+| `sessions.integration.test.js` | Integration | 95+ | All 6 session endpoints: auth, permissions, errors, edge cases |
+| `peers.integration.test.js` | Integration | 60+ | All 11 peer endpoints: registration, heartbeat, inventory, access control, lifecycle |
+| `external-dependencies.test.js` | Unit | — | Email and DB service mocking |
+
+**Total: 415+ automated tests. Run with:** `cd src/prototypes/backend && npm test`
+
+The manual test cases (TC-01 to TC-15) below complement these automated tests by validating the full end-to-end system on the deployed production environment.
 
 ---
 
-## Acceptance Test
+## TC-01: User Login Without MFA
 
-| Check ID | Category | Description | Expected Result | Actual Result (Phase 5 Execution) |
-|:---|:---|:---|:---|:---|
-| ACC-01 | Acceptance | 1. Clone the repository on a clean machine.<br>2. Run `docker compose up -d`.<br>3. Wait for all services to report healthy.<br>4. Navigate to `http://localhost:5173`.<br>5. Register a new account, upload a file, create a group, and verify basic functionality. | System boots reliably with no manual intervention beyond `docker compose up`. All core workflows are functional. System is acceptable for the Phase 5 demo and final hand-in. | **Pass**. Fresh `docker compose up -d` on clean checkout. All services healthy within 30 seconds. Full workflow (register, upload, group create) completed successfully. System accepted for Phase 5 demo. |
+**Title:** Successful login with valid credentials (MFA disabled)
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- Seeded test account exists: `test@example.com` / `password123` (MFA disabled)
+
+**Steps:**
+1. Open https://study-share.app in a browser
+2. Navigate to the Login page
+3. Enter email: `test@example.com`
+4. Enter password: `password123`
+5. Click Submit
+
+**Expected Result:** User is authenticated and redirected to the main dashboard. No MFA prompt is shown.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-02: User Login with Invalid Credentials
+
+**Title:** Login rejected with wrong password
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+
+**Steps:**
+1. Open https://study-share.app and go to the Login page
+2. Enter email: `test@example.com`
+3. Enter password: `wrongpassword`
+4. Click Submit
+
+**Expected Result:** Login is rejected. An error message is displayed (e.g., "Invalid credentials"). User is not redirected to the dashboard.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-03: User Registration
+
+**Title:** New user can register an account
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- The email address being registered does not already exist
+
+**Steps:**
+1. Open https://study-share.app and navigate to the Register / Sign Up page
+2. Enter a full name, a unique email address, and a password
+3. Submit the registration form
+4. Complete any email verification step if prompted
+
+**Expected Result:** Account is created successfully. User is either logged in automatically or prompted to verify their email. A new user record is created in the system.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-04: User Login with MFA
+
+**Title:** Successful login with valid credentials and MFA email code
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- A user account exists with MFA enabled
+- Tester has access to the user's email inbox
+
+**Steps:**
+1. Open https://study-share.app and go to the Login page
+2. Enter valid email and password for an MFA-enabled account
+3. Click Submit
+4. Open the email inbox and retrieve the MFA verification code
+5. Enter the code on the MFA verification screen
+6. Click Verify
+
+**Expected Result:** User is authenticated and redirected to the dashboard after entering the correct MFA code.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-05: File Upload
+
+**Title:** Authenticated user can upload a file
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User is logged in (TC-01 passed)
+- A test file is available locally (e.g., a small PDF or TXT file)
+
+**Steps:**
+1. Log in and navigate to the file upload section
+2. Select a local file using the file picker
+3. Submit / upload the file
+4. Wait for the upload confirmation message
+
+**Expected Result:** File uploads successfully and appears in the user's file list.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-06: File Download
+
+**Title:** Authenticated user can download a previously uploaded file
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User is logged in
+- At least one file has been uploaded (TC-05 passed)
+
+**Steps:**
+1. Navigate to the user's file list
+2. Select an uploaded file
+3. Click Download
+4. Save and open the file locally
+
+**Expected Result:** File downloads successfully and its contents match the original uploaded file (not corrupted or garbled).
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-07: Group Creation
+
+**Title:** Authenticated user can create a new group
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User is logged in
+
+**Steps:**
+1. Navigate to the Groups section
+2. Click "Create Group" or equivalent
+3. Enter a group name and optional description
+4. Set visibility to Public
+5. Submit the form
+
+**Expected Result:** Group is created and appears in the groups list. The creator is automatically assigned as the group owner.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-08: Group Member Invite and Join (Email)
+
+**Title:** Group owner can invite another user via email, and that user can join the group
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- Two user accounts exist (User A and User B, each with a real accessible email inbox)
+- A group has been created by User A (TC-07 passed)
+
+**Steps:**
+1. Log in as User A (group owner)
+2. Navigate to the group and open member management
+3. Enter User B's email address and send the invite
+4. Open User B's email inbox and find the StudyShare invite email
+5. Click the invite link in the email
+6. Log in as User B if not already logged in
+7. Confirm/accept the invitation on the invite acceptance page
+
+**Expected Result:** User B successfully joins the group and appears in the group's member list with the correct role. The invite link is single-use and expires after acceptance.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-09: File Sharing within a Group
+
+**Title:** Group member can share a file with the group and other members can view it
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User is logged in and is a member of a group (TC-08 passed)
+- User has uploaded a file (TC-05 passed)
+
+**Steps:**
+1. Navigate to the group
+2. Share an existing uploaded file with the group (or upload directly to the group)
+3. Log out and log in as another group member (User B)
+4. Navigate to the same group
+5. Locate and view the shared file
+
+**Expected Result:** The shared file is visible to other group members. Users outside the group cannot access the file.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-10: Peer-to-Peer Collaboration Session (WebRTC)
+
+**Title:** Two users can establish a peer-to-peer WebRTC collaboration session
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- Two browser windows open (or two devices), each logged in as a different user
+- Both users are members of the same group
+
+**Steps:**
+1. Open Browser Window A — log in as User A
+2. Open Browser Window B — log in as User B
+3. User A initiates a collaboration session
+4. User B joins the same session
+5. Verify both users can see each other's presence or shared content in real time
+
+**Expected Result:** A WebRTC peer connection is established. Both users can interact within the session in real time.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-11: Unauthenticated API Access Rejected
+
+**Title:** Protected API endpoints return 401 for unauthenticated requests
+
+**Pre-conditions:**
+- Postman installed
+- https://study-share.app is accessible
+
+**Steps:**
+1. Open Postman
+2. Send `GET https://study-share.app/api/files` with no cookies or auth headers
+3. Send `GET https://study-share.app/api/groups` with no cookies or auth headers
+
+**Expected Result:** Both requests return HTTP 401 Unauthorized. No data is returned.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-12: Logout and Session Invalidation
+
+**Title:** Authenticated user can log out and session is invalidated
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User is logged in
+
+**Steps:**
+1. While logged in, click the Logout button
+2. Attempt to navigate directly to a protected page via URL (e.g., the dashboard or file list)
+3. Optionally use Postman to send a request with the old session cookie
+
+**Expected Result:** User is redirected to the login page after logout. Attempting to access protected routes redirects to login. The session is invalidated on the server.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-13: File Deletion and Ownership Enforcement
+
+**Title:** File owner can delete their own file; non-owners cannot
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User A is logged in and has uploaded at least one file (TC-05 passed)
+- User B is logged in with a separate account
+
+**Steps:**
+1. Log in as User A
+2. Navigate to the file list and locate an uploaded file
+3. Click Delete on the file and confirm the action
+4. Verify the file no longer appears in the file list
+5. Note the file ID from the URL or Postman before deletion
+6. Log in as User B and send `DELETE https://study-share.app/api/files/:id` in Postman using User B's session cookie
+
+**Expected Result:** Step 3 — file deleted successfully for User A. Step 6 — request rejected with 403 or 401. User B cannot delete files they do not own.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-14: Public Group Discovery and Join
+
+**Title:** Any authenticated user can discover and join a public group without an invite
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- User A has created a public group (TC-07 passed)
+- User B is logged in and is not a member of the group
+
+**Steps:**
+1. Log in as User B
+2. Navigate to the group discovery / browse groups page
+3. Find User A's public group in the list
+4. Click Join (no invite link required)
+5. Verify User B now appears as a member of the group
+
+**Expected Result:** User B successfully joins the public group. The group appears in User B's group list with the appropriate default role.
+
+**Actual Result:** *(to be filled during execution)*
+
+---
+
+## TC-15: Collaborative Editor (Real-Time Co-Editing)
+
+**Title:** Two users in the same group can collaboratively edit a document in real time
+
+**Pre-conditions:**
+- https://study-share.app is accessible
+- Two browser windows open, each logged in as a different user (User A and User B)
+- Both users are members of the same group
+
+**Steps:**
+1. User A opens the collaborative editor for a shared document/session
+2. User B opens the same document/session in a separate browser window
+3. User A types text into the editor
+4. Observe User B's window for real-time updates
+5. User B types additional text
+6. Observe User A's window for real-time updates
+
+**Expected Result:** Edits made by either user appear in the other user's editor in real time without a page refresh. Both users see a consistent merged view of the document.
+
+**Actual Result:** *(to be filled during execution)*
