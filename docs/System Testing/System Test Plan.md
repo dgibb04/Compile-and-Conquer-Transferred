@@ -1,8 +1,8 @@
 # System Test Plan
-**Project:** Compile and Conquer (StudyShare)
+**Project:** StudyShare
 **Phase:** Phase 5 – System Testing
 **Date:** March 9, 2026
-**Team:** Powerless
+**Team:** Compile and Conquer
 **Test Environment:** Production — https://study-share.app
 
 ---
