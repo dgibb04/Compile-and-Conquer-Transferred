@@ -81,6 +81,10 @@ export async function getGroupRolePermissions(req, res) {
   return service.getGroupRolePermissions(req, res);
 }
 
+export async function getMyGroupPermissions(req, res) {
+  return service.getMyGroupPermissions(req, res);
+}
+
 export async function getGroupUserPermissions(req, res) {
   return service.getGroupUserPermissions(req, res);
 }

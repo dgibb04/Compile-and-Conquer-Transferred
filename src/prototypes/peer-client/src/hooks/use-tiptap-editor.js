@@ -1,6 +1,16 @@
 import { useCurrentEditor, useEditorState } from "@tiptap/react"
 import { useMemo } from "react"
 
+function isEditorReady(editor) {
+  return Boolean(
+    editor &&
+      !editor.isDestroyed &&
+      editor.view &&
+      editor.state &&
+      typeof editor.commands === "object"
+  )
+}
+
 /**
  * Hook that provides access to a Tiptap editor instance.
  *
@@ -14,7 +24,11 @@ import { useMemo } from "react"
  */
 export function useTiptapEditor(providedEditor) {
   const { editor: coreEditor } = useCurrentEditor()
-  const mainEditor = useMemo(() => providedEditor || coreEditor, [providedEditor, coreEditor])
+  const mainEditor = useMemo(() => {
+    if (isEditorReady(providedEditor)) return providedEditor
+    if (isEditorReady(coreEditor)) return coreEditor
+    return null
+  }, [providedEditor, coreEditor])
 
   const editorState = useEditorState({
     editor: mainEditor,

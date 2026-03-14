@@ -78,6 +78,9 @@ import "@/components/tiptap-templates/simple/simple-editor.scss"
 import { ActiveUsersDropdown } from "../../ActiveUsersDropdown"
 
 const signalingUrl = import.meta.env.VITE_SIGNALING_URL || "ws://localhost:4444"
+const turnUrl = import.meta.env.VITE_TURN_URL
+const turnUsername = import.meta.env.VITE_TURN_UN
+const turnPassword = import.meta.env.VITE_TURN_PW
 
 const MainToolbarContent = ({
     onHighlighterClick,
@@ -86,6 +89,8 @@ const MainToolbarContent = ({
     peers,
     onLeave,
     providerRef,
+    onSave,
+    editor,
 }) => {
     return (
         <>
@@ -173,7 +178,7 @@ const MobileToolbarContent = ({
     </>
 )
 
-export function SimpleEditor({ roomName, userName, userColor, onLeave, title, groupId }) {
+export function SimpleEditor({ roomName, userName, userColor, onLeave, title, groupId, initialContent }) {
     const isMobile = useIsBreakpoint()
     const [mobileView, setMobileView] = useState("main")
     const toolbarRef = useRef(null)
@@ -184,6 +189,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
     const [groupFiles, setGroupFiles] = useState([])
     const [showGroupFiles, setShowGroupFiles] = useState(false)
     const [fileBusy, setFileBusy] = useState(false)
+    const [activePopup, setActivePopup] = useState(null)
     const [fileMeta, setFileMeta] = useState({
         courseId: "",
         projectId: "",
@@ -194,7 +200,40 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
     const isGroupSession = !!groupId
 
-    const supportedExtensions = ["txt", "md", "html", "json"]
+    const supportedExtensions = [
+        "txt",
+        "md",
+        "html",
+        "json",
+        "js",
+        "jsx",
+        "ts",
+        "tsx",
+        "c",
+        "h",
+        "cpp",
+        "hpp",
+        "cc",
+        "java",
+        "py",
+        "rb",
+        "go",
+        "rs",
+        "php",
+        "swift",
+        "kt",
+        "sql",
+        "sh",
+        "bash",
+        "zsh",
+        "yml",
+        "yaml",
+        "xml",
+        "css",
+        "scss",
+    ]
+    const supportedGroupOpenExtensions = new Set(supportedExtensions)
+    const supportedExtensionsLabel = supportedExtensions.join(", ")
 
     const getExportPayload = (format, editorInstance) => {
         if (!editorInstance) return ""
@@ -242,15 +281,39 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         editorInstance.commands.setContent(format === "html" ? content : safeHtml)
     }
 
+    const safePrompt = (message, defaultValue) => {
+        try {
+            if (typeof window?.prompt !== "function") return defaultValue
+            return window.prompt(message, defaultValue)
+        } catch (err) {
+            console.warn("Prompt unavailable, using default:", err?.message || err)
+            return defaultValue
+        }
+    }
+
     const promptForFormat = () => {
-        const input = window.prompt("Save format: txt, md, html, json", "txt")
+        const input = safePrompt(`Save format: ${supportedExtensionsLabel}`, "txt")
         if (!input) return null
         const format = input.trim().toLowerCase()
-        if (!supportedExtensions.includes(format)) return null
+        if (!supportedExtensions.includes(format)) {
+            window.alert(`Unsupported format. Use one of: ${supportedExtensionsLabel}.`)
+            return null
+        }
         return format
     }
 
-    const downloadFile = (filename, content, type = "text/plain") => {
+    const downloadFile = async (filename, content, type = "text/plain") => {
+        if (window?.ccLocal?.system?.saveTextFile) {
+            const extension = filename.split(".").pop()?.toLowerCase() || "txt"
+            const result = await window.ccLocal.system.saveTextFile({
+                defaultName: filename,
+                content: String(content),
+                extension,
+            })
+            if (result?.canceled) return
+            return
+        }
+
         const blob = new Blob([content], { type })
         const url = URL.createObjectURL(blob)
         const anchor = document.createElement("a")
@@ -262,12 +325,12 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         URL.revokeObjectURL(url)
     }
 
-    const saveLocal = () => {
+    const saveLocal = async () => {
         if (!editor) return
         const format = promptForFormat()
         if (!format) return
         const defaultName = `editor-${roomName}.${format}`
-        const filename = window.prompt("Filename", defaultName)
+        const filename = safePrompt("Filename", defaultName)
         if (!filename) return
         const payload = getExportPayload(format, editor)
         const mime =
@@ -276,7 +339,12 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                 : format === "json"
                 ? "application/json"
                 : "text/plain"
-        downloadFile(filename, payload, mime)
+        try {
+            await downloadFile(filename, payload, mime)
+        } catch (err) {
+            console.error("Failed to save local file:", err)
+            window.alert(err?.message || "Failed to save local file.")
+        }
     }
 
     const saveGroup = async () => {
@@ -288,7 +356,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         const format = promptForFormat()
         if (!format) return
         const defaultName = `group-${roomName}.${format}`
-        const filename = window.prompt("Filename", defaultName)
+        const filename = safePrompt("Filename", defaultName)
         if (!filename) return
         const payload = getExportPayload(format, editor)
         const mime =
@@ -331,8 +399,18 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                 response = await attemptUpload(true)
             }
             if (!response.ok) {
-                const errorData = await response.json().catch(() => null)
-                throw new Error(errorData?.error || "Failed to upload file")
+                const errorText = await response.text().catch(() => "")
+                let errorData = null
+                try {
+                    errorData = errorText ? JSON.parse(errorText) : null
+                } catch {
+                    errorData = null
+                }
+                const baseMessage = errorData?.error || errorData?.message || errorText || "Failed to upload file"
+                if (response.status === 401) {
+                    throw new Error(`Not authenticated in this client (${response.status}). Please log in again.`)
+                }
+                throw new Error(`${baseMessage} (${response.status})`)
             }
             setShowGroupFiles(true)
             await loadGroupFiles()
@@ -367,7 +445,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         if (!file || !editor) return
         const extension = file.name.split(".").pop()?.toLowerCase() || "txt"
         if (!supportedExtensions.includes(extension)) {
-            window.alert("Unsupported file format.")
+            window.alert(`Unsupported file format. Supported: ${supportedExtensionsLabel}.`)
             return
         }
         const content = await file.text()
@@ -377,6 +455,11 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
     const openGroupFile = async (file) => {
         if (!file || !editor) return
+        const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
+        if (!supportedGroupOpenExtensions.has(extension)) {
+            window.alert(`Unsupported group file format for editor open. Supported: ${supportedExtensionsLabel}.`)
+            return
+        }
         setFileBusy(true)
         try {
             const response = await fetch(`${API_BASE_URL}/api/files/${file.id}`, {
@@ -387,7 +470,6 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             }
             const blob = await response.blob()
             const content = await blob.text()
-            const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
             applyContentToEditor(extension, content, editor)
         } catch (err) {
             console.error("Failed to open group file:", err)
@@ -399,27 +481,33 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
     const ydocRef = useRef(null)
     const providerRef = useRef(null)
+    const editorReady = Boolean(editor && !editor.isDestroyed && editor.view)
 
     useEffect(() => {
-        if (editor || providerRef.current) return;
+        if (providerRef.current) return;
 
         const ydoc = getYDoc(roomName)
         ydocRef.current = ydoc
+
+        const validIceServers = [
+            {
+                urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
+            }
+        ];
+
+        if (turnUrl) {
+            validIceServers.push({
+                urls: turnUrl,
+                username: turnUsername,
+                credential: turnPassword
+            });
+        }
 
         const provider = new WebrtcProvider(roomName, ydoc, {
             signaling: [signalingUrl],
             peerOpts: {
                 config: {
-                    iceServers: [
-                        {
-                            urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
-                        },
-                        {
-                            urls: 'turn:152.42.146.59:3478',
-                            username: 'admin',
-                            credential: 'password123'
-                        }
-                    ]
+                    iceServers: validIceServers
                 }
             }
         })
@@ -496,6 +584,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             provider.awareness.off("change", updatePeers)
             provider.destroy();
             instance.destroy();
+            setEditor(null)
             setEditorPeers([]);
             providerRef.current = null;
         };
@@ -507,6 +596,23 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         }
     }, [isMobile, mobileView])
 
+    useEffect(() => {
+        if (!activePopup) return
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setActivePopup(null)
+            }
+        }
+        window.addEventListener("keydown", handleKeyDown)
+        return () => window.removeEventListener("keydown", handleKeyDown)
+    }, [activePopup])
+
+    useEffect(() => {
+        if (editor && initialContent) {
+            editor.commands.setContent(initialContent)
+        }
+    }, [editor, initialContent])
+
     const headerTitle = title || `Editor • ${roomName}`
 
     return (
@@ -514,158 +620,231 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             <div className="simple-editor-shell">
                 <div className="simple-editor-header">
                     <div>
-                        <p className="simple-editor-kicker">Collaborative Editor</p>
+                        {/*<p className="simple-editor-kicker">Collaborative Editor - Room: {roomName}</p>*/}
                         <h2 className="simple-editor-title">{headerTitle}</h2>
-                        <p className="simple-editor-subtitle">Room: {roomName}</p>
                     </div>
-                    <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-                        <button className="simple-editor-leave" onClick={onLeave}>
+                    <div className="simple-editor-header-actions">
+                        <button
+                            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => setActivePopup("file")}
+                            disabled={!editor}
+                        >
+                            File Ops
+                        </button>
+                        {isGroupSession && (
+                            <button
+                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors ml-2"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => setActivePopup("metadata")}
+                            >
+                                Metadata
+                            </button>
+                        )}
+                        <button className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors ml-2" onMouseDown={(e) => e.preventDefault()} onClick={onLeave}>
                             Leave
                         </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={saveLocal}
-                            disabled={!editor}
-                        >
-                            Save Local
-                        </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={saveGroup}
-                            disabled={!editor || !isGroupSession || fileBusy}
-                        >
-                            Save Group
-                        </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={openLocalFile}
-                            disabled={!editor}
-                        >
-                            Open Local
-                        </button>
-                        <button
-                            className="simple-editor-leave"
-                            onClick={() => {
-                                const next = !showGroupFiles
-                                setShowGroupFiles(next)
-                                if (next) void loadGroupFiles()
-                            }}
-                            disabled={!editor || !isGroupSession}
-                        >
-                            Open Group
-                        </button>
-                        <input
-                            ref={localFileInputRef}
-                            type="file"
-                            className="hidden"
-                            accept=".txt,.md,.html,.json"
-                            onChange={handleLocalFileChange}
-                        />
                     </div>
                 </div>
-                <div className="flex flex-col gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <p className="text-(--color-text) text-sm font-semibold">Save metadata</p>
-                        <span className="text-(--color-text-muted) text-xs">
-                            Applies to group uploads
-                        </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                            type="text"
-                            value={fileMeta.courseId}
-                            onChange={(e) =>
-                                setFileMeta((prev) => ({ ...prev, courseId: e.target.value }))
-                            }
-                            placeholder="Course ID"
-                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
-                        />
-                        <input
-                            type="text"
-                            value={fileMeta.projectId}
-                            onChange={(e) =>
-                                setFileMeta((prev) => ({ ...prev, projectId: e.target.value }))
-                            }
-                            placeholder="Project ID"
-                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
-                        />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            <input
-                                type="text"
-                                value={fileMeta.currentTag}
-                                onChange={(e) =>
-                                    setFileMeta((prev) => ({ ...prev, currentTag: e.target.value }))
-                                }
-                                placeholder="Add a tag"
-                                className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                        e.preventDefault()
-                                        handleAddTag()
-                                    }
-                                }}
-                            />
-                            <button
-                                type="button"
-                                onClick={handleAddTag}
-                                className="flex items-center justify-center rounded-lg h-9 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
-                            >
-                                Add tag
-                            </button>
-                        </div>
-                        {fileMeta.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                                {fileMeta.tags.map((tag) => (
-                                    <button
-                                        key={tag}
-                                        type="button"
-                                        onClick={() => handleRemoveTag(tag)}
-                                        className="flex items-center gap-2 rounded-full bg-(--color-bg-button) px-3 py-1 text-xs text-(--color-text)"
-                                    >
-                                        <span>{tag}</span>
-                                        <span className="text-(--color-text-muted)">×</span>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </div>
+                <input
+                    ref={localFileInputRef}
+                    type="file"
+                    className="hidden"
+                    accept={supportedExtensions.map((ext) => `.${ext}`).join(",")}
+                    onChange={handleLocalFileChange}
+                />
+                {/* Group Files Section */}
                 {showGroupFiles && isGroupSession && (
-                    <div className="flex flex-col gap-2 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm">
+                    <div className="flex flex-col gap-2 rounded-lg border border-(--color-border) bg-(--color-bg) p-4 shadow-sm mx-4">
                         <div className="flex items-center justify-between">
                             <p className="text-(--color-text) text-sm font-semibold">Group Files</p>
                             <button
-                                className="text-(--color-text-muted) text-xs"
+                                className="text-(--color-text-muted) text-xs hover:text-(--color-text) transition-colors"
                                 onClick={() => setShowGroupFiles(false)}
                             >
-                                Close
+                                ✕ Close
                             </button>
                         </div>
                         {groupFiles.length === 0 ? (
                             <p className="text-(--color-text-muted) text-sm">No group files yet.</p>
                         ) : (
-                            <div className="flex flex-col gap-2">
-                                {groupFiles.map((file) => (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                {groupFiles.map((file) => {
+                                    const extension = file.filename.split(".").pop()?.toLowerCase() || "txt"
+                                    const supported = supportedGroupOpenExtensions.has(extension)
+                                    return (
                                     <button
                                         key={file.id}
                                         type="button"
                                         onClick={() => openGroupFile(file)}
-                                        className="flex items-center justify-between rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text) text-sm hover:bg-(--color-bg-button-hover)"
+                                        className="flex items-center justify-between rounded-lg border border-(--color-border) bg-(--color-bg-button) px-3 py-2 text-(--color-text) text-sm hover:bg-(--color-bg-button-hover) transition-colors"
+                                        disabled={fileBusy || !supported}
+                                        title={
+                                            supported
+                                                ? "Open this file in the editor"
+                                                : `Unsupported for editor open (${supportedExtensionsLabel})`
+                                        }
                                     >
-                                        <span>{file.filename}</span>
-                                        <span className="text-xs text-(--color-text-muted)">Open</span>
+                                        <span className="truncate mr-2">{file.filename}</span>
+                                        <span className="text-xs text-(--color-text-muted) whitespace-nowrap">
+                                            {!supported ? "Unsupported" : fileBusy ? 'Loading...' : 'Open'}
+                                        </span>
                                     </button>
-                                ))}
+                                    )
+                                })}
                             </div>
                         )}
                     </div>
                 )}
 
-                <EditorContext.Provider value={{ editor }}>
-                    <Toolbar ref={toolbarRef} className="simple-editor-toolbar shadow bg-white">
-                        {mobileView === "main" ? (
+                {activePopup && (
+                    <div
+                        className="simple-editor-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        onClick={() => setActivePopup(null)}
+                    >
+                        <div
+                            className="simple-editor-modal-card"
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            <div className="simple-editor-modal-header">
+                                <div>
+                                    <p className="simple-editor-modal-title">
+                                        {activePopup === "file" ? "File Operations" : "Save Metadata"}
+                                    </p>
+                                    <p className="simple-editor-modal-subtitle">
+                                        {activePopup === "file"
+                                            ? "Save and open files"
+                                            : "Applies to group uploads"}
+                                    </p>
+                                </div>
+                                <button
+                                    className="simple-editor-modal-close"
+                                    onClick={() => setActivePopup(null)}
+                                >
+                                    Close
+                                </button>
+                            </div>
+
+                            {activePopup === "file" ? (
+                                <div className="simple-editor-modal-body">
+                                    <div className="file-operations-grid">
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={saveLocal}
+                                            disabled={!editor}
+                                            title="Download file to your device"
+                                        >
+                                            Save Local
+                                        </button>
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={saveGroup}
+                                            disabled={!editor || !isGroupSession || fileBusy}
+                                            title={!isGroupSession ? "Only available in group sessions" : "Save to group storage"}
+                                        >
+                                            {fileBusy ? "Saving..." : "Save Group"}
+                                        </button>
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={openLocalFile}
+                                            disabled={!editor}
+                                            title="Upload file from your device"
+                                        >
+                                            Open Local
+                                        </button>
+                                        <button
+                                            className="simple-editor-leave text-xs py-2 px-3"
+                                            onClick={() => {
+                                                const next = !showGroupFiles
+                                                setShowGroupFiles(next)
+                                                if (next) void loadGroupFiles()
+                                            }}
+                                            disabled={!editor || !isGroupSession}
+                                            title={!isGroupSession ? "Only available in group sessions" : "Browse group files"}
+                                        >
+                                            {showGroupFiles ? "Hide Group" : "Open Group"}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="simple-editor-modal-body">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                                        <input
+                                            type="text"
+                                            value={fileMeta.courseId}
+                                            onChange={(e) =>
+                                                setFileMeta((prev) => ({ ...prev, courseId: e.target.value }))
+                                            }
+                                            placeholder="Course ID"
+                                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                            aria-label="Course ID"
+                                        />
+                                        <input
+                                            type="text"
+                                            value={fileMeta.projectId}
+                                            onChange={(e) =>
+                                                setFileMeta((prev) => ({ ...prev, projectId: e.target.value }))
+                                            }
+                                            placeholder="Project ID"
+                                            className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                            aria-label="Project ID"
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-2">
+                                        <div className="flex flex-col sm:flex-row gap-2">
+                                            <input
+                                                type="text"
+                                                value={fileMeta.currentTag}
+                                                onChange={(e) =>
+                                                    setFileMeta((prev) => ({ ...prev, currentTag: e.target.value }))
+                                                }
+                                                placeholder="Add a tag"
+                                                className="flex-1 rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-3 py-2 text-sm"
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter") {
+                                                        e.preventDefault()
+                                                        handleAddTag()
+                                                    }
+                                                }}
+                                                aria-label="New tag"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={handleAddTag}
+                                                disabled={!fileMeta.currentTag.trim()}
+                                                className="flex items-center justify-center rounded-lg h-9 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                Add tag
+                                            </button>
+                                        </div>
+                                        {fileMeta.tags.length > 0 && (
+                                            <div className="flex flex-wrap gap-2">
+                                                {fileMeta.tags.map((tag) => (
+                                                    <button
+                                                        key={tag}
+                                                        type="button"
+                                                        onClick={() => handleRemoveTag(tag)}
+                                                        className="flex items-center gap-2 rounded-full bg-(--color-bg-button) px-3 py-1 text-xs text-(--color-text) hover:bg-(--color-bg-button-hover) transition-colors"
+                                                        aria-label={`Remove tag: ${tag}`}
+                                                    >
+                                                        <span>{tag}</span>
+                                                        <span className="text-(--color-text-muted)">×</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                <EditorContext.Provider value={{ editor: editorReady ? editor : null }}>
+                    <Toolbar ref={toolbarRef} className="simple-editor-toolbar">
+                        {editorReady && mobileView === "main" ? (
                             <MainToolbarContent
                                 onHighlighterClick={() => setMobileView("highlighter")}
                                 onLinkClick={() => setMobileView("link")}
@@ -673,17 +852,29 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                                 peers={peers}
                                 onLeave={onLeave}
                                 providerRef={providerRef}
+                                editor={editor}
                             />
-                        ) : (
+                        ) : editorReady ? (
                             <MobileToolbarContent
                                 type={mobileView === "highlighter" ? "highlighter" : "link"}
                                 onBack={() => setMobileView("main")}
                             />
-                        )}
+                        ) : null
+                        }
                     </Toolbar>
 
-                    {editor && (
-                        <div className="simple-editor-content">
+                    {editorReady && (
+                        <div 
+                            className="simple-editor-content"
+                            onClick={() => {
+                                if (!editor || editor.isDestroyed) return;
+                                const hasView = !!editor.view;
+                                if (!hasView) return;
+                                if (!editor.view.hasFocus()) {
+                                    editor.commands.focus();
+                                }
+                            }}
+                        >
                             <EditorContent editor={editor} className="simple-editor-prose" />
                         </div>
                     )}

@@ -114,6 +114,10 @@ export async function getGroupRolePermissions(groupId, role) {
     return api(`/api/groups/${groupId}/permissions/role/${role}`, {}, { useLock: false });
 }
 
+export async function getMyGroupPermissions(groupId) {
+    return api(`/api/groups/${groupId}/permissions/me`, {}, { useLock: false });
+}
+
 export async function getGroupUserPermissions(groupId, userId) {
     return api(`/api/groups/${groupId}/permissions/user/${userId}`, {}, { useLock: false });
 }

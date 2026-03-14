@@ -1,5 +1,5 @@
+import { useEffect, useRef } from "react";
 import Header from "./components/Header";
-import MainPage from "./components/pages/MainPage";
 import LoginPage from "./components/pages/LoginPage";
 import SupportPage from "./components/pages/SupportPage";
 import MyFilesPage from "./components/pages/MyFilesPage";
@@ -9,21 +9,23 @@ import DownloadPage from "./components/pages/DownloadPage";
 import UploadPage from "./components/pages/UploadPageEnhanced";
 import GroupsPage from "./components/pages/GroupsPage";
 import GroupInviteAccept from "./components/pages/GroupInviteAccept";
-import TestPage from "./components/pages/TestPage";
-import { GROUP_ROUTES } from "./constants/routes";
 import { useBackendAuth } from "./api/useBackendAuth";
+import { startPeerPresence } from "./api/peerFileService";
+import { startPeerTransferBridge, stopPeerTransferBridge } from "./api/peerTransferBridge";
 
 import { NavigationProvider, useNavigation } from "./context/NavigationContext";
 import CollaborativeEditor from "./components/pages/CollaborativeEditor";
 
+import LandingPage from "./components/pages/LandingPage";
+
 const PageRouter = () => {
-    const { currentPage, isLoggedIn, userRole } = useNavigation();
+    const { currentPage, isLoggedIn, userRole, navigateTo, isAuthChecking } = useNavigation();
 
     const pages = {
         home: {
             path: "",
             auth: "public",
-            component: <MainPage />,
+            component: <LandingPage />,
         },
         login: {
             path: "login",
@@ -35,8 +37,8 @@ const PageRouter = () => {
             auth: "public",
             component: <RegisterPage />,
         },
-        help: {
-            path: "help",
+        support: {
+            path: "support",
             auth: "public",
             component: <SupportPage />,
         },
@@ -44,11 +46,6 @@ const PageRouter = () => {
             path: "download",
             auth: "public",
             component: <DownloadPage />,
-        },
-        files: {
-            path: "files",
-            auth: "user",
-            component: <MyFilesPage />,
         },
         shared: {
             path: "shared",
@@ -96,15 +93,74 @@ const PageRouter = () => {
     };
 
     const page = pages[currentPage] || pages.home;
-    return canAccess(page.auth) ? page.component : <LoginPage />;
+    const hasAccess = canAccess(page.auth);
+
+    useEffect(() => {
+        if (!isAuthChecking && !hasAccess && currentPage !== "login") {
+            navigateTo("login");
+        }
+    }, [isAuthChecking, hasAccess, currentPage, navigateTo]);
+
+    if (isAuthChecking) {
+        return null;
+    }
+
+    return hasAccess ? page.component : <LoginPage />;
 };
 function AppInner() {
     useBackendAuth();
+    const { isLoggedIn, setCurrentPeerId } = useNavigation();
+    const presenceRef = useRef(null);
+
+    useEffect(() => {
+        if (!presenceRef.current) {
+            presenceRef.current = startPeerPresence();
+        }
+
+        const peerIdKey = "cc_peer_id";
+        const existingPeerId = window.sessionStorage.getItem(peerIdKey);
+        const generatedPeerId = typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `peer-${Date.now()}`;
+        const peerId = existingPeerId || generatedPeerId;
+
+        if (!existingPeerId) {
+            window.sessionStorage.setItem(peerIdKey, peerId);
+        }
+        setCurrentPeerId(peerId);
+
+        if (isLoggedIn) {
+            presenceRef.current.start(peerId).catch((err) => {
+                console.warn("Peer presence start failed:", err?.message || err);
+            });
+            try {
+                startPeerTransferBridge(peerId);
+            } catch (err) {
+                console.warn("Peer transfer bridge start failed:", err?.message || err);
+            }
+        } else {
+            presenceRef.current.stop().catch(() => {});
+            stopPeerTransferBridge();
+        }
+
+        const handleBeforeUnload = () => {
+            stopPeerTransferBridge();
+            presenceRef.current?.stop?.().catch(() => {});
+        };
+        window.addEventListener("beforeunload", handleBeforeUnload);
+
+        return () => {
+            stopPeerTransferBridge();
+            window.removeEventListener("beforeunload", handleBeforeUnload);
+        };
+    }, [isLoggedIn, setCurrentPeerId]);
 
     return (
         <>
             <Header />
-            <PageRouter />
+            <main className="pt-20">
+                <PageRouter />
+            </main>
         </>
     );
 }

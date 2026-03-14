@@ -21,49 +21,54 @@ export function PasswordModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-md rounded-xl border border-(--color-border) bg-(--color-bg) p-6 shadow-2xl">
-        <div className="flex flex-col gap-2">
-          <p className="text-(--color-text) text-lg font-bold leading-tight">
-            Enter group password
-          </p>
-          <p className="text-(--color-text-muted) text-sm">
-            <span className="font-semibold text-(--color-text)">{groupName}</span> requires a password before you can join.
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
+      <div className="w-full max-w-md border border-(--color-border-strong) bg-(--color-bg) p-8 shadow-2xl relative">
+        <div className="absolute top-0 left-0 w-full h-1 bg-accent"></div>
+        <div className="flex flex-col gap-4 mb-6">
+          <h2 className="text-(--color-text-strong) text-xl font-bold uppercase tracking-wider">
+            Restricted Access
+          </h2>
+          <p className="text-(--color-text-muted) text-sm leading-relaxed">
+            The group <span className="text-(--color-text-strong) font-bold">{groupName}</span> is protected. Authentication is required to proceed.
           </p>
         </div>
         <form
-          className="mt-4 flex flex-col gap-3"
+          className="flex flex-col gap-6"
           onSubmit={(e) => {
             e.preventDefault();
             onSubmit();
           }}
         >
-          <label className="flex flex-col gap-2">
-            <span className="text-(--color-text) text-sm font-semibold">Password</span>
+          <div className="flex flex-col gap-2">
+            <label className="text-(--color-text-strong) text-xs font-bold uppercase tracking-wider">Password</label>
             <input
               ref={inputRef}
               type="password"
               value={passwordValue}
               onChange={(e) => onPasswordChange(e.target.value)}
-              className="rounded-lg border border-(--color-border) bg-(--color-bg-button) text-(--color-text) px-4 py-3 focus:outline-none focus:ring-2 focus:ring-(--color-accent)"
-              placeholder="Enter group password"
+              className="w-full h-10 px-3 bg-(--color-bg-subtle) border border-(--color-border) text-(--color-text-strong) text-sm focus:border-accent focus:outline-none transition-colors"
+              placeholder="ENTER PASSWORD..."
               autoComplete="current-password"
             />
-          </label>
-          {error && <p className="text-red-500 text-sm">{error}</p>}
-          <div className="flex justify-end gap-2 pt-2">
+          </div>
+          {error && (
+            <div className="p-3 bg-red-500/10 border border-red-500/50 text-red-500 text-xs font-mono">
+              ERROR: {error}
+            </div>
+          )}
+          <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-semibold hover:bg-(--color-bg-button-hover) transition-colors"
+              className="h-10 px-6 border border-(--color-border) text-(--color-text-muted) text-xs font-bold uppercase tracking-wider hover:text-(--color-text-strong) hover:border-(--color-border-strong) transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button-primary) text-(--color-text-on-primary) text-sm font-bold hover:bg-(--color-bg-button-primary-hover) transition-colors"
+              className="h-10 px-6 bg-accent text-white border border-transparent hover:border-white text-xs font-bold uppercase tracking-wider hover:bg-accent/90 transition-all"
             >
-              Join Group
+              Authenticate
             </button>
           </div>
         </form>

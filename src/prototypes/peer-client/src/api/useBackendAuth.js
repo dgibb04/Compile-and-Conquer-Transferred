@@ -3,7 +3,7 @@ import { api } from "./client";
 import { useNavigation } from "../context/NavigationContext";
 
 export function useBackendAuth() {
-    const { setIsLoggedIn, setUserRole, setCurrentUser } = useNavigation();
+    const { setIsLoggedIn, setUserRole, setCurrentUser, setIsAuthChecking } = useNavigation();
 
     useEffect(() => {
         async function checkSession() {
@@ -16,6 +16,8 @@ export function useBackendAuth() {
                 setIsLoggedIn(false);
                 setUserRole(null);
                 setCurrentUser(null);
+            } finally {
+                setIsAuthChecking(false);
             }
         }
         checkSession();

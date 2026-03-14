@@ -67,6 +67,8 @@ const PERMISSION_KEYS = [
   "can_delete_group",
 ];
 
+export const GROUP_PERMISSION_KEYS = [...PERMISSION_KEYS];
+
 export function getDefaultRolePermissions(role) {
   return DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.member;
 }
@@ -81,30 +83,38 @@ function resolvePermissionValue({ userOverride, roleOverride, defaultRole, key }
   return defaultRole?.[key] ?? false;
 }
 
-async function getGroupRole(groupId, userId) {
-  const result = await pool.query(
-    "SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2",
-    [groupId, userId]
-  );
-  return result.rows[0]?.role || null;
-}
-
-async function getGroupOverrides(groupId, userId, role) {
-  const [userOverride, roleOverride] = await Promise.all([
+/**
+ * Get group role and user-level overrides in parallel (optimization: 1 sequential roundtrip instead of 2)
+ */
+async function getGroupRoleAndUserOverrides(groupId, userId) {
+  const [memberResult, userOverrideResult] = await Promise.all([
+    pool.query(
+      "SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2",
+      [groupId, userId]
+    ),
     pool.query(
       "SELECT * FROM group_user_permissions WHERE group_id = $1 AND user_id = $2",
       [groupId, userId]
     ),
-    pool.query(
-      "SELECT * FROM group_role_permissions WHERE group_id = $1 AND role = $2",
-      [groupId, role]
-    ),
   ]);
 
-  return {
-    userOverride: userOverride.rows[0] || null,
-    roleOverride: roleOverride.rows[0] || null,
-  };
+  const role = memberResult.rows[0]?.role || null;
+  const userOverride = userOverrideResult.rows[0] || null;
+
+  return { role, userOverride };
+}
+
+/**
+ * Get role-level overrides for a given role (called after we know the role)
+ */
+async function getRoleOverrides(groupId, role) {
+  if (!role) return null;
+
+  const result = await pool.query(
+    "SELECT * FROM group_role_permissions WHERE group_id = $1 AND role = $2",
+    [groupId, role]
+  );
+  return result.rows[0] || null;
 }
 
 async function getFileOverrides(fileId, userId, role) {
@@ -131,30 +141,53 @@ export async function resolveGroupPermission({
   fileId = null,
   permission,
 }) {
-  const role = await getGroupRole(groupId, userId);
-  if (!role) return { allowed: false, role: null };
+  const all = await resolveGroupPermissions({ groupId, userId, fileId });
+  const key = PERMISSION_KEYS.includes(permission) ? permission : null;
+  if (!key) return { allowed: false, role: all.role };
+  return { allowed: all.permissions[key], role: all.role };
+}
+
+export async function resolveGroupPermissions({
+  groupId,
+  userId,
+  fileId = null,
+}) {
+  // Optimize: fetch role and user-level overrides in parallel (1 roundtrip)
+  const { role, userOverride: groupUserOverride } = await getGroupRoleAndUserOverrides(groupId, userId);
+
+  if (!role) {
+    return {
+      role: null,
+      permissions: PERMISSION_KEYS.reduce((acc, key) => {
+        acc[key] = false;
+        return acc;
+      }, {}),
+    };
+  }
+
+  // Fetch role-level overrides for the group
+  const groupRoleOverride = await getRoleOverrides(groupId, role);
 
   const defaultRole = DEFAULT_ROLE_PERMISSIONS[role] || DEFAULT_ROLE_PERMISSIONS.member;
-  const groupOverrides = await getGroupOverrides(groupId, userId, role);
 
   let fileOverrides = null;
   if (fileId) {
     fileOverrides = await getFileOverrides(fileId, userId, role);
   }
 
-  // User overrides take priority over role overrides at both group and file level
-  const userOverride = fileOverrides?.userOverride || groupOverrides.userOverride;
-  const roleOverride = fileOverrides?.roleOverride || groupOverrides.roleOverride;
+  // File-level overrides take priority, fall back to group-level
+  const userOverride = fileOverrides?.userOverride || groupUserOverride;
+  const roleOverride = fileOverrides?.roleOverride || groupRoleOverride;
 
-  const key = PERMISSION_KEYS.includes(permission) ? permission : null;
-  if (!key) return { allowed: false, role };
+  const permissions = PERMISSION_KEYS.reduce((acc, key) => {
+    acc[key] = resolvePermissionValue({
+      userOverride,
+      roleOverride,
+      defaultRole,
+      key,
+    });
+    return acc;
+  }, {});
 
-  const allowed = resolvePermissionValue({
-    userOverride,
-    roleOverride,
-    defaultRole,
-    key,
-  });
-
-  return { allowed, role };
+  return { role, permissions };
 }

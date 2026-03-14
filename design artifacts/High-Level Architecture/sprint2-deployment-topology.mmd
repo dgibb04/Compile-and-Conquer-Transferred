@@ -1,0 +1,14 @@
+flowchart TB
+  User["User Browser/Electron"] --> Nginx["nginx-proxy :80"]
+
+  subgraph Compose["Docker Compose Services"]
+    Nginx --> Frontend["frontend container (peer-client static build)"]
+    Nginx --> Backend["backend container :4000"]
+    Nginx --> Sig["signaling container :8080 (y-webrtc)"]
+    Backend --> DB["postgres:16"]
+    Turn["coturn (host network)"]
+  end
+
+  User -->|"dev mode direct"| DevFrontend["Vite dev server :5173"]
+  DevFrontend -->|"API"| DevBackend["Backend dev process :4000"]
+  DevFrontend -->|"WS signaling"| Sig

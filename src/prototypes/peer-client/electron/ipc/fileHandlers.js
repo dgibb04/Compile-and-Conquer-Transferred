@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getWatchFolder } from "../util/paths.js";
+import { getConfiguredWatchFolder } from "../files/watchConfig.js";
 
 function resolveSafePath(relativePath) {
-  const base = getWatchFolder();
+  const base = getConfiguredWatchFolder();
   const full = path.resolve(base, relativePath);
 
   if (!full.startsWith(base)) {

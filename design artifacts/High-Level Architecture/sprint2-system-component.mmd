@@ -1,0 +1,71 @@
+flowchart LR
+  subgraph Client["Client Runtime"]
+    Renderer["React Renderer (Vite)"]
+    Nav["NavigationContext + Page Router"]
+    Pages["Upload / Groups / MyFiles / SharedFiles"]
+    Editor["Collaborative Editor (Tiptap + Yjs)"]
+    Electron["Electron Shell"]
+    Preload["preload.js (window.ccLocal bridge)"]
+    Renderer --> Nav
+    Nav --> Pages
+    Nav --> Editor
+    Electron --> Renderer
+    Electron --> Preload
+  end
+
+  subgraph LocalNode["Local Desktop Services (Electron Main)"]
+    Main["electron/main.js"]
+    Watcher["LocalFileManager (chokidar)"]
+    SQLite["SQLite better-sqlite3\nlocal_files, cached_files, transfer_queue"]
+    LocalFS["Watch Folder File System"]
+    Main --> Watcher
+    Main --> SQLite
+    Watcher --> LocalFS
+    Watcher --> SQLite
+  end
+
+  subgraph Backend["Central Backend (Express)"]
+    App["app.js"]
+    Auth["Auth module"]
+    Groups["Groups module"]
+    Files["Files module"]
+    Peers["Peers module"]
+    Sessions["Sessions module"]
+    ApiSignal["Signaling routes (/api/signaling)"]
+    SessionStore["express-session + connect-pg-simple"]
+    Encrypt["fileEncryption util (AES-256-GCM)"]
+    Mailer["mailer (SMTP/Resend)"]
+    App --> Auth
+    App --> Groups
+    App --> Files
+    App --> Peers
+    App --> Sessions
+    App --> ApiSignal
+    App --> SessionStore
+    Files --> Encrypt
+    Auth --> Mailer
+    Groups --> Mailer
+  end
+
+  subgraph Data["Data Stores"]
+    PG[(PostgreSQL)]
+    Sess[(session table)]
+  end
+
+  subgraph Realtime["Realtime Infrastructure"]
+    Signaling["y-webrtc signaling server"]
+    Turn["TURN/STUN (coturn + public STUN)"]
+  end
+
+  Preload --> SQLite
+  Pages -->|"REST /api/auth, /api/groups, /api/files"| App
+  Editor -->|"REST /api/groups/:id/files, /api/files/:id, /api/sessions"| App
+  Editor -->|"WebRTC signaling"| Signaling
+  Editor --> Turn
+  SessionStore --> PG
+  SessionStore --> Sess
+  Auth --> PG
+  Groups --> PG
+  Files --> PG
+  Peers --> PG
+  Sessions --> PG

@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-compileconquer}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./src/prototypes/backend/src/database/migrations/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - ./src/prototypes/backend/src/database/migrations:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 10s
@@ -17,6 +17,22 @@ services:
       retries: 5
     networks:
       - compile-conquer-network
+
+  # Redis Cache (for registration tokens, signaling messages)
+  redis:
+    image: redis:7-alpine
+    container_name: compile-conquer-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - compile-conquer-network
+    restart: unless-stopped
 
   # Backend API
   backend:
@@ -28,12 +44,15 @@ services:
       - ./src/prototypes/backend/.env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
       PORT: ${BACKEND_PORT:-4000}
       FRONTEND_ORIGIN: https://study-share.app
     expose:
       - "${BACKEND_PORT:-4000}"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test:
@@ -89,6 +108,9 @@ services:
       args:
         VITE_API_URL: https://study-share.app
         VITE_SIGNALING_URL: wss://study-share.app/ws
+        VITE_TURN_URL: ${VITE_TURN_URL}
+        VITE_TURN_UN: ${VITE_TURN_UN}
+        VITE_TURN_PW: ${VITE_TURN_PW}
     container_name: compile-conquer-frontend
     expose:
       - "80"
@@ -115,6 +137,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  redis_data:
     driver: local
 
 networks:
