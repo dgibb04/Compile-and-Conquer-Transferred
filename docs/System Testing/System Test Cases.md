@@ -125,7 +125,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** File uploads successfully and appears in the user's file list.
 
-**Actual Result:** File uploads successfully and appears in the user's file list.
+**Actual Result:** File uploads successfully and appears in the user's file list. Drag and drop functionality not working even though UI hints at it being possible.
 
 ---
 
@@ -191,7 +191,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** User B successfully joins the group and appears in the group's member list with the correct role. The invite link is single-use and expires after acceptance.
 
-**Actual Result:** User B successfully joins the group and appears in the group's member list with the correct role. An edge case is that if the users share the same name, they aren't listed as separate members. 
+**Actual Result:** User B successfully joins the group and appears in the group's member list with the correct role. A defect is that if the users share the same name, they aren't listed as separate members. Also the invite doesn't redirect the user to the group or site at all, but they do join the group. 
 
 ---
 
@@ -213,7 +213,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** The shared file is visible to other group members. Users outside the group cannot access the file.
 
-**Actual Result:** The shared file is visible to other group members. Users outside the group cannot access the file.
+**Actual Result:** The shared file is visible to other group members. Users outside the group cannot access the file. Users can download the files uploaded to the group.
 
 ---
 
