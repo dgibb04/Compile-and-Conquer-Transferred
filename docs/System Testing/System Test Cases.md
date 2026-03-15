@@ -43,7 +43,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** User is authenticated and redirected to the main dashboard. No MFA prompt is shown.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** User is authenticated and redirected to the main dashboard. No MFA prompt is shown.
 
 ---
 
@@ -62,7 +62,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** Login is rejected. An error message is displayed (e.g., "Invalid credentials"). User is not redirected to the dashboard.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** Login is rejected. An error message is displayed, in this case "Invalid credentials". User is not redirected to the dashboard.
 
 ---
 
@@ -82,8 +82,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** Account is created successfully. User is either logged in automatically or prompted to verify their email. A new user record is created in the system.
 
-**Actual Result:** *(to be filled during execution)*
-
+**Actual Result:** Account is created successfully. User is prompted to verify their email. After doing so, the account is verified.
 ---
 
 ## TC-04: User Login with MFA
@@ -105,7 +104,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** User is authenticated and redirected to the dashboard after entering the correct MFA code.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** User is authenticated and redirected to the dashboard after entering the correct MFA code.
 
 ---
 
@@ -126,7 +125,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** File uploads successfully and appears in the user's file list.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** File uploads successfully and appears in the user's file list. Drag and drop functionality not working even though UI hints at it being possible.
 
 ---
 
@@ -147,7 +146,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** File downloads successfully and its contents match the original uploaded file (not corrupted or garbled).
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** File downloads successfully and its contents match the original uploaded file (not corrupted or garbled).
 
 ---
 
@@ -162,13 +161,13 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 **Steps:**
 1. Navigate to the Groups section
 2. Click "Create Group" or equivalent
-3. Enter a group name and optional description
+3. Enter a group name
 4. Set visibility to Public
 5. Submit the form
 
 **Expected Result:** Group is created and appears in the groups list. The creator is automatically assigned as the group owner.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** Group is created and appears in the groups list. The creator is automatically assigned as the group owner.
 
 ---
 
@@ -192,7 +191,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** User B successfully joins the group and appears in the group's member list with the correct role. The invite link is single-use and expires after acceptance.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** User B successfully joins the group and appears in the group's member list with the correct role. A defect is that if the users share the same name, they aren't listed as separate members. Also the invite doesn't redirect the user to the group or site at all, but they do join the group. 
 
 ---
 
@@ -214,7 +213,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** The shared file is visible to other group members. Users outside the group cannot access the file.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** The shared file is visible to other group members. Users outside the group cannot access the file. Users can download the files uploaded to the group.
 
 ---
 
@@ -236,7 +235,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** A WebRTC peer connection is established. Both users can interact within the session in real time.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** Both users can interact within the session in real time.
 
 ---
 
@@ -255,7 +254,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** Both requests return HTTP 401 Unauthorized. No data is returned.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** Both requests return HTTP 401 Unauthorized. No data is returned.
 
 ---
 
@@ -274,7 +273,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** User is redirected to the login page after logout. Attempting to access protected routes redirects to login. The session is invalidated on the server.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** User was redirected to the home page after logout. Logged out user can't access protected routes. The session is invalidated on the server.
 
 ---
 
@@ -297,7 +296,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** Step 3 — file deleted successfully for User A. Step 6 — request rejected with 403 or 401. User B cannot delete files they do not own.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** Step 3 — file deleted successfully for User A. Step 6 — request rejected with 403 or 401. User B cannot delete files they do not own.
 
 ---
 
@@ -319,7 +318,7 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** User B successfully joins the public group. The group appears in User B's group list with the appropriate default role.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** User B successfully joins the public group. The group appears in User B's group list with the appropriate default role.
 
 ---
 
@@ -342,4 +341,4 @@ The manual test cases (TC-01 to TC-15) below complement these automated tests by
 
 **Expected Result:** Edits made by either user appear in the other user's editor in real time without a page refresh. Both users see a consistent merged view of the document.
 
-**Actual Result:** *(to be filled during execution)*
+**Actual Result:** Edits made by either user appear in the other user's editor in real time without a page refresh. Both users see a consistent merged view of the document.
