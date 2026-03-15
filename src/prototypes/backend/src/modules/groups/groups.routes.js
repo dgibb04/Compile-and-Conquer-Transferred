@@ -11,6 +11,7 @@ router.get('/discover', controller.discoverGroups);
 router.get('/ping', controller.pingGroupService);
 router.get('/permissions/defaults/role/:role', controller.getDefaultRolePermissions);
 router.get('/:groupId/permissions/me', controller.getMyGroupPermissions);
+router.get('/invitations/preview', controller.previewGroupInvitation);
 router.get('/invitations/accept', controller.acceptGroupInvitation);
 router.get('/:groupId', controller.getGroupDetails);
 router.get('/:groupId/members', controller.listGroupMembers);

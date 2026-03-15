@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import SmartButton from "../../components/SmartButton";
 
 export default function LoginPage() {
-    const { navigateTo, setIsLoggedIn, setUserRole, setCurrentUser } = useNavigation();
+    const { navigateTo, setIsLoggedIn, setUserRole, setCurrentUser, currentParams } = useNavigation();
 
     // ----------------------
     // STATE
@@ -18,6 +18,11 @@ export default function LoginPage() {
     const [mfaCode, setMfaCode] = useState("");
 
     const [error, setError] = useState(null);
+
+    const redirectAfterLogin = () => {
+        const redirect = currentParams?.get("redirect");
+        navigateTo(redirect ? decodeURIComponent(redirect) : "groups");
+    };
 
     // ----------------------
     // LOGIN HANDLER (STEP 1)
@@ -43,7 +48,7 @@ export default function LoginPage() {
                 setIsLoggedIn(true);
                 setUserRole(res.user?.role || "user");
                 setCurrentUser(res.user || null);
-                navigateTo("testpage");
+                redirectAfterLogin();
                 return;
             }
         } catch (err) {
@@ -67,7 +72,7 @@ export default function LoginPage() {
             setIsLoggedIn(true);
             setUserRole(res.user?.role || "user");
             setCurrentUser(res.user || null);
-            navigateTo("testpage");
+            redirectAfterLogin();
  
         } catch (err) {
             setError(err.message);
