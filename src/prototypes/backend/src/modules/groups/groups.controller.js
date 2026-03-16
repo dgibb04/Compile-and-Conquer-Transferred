@@ -45,6 +45,10 @@ export async function acceptGroupInvitation(req, res) {
   return service.acceptGroupInvitation(req, res);
 }
 
+export async function previewGroupInvitation(req, res) {
+  return service.previewGroupInvitation(req, res);
+}
+
 export async function updateMemberRole(req, res) {
   return service.updateMemberRole(req, res);
 }

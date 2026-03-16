@@ -1216,6 +1216,63 @@ export async function discoverGroups(req, res) {
   }
 }
 
+// PREVIEW INVITE (public — does not accept or reveal full email)
+// GET /groups/invitations/preview?token=...
+export async function previewGroupInvitation(req, res) {
+  const token = req.query?.token;
+  if (!token) return res.status(400).json({ error: "token is required" });
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         gi.invitee_email,
+         gi.role,
+         gi.status,
+         gi.expires_at,
+         g.name AS group_name,
+         u.full_name AS inviter_name
+       FROM group_invitations gi
+       JOIN groups g ON g.id = gi.group_id
+       JOIN users u ON u.id = gi.inviter_id
+       WHERE gi.token = $1`,
+      [token]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Invitation not found" });
+    }
+
+    const invite = result.rows[0];
+
+    if (invite.status !== "pending") {
+      return res.status(400).json({ error: "Invitation already used" });
+    }
+    if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
+      return res.status(400).json({ error: "Invitation has expired" });
+    }
+
+    const maskedEmail = invite.invitee_email ? maskEmail(invite.invitee_email) : null;
+
+    return res.json({
+      groupName: invite.group_name,
+      inviterName: invite.inviter_name,
+      inviteeEmail: maskedEmail,
+      role: invite.role,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+function maskEmail(email) {
+  const atIndex = email.indexOf("@");
+  if (atIndex <= 0) return "***";
+  const local = email.slice(0, atIndex);
+  const domain = email.slice(atIndex);
+  const visible = local.length <= 2 ? "" : local[0];
+  return `${visible}***${domain}`;
+}
+
 export async function pingGroupService(req, res) {
   return res.json({ status: "Group service is operational." });
 }
