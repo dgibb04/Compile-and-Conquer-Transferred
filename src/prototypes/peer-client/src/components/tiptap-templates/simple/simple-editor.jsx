@@ -613,6 +613,58 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
         }
     }, [editor, initialContent])
 
+    useEffect(() => {
+        if (!editor || roomName !== "public-demo") return
+
+        const triggerReset = () => {
+            if (window.confirm("Dev Action: Do you want to reset the public demo room content?")) {
+                const sampleContent = `
+                    <h1>Welcome to the Real-Time Collaborative Editor Demo</h1>
+                    <p>This is a live, peer-to-peer editing session where multiple users can type simultaneously without conflicts. Try typing, formatting text, or adding lists to see changes reflect instantly across all connected peers.</p>
+                    <ul>
+                        <li><strong>Rich Text Formatting:</strong> Bold, italic, highlights, code blocks.</li>
+                        <li><strong>Real-Time Sync:</strong> Powered by WebRTC and Yjs (CRDT).</li>
+                        <li><strong>Offline Resilient:</strong> Reconnects and syncs seamlessly.</li>
+                    </ul>
+                    <p>Feel free to mess around! This space is public and resets periodically.</p>
+                `;
+                editor.commands.setContent(sampleContent, true)
+            }
+        }
+
+        const handleDevReset = (e) => {
+            // Secret dev shortcut: Ctrl + Alt + Shift + D
+            if (e.ctrlKey && e.altKey && e.shiftKey && e.code === "KeyD") {
+                e.preventDefault()
+                triggerReset()
+            }
+        }
+
+        let tapCount = 0
+        let tapTimeout = null
+
+        const handleTouchReset = () => {
+            tapCount++
+            if (tapCount >= 5) {
+                tapCount = 0
+                triggerReset()
+            }
+            clearTimeout(tapTimeout)
+            tapTimeout = setTimeout(() => {
+                tapCount = 0
+            }, 400) // Reset count if taps are more than 400ms apart
+        }
+        
+        window.addEventListener("keydown", handleDevReset)
+        window.addEventListener("touchstart", handleTouchReset)
+
+        return () => {
+            window.removeEventListener("keydown", handleDevReset)
+            window.removeEventListener("touchstart", handleTouchReset)
+            clearTimeout(tapTimeout)
+        }
+    }, [editor, roomName])
+
     const headerTitle = title || `Editor • ${roomName}`
 
     return (
