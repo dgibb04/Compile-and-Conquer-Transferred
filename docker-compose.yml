@@ -112,6 +112,8 @@ services:
         VITE_TURN_UN: ${VITE_TURN_UN}
         VITE_TURN_PW: ${VITE_TURN_PW}
     container_name: compile-conquer-frontend
+    volumes:
+      - ./src/prototypes/peer-client/public/release:/usr/share/nginx/html/release:ro
     expose:
       - "80"
     depends_on:
