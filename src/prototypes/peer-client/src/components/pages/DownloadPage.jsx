@@ -28,7 +28,7 @@ export default function DownloadPage() {
             alert(`Downloads for ${platform} are not yet available.`);
             return;
         }
-        window.open(downloadUrl, "_blank");
+        window.location.assign(downloadUrl);
     };
 
     return (
