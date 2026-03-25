@@ -12,6 +12,8 @@ dist
 dist-ssr
 dist-electron
 release
+public/release
+
 coverage
 /.vite
 *.local
