@@ -17,9 +17,9 @@ export default function DownloadPage() {
     const handleDownload = () => {
         console.log("Downloading for " + platform);
         if (platform === "macOS") {
-            window.location.href = "/release/0.0.2/StudyShare-Mac-0.0.2-Installer.dmg";
+            window.location.href = "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg";
         } else if (platform === "Windows") {
-            window.location.href = "/release/0.0.2/StudyShare-Windows-0.0.2-Setup.exe";
+            window.location.href = "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe";
         } else {
             alert(`Downloads for ${platform} are not yet available.`);
         }
