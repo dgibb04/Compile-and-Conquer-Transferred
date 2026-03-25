@@ -3,7 +3,7 @@ import Collaboration from '@tiptap/extension-collaboration'
 import { getYDoc } from "../../../lib/ydoc"
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useMemo } from "react"
 import { EditorContent, EditorContext } from "@tiptap/react"
 import { Editor } from '@tiptap/core'
 import { useNavigation } from "../../../context/NavigationContext"
@@ -94,7 +94,9 @@ const MainToolbarContent = ({
 }) => {
     return (
         <>
+            {/*
             <Button
+                className="flex-none min-w-max"
                 onClick={() => {
                     providerRef.current?.destroy()
                     onLeave()
@@ -102,6 +104,7 @@ const MainToolbarContent = ({
             >
                 Back
             </Button>
+            */}
             <Spacer />
             <ToolbarGroup>
                 <UndoRedoButton action="undo" />
@@ -199,6 +202,10 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
     const localFileInputRef = useRef(null)
 
     const isGroupSession = !!groupId
+
+    const safeUserColor = useMemo(() => {
+        return userColor || `hsl(${Math.floor(Math.random() * 360)}, 85%, 55%)`;
+    }, [userColor])
 
     const supportedExtensions = [
         "txt",
@@ -515,7 +522,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
 
         provider.awareness.setLocalStateField("user", {
             name: userName,
-            color: userColor,
+            color: safeUserColor,
         })
 
         const updatePeers = () => {
@@ -572,7 +579,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                     provider,
                     user: {
                         name: userName,
-                        color: userColor,
+                        color: safeUserColor,
                     },
                 }),
             ],
@@ -588,7 +595,7 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
             setEditorPeers([]);
             providerRef.current = null;
         };
-    }, [roomName, setEditorPeers, userName, userColor]);
+    }, [roomName, setEditorPeers, userName, safeUserColor]);
 
     useEffect(() => {
         if (!isMobile && mobileView !== "main") {
@@ -670,14 +677,14 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
     return (
         <div className="simple-editor-wrapper">
             <div className="simple-editor-shell">
-                <div className="simple-editor-header">
-                    <div>
+                <div className="simple-editor-header flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0 -ml-4 sm:ml-0">
+                    <div className="w-full sm:w-auto overflow-hidden text-left">
                         {/*<p className="simple-editor-kicker">Collaborative Editor - Room: {roomName}</p>*/}
-                        <h2 className="simple-editor-title">{headerTitle}</h2>
+                        <h2 className="simple-editor-title truncate w-full">{headerTitle}</h2>
                     </div>
-                    <div className="simple-editor-header-actions">
+                    <div className="simple-editor-header-actions flex flex-wrap w-full sm:w-auto justify-start sm:justify-end gap-2">
                         <button
-                            className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors"
+                            className="flex flex-none items-center justify-center rounded-lg h-9 sm:h-10 px-3 sm:px-4 bg-(--color-bg-subtle) border border-(--color-border) hover:border-(--color-border-strong) text-(--color-text) text-xs sm:text-sm font-bold hover:bg-(--color-bg-hover) transition-all whitespace-nowrap shadow-sm"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => setActivePopup("file")}
                             disabled={!editor}
@@ -686,14 +693,14 @@ export function SimpleEditor({ roomName, userName, userColor, onLeave, title, gr
                         </button>
                         {isGroupSession && (
                             <button
-                                className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors ml-2"
+                                className="flex flex-none items-center justify-center rounded-lg h-9 sm:h-10 px-3 sm:px-4 bg-(--color-bg-subtle) border border-(--color-border) hover:border-(--color-border-strong) text-(--color-text) text-xs sm:text-sm font-bold hover:bg-(--color-bg-hover) transition-all whitespace-nowrap shadow-sm"
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => setActivePopup("metadata")}
                             >
                                 Metadata
                             </button>
                         )}
-                        <button className="flex items-center justify-center rounded-lg h-10 px-4 bg-(--color-bg-button) text-(--color-text) text-sm font-bold hover:bg-(--color-bg-button-hover) transition-colors ml-2" onMouseDown={(e) => e.preventDefault()} onClick={onLeave}>
+                        <button className="flex flex-none items-center justify-center rounded-lg h-9 sm:h-10 px-3 sm:px-4 bg-(--color-bg-subtle) border border-(--color-border) hover:border-(--color-border-strong) text-(--color-text) text-xs sm:text-sm font-bold hover:bg-(--color-bg-hover) transition-all whitespace-nowrap shadow-sm" onMouseDown={(e) => e.preventDefault()} onClick={onLeave}>
                             Leave
                         </button>
                     </div>
