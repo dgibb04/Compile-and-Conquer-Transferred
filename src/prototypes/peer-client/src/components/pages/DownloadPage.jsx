@@ -14,10 +14,12 @@ export default function DownloadPage() {
         else if (userAgent.indexOf("Linux") !== -1) setPlatform("Linux");
     }, []);
 
+    const downloadBase = "http://137.184.173.145";
+
     const downloadUrl = platform === "macOS"
-        ? "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg"
+        ? `${downloadBase}/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg`
         : platform === "Windows"
-            ? "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe"
+            ? `${downloadBase}/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe`
             : null;
 
     const handleDownload = () => {
