@@ -14,23 +14,19 @@ export default function DownloadPage() {
         else if (userAgent.indexOf("Linux") !== -1) setPlatform("Linux");
     }, []);
 
+    const downloadUrl = platform === "macOS"
+        ? "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg"
+        : platform === "Windows"
+            ? "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe"
+            : null;
+
     const handleDownload = () => {
         console.log("Downloading for " + platform);
-        let fileUrl = "";
-        if (platform === "macOS") {
-            fileUrl = "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg";
-        } else if (platform === "Windows") {
-            fileUrl = "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe";
-        } else {
+        if (!downloadUrl) {
             alert(`Downloads for ${platform} are not yet available.`);
             return;
         }
-        const link = document.createElement("a");
-        link.href = fileUrl;
-        link.download = "";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        window.open(downloadUrl, "_blank");
     };
 
     return (
