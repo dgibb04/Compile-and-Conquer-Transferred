@@ -16,13 +16,21 @@ export default function DownloadPage() {
 
     const handleDownload = () => {
         console.log("Downloading for " + platform);
+        let fileUrl = "";
         if (platform === "macOS") {
-            window.location.href = "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg";
+            fileUrl = "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg";
         } else if (platform === "Windows") {
-            window.location.href = "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe";
+            fileUrl = "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe";
         } else {
             alert(`Downloads for ${platform} are not yet available.`);
+            return;
         }
+        const link = document.createElement("a");
+        link.href = fileUrl;
+        link.download = "";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     };
 
     return (
