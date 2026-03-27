@@ -43,7 +43,9 @@ const originList = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN 
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || originList.includes(origin)) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    // Also explicitly allow file:// origin used by Electron apps
+    if (!origin || originList.includes(origin) || origin === 'file://') {
       return callback(null, true);
     }
     console.warn(`[CORS] Blocked origin: ${origin}`);

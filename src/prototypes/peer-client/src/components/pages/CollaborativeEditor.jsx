@@ -58,7 +58,7 @@ export default function CollaborativeEditor() {
                     const sessionPayload = {
                         room: `file_${fileId}`, 
                         name: currentUser?.full_name || "Guest",
-                        color: "#" + Math.floor(Math.random()*16777215).toString(16),
+                        color: `hsl(${Math.floor(Math.random() * 360)}, 85%, 55%)`,
                         isFileMode: true 
                     };
                     
@@ -84,7 +84,7 @@ export default function CollaborativeEditor() {
                      const sessionPayload = {
                         room: group.id, // Use group ID as room
                         name: currentUser?.full_name || "Guest",
-                        color: "#" + Math.floor(Math.random()*16777215).toString(16),
+                        color: `hsl(${Math.floor(Math.random() * 360)}, 85%, 55%)`,
                         groupName: group.name,
                      };
                      setLocalSession(sessionPayload);
@@ -101,7 +101,7 @@ export default function CollaborativeEditor() {
                 const sessionPayload = {
                     room: roomId,
                     name: currentUser?.full_name || "Guest",
-                    color: "#" + Math.floor(Math.random()*16777215).toString(16),
+                    color: `hsl(${Math.floor(Math.random() * 360)}, 85%, 55%)`,
                 };
                 setLocalSession(sessionPayload);
                 setEditorSession(sessionPayload);

@@ -14,10 +14,19 @@ export default function DownloadPage() {
         else if (userAgent.indexOf("Linux") !== -1) setPlatform("Linux");
     }, []);
 
+    const downloadUrl = platform === "macOS"
+        ? "/release/0.0.3/StudyShare-Mac-0.0.3-Installer.dmg"
+        : platform === "Windows"
+            ? "/release/0.0.3/StudyShare-Windows-0.0.3-Setup.exe"
+            : null;
+
     const handleDownload = () => {
-        // Replace with your actual file path
         console.log("Downloading for " + platform);
-        // window.location.href = "/release/0.0.0/Compile-and-Conquer-0.0.0-mac.zip";
+        if (!downloadUrl) {
+            alert(`Downloads for ${platform} are not yet available.`);
+            return;
+        }
+        window.location.assign(downloadUrl);
     };
 
     return (
@@ -60,31 +69,39 @@ export default function DownloadPage() {
                                 Download for {platform}
                             </button>
                             
-                            <div className="text-[11px] text-(--color-text-tertiary) uppercase tracking-widest font-mono">
-                                SHA-256 Verified • 64-bit Architecture
-                            </div>
+                            
 
-                            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-left max-w-3xl w-full border-t border-(--color-border) pt-12">
+                            {platform === "macOS" && (
+                                <div className="mt-6 p-4 bg-(--color-bg-card) border border-(--color-border) rounded-sm text-left max-w-lg w-full">
+                                    <h4 className="flex items-center gap-2 text-sm font-bold text-(--color-text-strong) mb-2">
+                                        <span className="material-symbols-rounded text-accent text-sm">security</span>
+                                        macOS Gatekeeper Bypass
+                                    </h4>
+                                    <p className="text-xs text-(--color-text-muted) leading-relaxed mb-3">
+                                        If macOS prevents you from opening the app with a warning that it cannot be opened or is damaged, drag it to Applications, then run this command in your Terminal to clear the quarantine flag:
+                                    </p>
+                                    <div className="bg-[#1a1b26] p-3 rounded-sm flex items-center justify-between group">
+                                        <code className="text-[11px] text-green-400 font-mono">
+                                            xattr -cr /Applications/StudyShare.app
+                                        </code>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="mt-12 flex flex-col md:flex-row justify-center md:gap-32 gap-8 text-left max-w-2xl w-full border-t border-(--color-border) pt-12">
                                 <div>
                                     <h4 className="font-bold text-(--color-text-strong) mb-2 flex items-center gap-2">
                                         <span className="material-symbols-rounded text-accent text-sm">terminal</span>
                                         macOS
                                     </h4>
-                                    <p className="text-xs text-(--color-text-muted) font-mono">Universal Binary (Intel/Apple Silicon) <br/> macOS 12.0+</p>
+                                    <p className="text-xs text-(--color-text-muted) font-mono">Apple Silicon (ARM64) <br/> macOS 10.15+</p>
                                 </div>
                                 <div>
                                     <h4 className="font-bold text-(--color-text-strong) mb-2 flex items-center gap-2">
                                         <span className="material-symbols-rounded text-accent text-sm">window</span>
                                         Windows
                                     </h4>
-                                    <p className="text-xs text-(--color-text-muted) font-mono">MSI Installer <br/> Windows 10/11 (x64)</p>
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-(--color-text-strong) mb-2 flex items-center gap-2">
-                                        <span className="material-symbols-rounded text-accent text-sm">deployed_code</span>
-                                        Linux
-                                    </h4>
-                                    <p className="text-xs text-(--color-text-muted) font-mono">AppImage / .deb <br/> Ubuntu 20.04+, Fedora 36+</p>
+                                    <p className="text-xs text-(--color-text-muted) font-mono">Setup Executable (.exe) <br/> Windows 10/11 (x64)</p>
                                 </div>
                             </div>
                         </div>

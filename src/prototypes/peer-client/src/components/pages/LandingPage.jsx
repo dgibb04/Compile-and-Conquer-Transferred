@@ -174,7 +174,7 @@ export default function LandingPage() {
         const demoSession = {
             room: 'public-demo',
             name: name,
-            color: "#" + Math.floor(Math.random() * 16777215).toString(16)
+            color: `hsl(${Math.floor(Math.random() * 360)}, 85%, 55%)`
         };
         setEditorSession(demoSession);
         navigateTo("editor");
