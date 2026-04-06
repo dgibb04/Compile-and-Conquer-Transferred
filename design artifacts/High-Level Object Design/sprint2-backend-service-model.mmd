@@ -1,36 +1,36 @@
 classDiagram
-  class App {
+  class App:::infra {
     +use(middleware)
     +mountRoutes()
   }
 
-  class AuthRoutes
-  class AuthController
-  class AuthService
+  class AuthRoutes:::routes
+  class AuthController:::controllers
+  class AuthService:::services
 
-  class GroupsRoutes
-  class GroupsController
-  class GroupsService
-  class GroupPermissionResolver
+  class GroupsRoutes:::routes
+  class GroupsController:::controllers
+  class GroupsService:::services
+  class GroupPermissionResolver:::security
 
-  class FilesRoutes
-  class FilesController
-  class FilesService
-  class FileEncryptionUtil
+  class FilesRoutes:::routes
+  class FilesController:::controllers
+  class FilesService:::services
+  class FileEncryptionUtil:::security
 
-  class PeersRoutes
-  class PeersController
-  class PeersService
+  class PeersRoutes:::routes
+  class PeersController:::controllers
+  class PeersService:::services
 
-  class SessionsRoutes
-  class SessionsController
-  class SessionsService
+  class SessionsRoutes:::routes
+  class SessionsController:::controllers
+  class SessionsService:::services
 
-  class SignalingRoutes
-  class RolePermissionMiddleware
-  class SessionStore
-  class Mailer
-  class PgPool
+  class SignalingRoutes:::routes
+  class RolePermissionMiddleware:::infra
+  class SessionStore:::infra
+  class Mailer:::infra
+  class PgPool:::infra
 
   App --> AuthRoutes
   App --> GroupsRoutes
@@ -66,3 +66,9 @@ classDiagram
   SessionsService --> PgPool
   GroupPermissionResolver --> PgPool
   SessionStore --> PgPool
+
+  classDef routes fill:#D9F3EE,stroke:#0F766E,stroke-width:2px,color:#0F172A
+  classDef controllers fill:#FFF1D6,stroke:#D97706,stroke-width:2px,color:#0F172A
+  classDef services fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0F172A
+  classDef infra fill:#F1F5F9,stroke:#475569,stroke-width:2px,color:#0F172A
+  classDef security fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#0F172A

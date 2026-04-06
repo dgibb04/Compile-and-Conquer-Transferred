@@ -69,3 +69,21 @@ flowchart LR
   Files --> PG
   Peers --> PG
   Sessions --> PG
+
+  classDef client fill:#D9F3EE,stroke:#0F766E,stroke-width:2px,color:#0F172A;
+  classDef desktop fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0F172A;
+  classDef backend fill:#FFF1D6,stroke:#D97706,stroke-width:2px,color:#0F172A;
+  classDef data fill:#F1F5F9,stroke:#475569,stroke-width:2px,color:#0F172A;
+  classDef realtime fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#0F172A;
+
+  class Renderer,Nav,Pages,Editor,Electron,Preload client;
+  class Main,Watcher,SQLite,LocalFS desktop;
+  class App,Auth,Groups,Files,Peers,Sessions,ApiSignal,SessionStore,Encrypt,Mailer backend;
+  class PG,Sess data;
+  class Signaling,Turn realtime;
+
+  style Client fill:#F8FFFD,stroke:#14B8A6,stroke-width:2px,color:#0F172A;
+  style LocalNode fill:#F5FAFF,stroke:#38BDF8,stroke-width:2px,color:#0F172A;
+  style Backend fill:#FFF9F0,stroke:#F59E0B,stroke-width:2px,color:#0F172A;
+  style Data fill:#F8FAFC,stroke:#94A3B8,stroke-width:2px,color:#0F172A;
+  style Realtime fill:#FFF1F2,stroke:#FB7185,stroke-width:2px,color:#0F172A;

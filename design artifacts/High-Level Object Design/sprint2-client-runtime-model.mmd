@@ -1,38 +1,38 @@
 classDiagram
-  class NavigationContext {
+  class NavigationContext:::ui {
     +currentPage
     +currentUser
     +editorSession
     +navigateTo(url)
   }
 
-  class ApiClient {
+  class ApiClient:::api {
     +api(path, options, controls)
   }
 
-  class GroupsApi
-  class FilesApi
-  class UploadPageEnhanced
-  class GroupsPage
-  class MyFilesPage
-  class SharedFilesPage
-  class CollaborativeEditor
-  class SimpleEditor
+  class GroupsApi:::api
+  class FilesApi:::api
+  class UploadPageEnhanced:::ui
+  class GroupsPage:::ui
+  class MyFilesPage:::ui
+  class SharedFilesPage:::ui
+  class CollaborativeEditor:::ui
+  class SimpleEditor:::ui
 
-  class YDocStore {
+  class YDocStore:::collaboration {
     +getYDoc(roomName)
   }
 
-  class WebrtcProvider
-  class P2PConnectionManager
-  class P2PFileTransfer
+  class WebrtcProvider:::collaboration
+  class P2PConnectionManager:::collaboration
+  class P2PFileTransfer:::collaboration
 
-  class ElectronMain
-  class PreloadBridge
-  class LocalFileManager
-  class DbHandlers
-  class FileHandlers
-  class LocalSQLite
+  class ElectronMain:::desktop
+  class PreloadBridge:::desktop
+  class LocalFileManager:::desktop
+  class DbHandlers:::desktop
+  class FileHandlers:::desktop
+  class LocalSQLite:::desktop
 
   UploadPageEnhanced --> NavigationContext
   GroupsPage --> NavigationContext
@@ -62,3 +62,8 @@ classDiagram
   LocalFileManager --> LocalSQLite
   PreloadBridge --> DbHandlers
   PreloadBridge --> FileHandlers
+
+  classDef ui fill:#D9F3EE,stroke:#0F766E,stroke-width:2px,color:#0F172A
+  classDef api fill:#FFF1D6,stroke:#D97706,stroke-width:2px,color:#0F172A
+  classDef collaboration fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0F172A
+  classDef desktop fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#0F172A
