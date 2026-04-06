@@ -23,14 +23,14 @@ app.set('trust proxy', 1);
 // ----------------------------------------------------
 // DEBUG: Log every request (path, method, body, query)
 // ----------------------------------------------------
-app.use((req, res, next) => {
+/*app.use((req, res, next) => {
   console.log("Incoming Request:");
   console.log("  Method:", req.method);
   console.log("  URL:", req.originalUrl);
   console.log("  Headers:", req.headers["content-type"]);
   next();
 });
-
+*/
 
 // Core middleware
 app.use(helmet());
@@ -43,7 +43,9 @@ const originList = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN 
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || originList.includes(origin)) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    // Also explicitly allow file:// origin used by Electron apps
+    if (!origin || originList.includes(origin) || origin === 'file://') {
       return callback(null, true);
     }
     console.warn(`[CORS] Blocked origin: ${origin}`);

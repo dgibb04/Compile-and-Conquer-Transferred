@@ -1,0 +1,80 @@
+export const MOCK_MEMBER_GROUPS = [
+  {
+    id: "research-team",
+    name: "Research Team",
+    description: "Coordinate drafts, literature, and experiment notes for the capstone.",
+    members: ["You (Leader)", "Kai", "Priya", "Sam"],
+    invites: ["elena@example.edu"],
+    role: "leader",
+    password: "research123",
+    source: "cloud",
+  },
+  {
+    id: "cs4450-study",
+    name: "CS4450 Study Pod",
+    description: "Weekly problem sets and review recordings.",
+    members: ["You", "Taylor", "Monica"],
+    invites: [],
+    role: "member",
+    password: "study123",
+    source: "cloud",
+  },
+];
+
+export const MOCK_DISCOVERABLE_GROUPS = [
+  {
+    id: "networking-notes",
+    name: "Networking Notes",
+    description: "Lecture summaries, diagrams, and packet-capture walkthroughs.",
+    members: ["Fatima", "Jorge"],
+    invites: [],
+    role: "guest",
+    password: null,
+    source: "cloud",
+  },
+  {
+    id: "p2p-architecture",
+    name: "P2P Architecture Circle",
+    description: "Patterns for resilient peer-to-peer meshes and NAT traversal.",
+    members: ["Nikhil"],
+    invites: [],
+    role: "guest",
+    password: "mesh!2025",
+    source: "cloud",
+  },
+  {
+    id: "campus-photography",
+    name: "Campus Photography",
+    description: "Share RAW files and presets; critiques on Thursdays.",
+    members: ["Lena", "Marcus"],
+    invites: [],
+    role: "guest",
+    password: null,
+    source: "cloud",
+  },
+];
+
+export const MOCK_LOCAL_PEER_GROUPS = [
+  {
+    id: "lab-lounge",
+    name: "Lab Lounge (Local)",
+    description: "Peers detected on the campus network. Low-latency sharing.",
+    members: ["Local Peer"],
+    invites: [],
+    role: "guest",
+    password: null,
+    source: "local",
+    latencyMs: 34,
+  },
+  {
+    id: "mesh-makers",
+    name: "Mesh Makers",
+    description: "Edge nodes sharing build artifacts. Authenticated peers only.",
+    members: ["Edge Node"],
+    invites: [],
+    role: "guest",
+    password: "meshpass",
+    source: "local",
+    latencyMs: 51,
+  },
+];

@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@import './styles/_variables.scss';
+@import './styles/_keyframe-animations.scss';
+
+/* To use toggle instead of system*/
+@custom-variant dark (&:where(.new-dark, .new-dark *));
+
+/* Apply light and dark mode bg colours to entire page */
+html,
+body {
+    @apply bg-(--color-bg) text-text min-h-screen;
+    font-family: var(--font-main, sans-serif);
+}
+
+@theme {
+    /* --- Light mode (default) --- */
+    --color-bg: #ffffff;
+    --color-bg-subtle: rgb(248 250 252 / 0.5);
+    /* slate-50/50 */
+    --color-bg-muted: #f8fafc;
+    /* slate-50 */
+    --color-bg-inverted: #020617;
+    /* slate-950 */
+    --color-bg-inverted-hover: #1e293b;
+    /* slate-800 */
+    --color-bg-header: rgb(255 255 255 / 0.8);
+    --color-bg-grid: #e2e8f0;
+    /* slate-200 */
+    --color-bg-card: #ffffff;
+    --color-bg-hover: #f8fafc;
+    /* slate-50 */
+
+    --color-text: #0f172a;
+    /* slate-900 */
+    --color-text-strong: #000000;
+    /* Black */
+    --color-text-muted: #334155;
+    /* slate-700 - Darker than slate-500 */
+    --color-text-tertiary: #64748b;
+    /* slate-500 - Darker than slate-400 */
+    --color-text-inverted: #ffffff;
+    --color-text-list: #1e293b;
+    /* slate-800 - Darker than slate-600 */
+
+    --color-border: #e2e8f0;
+    /* slate-200 - Darker than slate-100 */
+    --color-border-strong: #cbd5e1;
+    /* slate-300 - Darker than slate-200 */
+
+    --color-hero-grid: #000000;
+    --opacity-hero-grid: 0.03;
+
+    --color-accent: #0d9488;
+}
+
+@layer theme {
+
+    :root,
+    :host {
+
+        /* --- Dark mode overrides --- */
+        @variant dark {
+            --color-bg: #020617;
+            /* slate-950 */
+            --color-bg-subtle: rgb(15 23 42 / 0.3);
+            /* slate-900/30 */
+            --color-bg-muted: #0f172a;
+            /* slate-900 */
+            --color-bg-inverted: #ffffff;
+            --color-bg-inverted-hover: #e2e8f0;
+            /* slate-200 */
+            --color-bg-header: rgb(2 6 23 / 0.8);
+            --color-bg-grid: #1e293b;
+            /* slate-800 */
+            --color-bg-card: #0f172a;
+            /* slate-900 */
+            --color-bg-hover: #1e293b;
+            /* slate-800 */
+
+            --color-text: #e2e8f0;
+            /* slate-200 */
+            --color-text-strong: #ffffff;
+            --color-text-muted: #94a3b8;
+            /* slate-400 */
+            --color-text-tertiary: #64748b;
+            /* slate-500 */
+            --color-text-inverted: #020617;
+            /* slate-950 */
+            --color-text-list: #cbd5e1;
+            /* slate-300 */
+
+            --color-border: #1e293b;
+            /* slate-800 */
+            --color-border-strong: #334155;
+            /* slate-700 */
+
+            --color-hero-grid: #ffffff;
+            --opacity-hero-grid: 0.05;
+
+            --color-accent: #0d9488;
+        }
+    }
+}
+
+/* Material Symbols Rounded */
+.material-symbols-rounded {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    /* Preferred icon size */
+    display: inline-block;
+    line-height: 1;
+    text-transform: none;
+    letter-spacing: normal;
+    word-wrap: normal;
+    white-space: nowrap;
+    direction: ltr;
+
+    /* Support for all WebKit browsers. */
+    -webkit-font-smoothing: antialiased;
+    /* Support for Safari and Chrome. */
+    text-rendering: optimizeLegibility;
+
+    /* Support for Firefox. */
+    -moz-osx-font-smoothing: grayscale;
+
+    /* Support for IE. */
+    font-feature-settings: 'liga';
+}

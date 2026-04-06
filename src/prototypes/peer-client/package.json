@@ -1,12 +1,13 @@
 {
   "name": "peer-client",
   "private": true,
-  "version": "0.0.2",
+  "version": "0.0.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "rebuild": "electron-builder install-app-deps",
     "build": "vite build && electron-builder",
+    "build:web": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },

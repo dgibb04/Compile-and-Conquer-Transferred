@@ -1,0 +1,38 @@
+# Development overrides for local environment
+# This file is automatically applied when running docker compose up
+services:
+  # Keep database running in Docker for development
+  postgres:
+    ports:
+      - "5432:5432"  # Expose PostgreSQL port for local access
+
+  # Keep Redis running in Docker for development
+  redis:
+    ports:
+      - "6379:6379"  # Expose Redis port for local inspection (redis-cli)
+
+  # Keep signaling server running in Docker
+  signaling:
+    ports:
+      - "8080:8080"  # Expose signaling server port
+    environment:
+      NODE_ENV: development
+      HOST: "0.0.0.0"
+      PORT: 8080
+
+  # Disable production services for development
+  backend:
+    profiles:
+      - production  # This service won't start unless --profile production is used
+
+  frontend:
+    profiles:
+      - production
+
+  nginx-proxy:
+    profiles:
+      - production
+
+  coturn:
+    profiles:
+      - production
