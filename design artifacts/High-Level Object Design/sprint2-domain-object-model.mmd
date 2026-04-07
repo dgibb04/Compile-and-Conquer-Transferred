@@ -1,5 +1,5 @@
 classDiagram
-  class User {
+  class User:::auth {
     +uuid id
     +string full_name
     +string email
@@ -8,7 +8,7 @@ classDiagram
     +timestamp created_at
   }
 
-  class MfaCode {
+  class MfaCode:::auth {
     +uuid id
     +uuid user_id
     +string purpose
@@ -17,7 +17,7 @@ classDiagram
     +bool consumed
   }
 
-  class File {
+  class File:::storage {
     +int id
     +string filename
     +string mime_type
@@ -32,13 +32,13 @@ classDiagram
     +timestamp created_at
   }
 
-  class FileTag {
+  class FileTag:::storage {
     +int id
     +int file_id
     +string tag
   }
 
-  class FileVersion {
+  class FileVersion:::storage {
     +int id
     +int file_id
     +int version_number
@@ -47,7 +47,7 @@ classDiagram
     +string change_notes
   }
 
-  class Group {
+  class Group:::collaboration {
     +uuid id
     +string name
     +uuid owner_id
@@ -55,20 +55,20 @@ classDiagram
     +string password_hash
   }
 
-  class GroupMember {
+  class GroupMember:::collaboration {
     +uuid group_id
     +uuid user_id
     +string role
     +timestamp joined_at
   }
 
-  class GroupFile {
+  class GroupFile:::collaboration {
     +uuid group_id
     +int file_id
     +timestamp added_at
   }
 
-  class GroupInvitation {
+  class GroupInvitation:::collaboration {
     +uuid id
     +uuid group_id
     +uuid inviter_id
@@ -79,7 +79,7 @@ classDiagram
     +string token
   }
 
-  class GroupRolePermission {
+  class GroupRolePermission:::collaboration {
     +uuid group_id
     +string role
     +bool can_view
@@ -91,7 +91,7 @@ classDiagram
     +bool can_delete_group
   }
 
-  class GroupUserPermission {
+  class GroupUserPermission:::collaboration {
     +uuid group_id
     +uuid user_id
     +bool can_view
@@ -103,7 +103,7 @@ classDiagram
     +bool can_delete_group
   }
 
-  class GroupFileRolePermission {
+  class GroupFileRolePermission:::collaboration {
     +int file_id
     +string role
     +bool can_view
@@ -111,7 +111,7 @@ classDiagram
     +bool can_delete_file
   }
 
-  class GroupFileUserPermission {
+  class GroupFileUserPermission:::collaboration {
     +int file_id
     +uuid user_id
     +bool can_view
@@ -119,7 +119,7 @@ classDiagram
     +bool can_delete_file
   }
 
-  class Peer {
+  class Peer:::realtime {
     +uuid id
     +uuid user_id
     +string peer_id
@@ -127,14 +127,14 @@ classDiagram
     +timestamp last_seen
   }
 
-  class PeerFile {
+  class PeerFile:::realtime {
     +int id
     +uuid peer_id
     +int file_id
     +timestamp last_updated
   }
 
-  class ActiveSession {
+  class ActiveSession:::realtime {
     +uuid id
     +string room_id
     +uuid user_id
@@ -169,3 +169,8 @@ classDiagram
 
   User "1" --> "*" ActiveSession : participates
   Peer "0..1" --> "*" ActiveSession : optional_transport
+
+  classDef auth fill:#D9F3EE,stroke:#0F766E,stroke-width:2px,color:#0F172A
+  classDef storage fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0F172A
+  classDef collaboration fill:#FFF1D6,stroke:#D97706,stroke-width:2px,color:#0F172A
+  classDef realtime fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#0F172A

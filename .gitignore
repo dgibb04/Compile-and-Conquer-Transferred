@@ -140,3 +140,14 @@ vite.config.ts.timestamp-*
 docs/.DS_Store
 .DS_Store
 SE4450_Unit 7_Testing phase (1).pdf
+
+# Presentation and demo-day artifacts
+*.pptx
+design artifacts/Presentation PNG Exports/
+docs/DEMO_DAY_SCRIPT_AND_TECH_BRIEF.md
+scripts/generate_capstone_presentation.ps1
+scripts/generate_template_rebuilt_presentation.ps1
+scripts/regenerate_design_artifact_diagrams.ps1
+scripts/mermaid-presentation-theme.json
+temp/
+tmp/

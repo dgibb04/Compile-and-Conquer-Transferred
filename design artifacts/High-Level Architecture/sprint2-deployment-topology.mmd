@@ -12,3 +12,17 @@ flowchart TB
   User -->|"dev mode direct"| DevFrontend["Vite dev server :5173"]
   DevFrontend -->|"API"| DevBackend["Backend dev process :4000"]
   DevFrontend -->|"WS signaling"| Sig
+
+  classDef client fill:#D9F3EE,stroke:#0F766E,stroke-width:2px,color:#0F172A;
+  classDef edge fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0F172A;
+  classDef backend fill:#FFF1D6,stroke:#D97706,stroke-width:2px,color:#0F172A;
+  classDef infra fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#0F172A;
+  classDef data fill:#F1F5F9,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+  class User client;
+  class Nginx,Frontend,DevFrontend edge;
+  class Backend,DevBackend backend;
+  class Sig,Turn infra;
+  class DB data;
+
+  style Compose fill:#F8FAFC,stroke:#94A3B8,stroke-width:2px,color:#0F172A;
